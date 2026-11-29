@@ -125,11 +125,11 @@ useIntersectionObserver(loadMoreSentinel, ([entry]) => {
       >
         <span />
         <span>{{ t('tasks.table.task') }}</span>
-        <span>{{ t('tasks.table.project') }}</span>
+        <span class="text-center">{{ t('tasks.table.project') }}</span>
         <span>{{ t('tasks.table.status') }}</span>
-        <span>{{ t('tasks.table.assignee') }}</span>
-        <span class="text-right">{{ t('tasks.table.due') }}</span>
-        <span />
+        <span class="text-center">{{ t('tasks.table.assignee') }}</span>
+        <span class="text-center">{{ t('tasks.table.due') }}</span>
+        <span class="text-center">{{ t('tasks.table.actionsHeader') }}</span>
       </div>
 
       <div v-if="loading" class="divide-y divide-border">

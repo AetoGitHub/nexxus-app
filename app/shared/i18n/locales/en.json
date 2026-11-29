@@ -472,7 +472,8 @@
       "noProject": "No project",
       "urgent": "Urgent",
       "high": "High priority",
-      "tokens": "{n} tokens"
+      "tokens": "{n} tokens",
+      "actionsHeader": "Actions"
     },
     "rowMenu": {
       "open": "Open task",
@@ -999,7 +1000,26 @@
       "readOnlyHint": "You are not part of this task: you can only view it.",
       "backlogAssignedTo": "Assignees",
       "backlogAssignedToPlaceholder": "Unassigned",
-      "backlogAssignedToHelp": "Optional: the idea is born with an owner even without dates. It stays in Backlog until it is planned."
+      "backlogAssignedToHelp": "Optional: the idea is born with an owner even without dates. It stays in Backlog until it is planned.",
+      "dueQuick": {
+        "today": "Today",
+        "tomorrow": "Tomorrow",
+        "other": "Other"
+      },
+      "priority": "Priority",
+      "priorityNormal": "Normal",
+      "priorityUrgent": "Urgent",
+      "moreOptions": "More options",
+      "missing": "Missing: {fields}",
+      "groupHint": "Group: {name}",
+      "projectRequiredHint": "Pick a project from the list to create the task.",
+      "typeSummary": "Type: {type}",
+      "backlogSummary": "Backlog",
+      "responsible": "Assignee",
+      "priorityLow": "Low",
+      "priorityHigh": "High",
+      "evidenceChip": "Evidence to close",
+      "backlogCheckbox": "Send to backlog"
     },
     "messenger": {
       "title": "Activity and chat",

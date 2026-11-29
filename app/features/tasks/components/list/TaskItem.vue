@@ -1,14 +1,13 @@
 <script setup lang="ts">
-import type { DropdownMenuItem } from '@nuxt/ui'
 import TaskAssigneeAvatars from '~/features/tasks/components/shared/TaskAssigneeAvatars.vue'
 import TaskStatusCircle from '~/features/tasks/components/shared/TaskStatusCircle.vue'
 import TaskMentionBadge from '~/features/tasks/components/shared/TaskMentionBadge.vue'
+import TaskTokenButton from '~/features/tasks/components/shared/TaskTokenButton.vue'
+import TaskReviewButton from '~/features/tasks/components/shared/TaskReviewButton.vue'
 import TaskReviewChip from '~/features/tasks/components/shared/TaskReviewChip.vue'
 import TaskQuickDuePopover from '~/features/tasks/components/shared/TaskQuickDuePopover.vue'
 import { useTaskMentions } from '~/features/tasks/composables/shared/useTaskMentions'
-import { useTaskReview } from '~/features/tasks/composables/shared/useTaskReview'
 import { useTaskReviewState } from '~/features/tasks/composables/shared/useTaskReviewState'
-import { useTaskTokens } from '~/features/tasks/composables/shared/useTaskTokens'
 import type { Task } from '~/features/tasks/types/task.types'
 import { taskStatusPillClass } from '~/features/tasks/utils/task-format.util'
 import { isQuickAdvanceBlocked, resolveQuickAdvance } from '~/features/tasks/utils/task-quick-advance.util'
@@ -69,13 +68,10 @@ const {
 } = useTaskCardPresentation(() => props.task)
 const { mentionsMe } = useTaskMentions(() => props.task.mentions)
 const { isReviewed } = useTaskReviewState()
-const { markReviewed } = useTaskReview()
-const { displayCount, giveToken } = useTaskTokens()
 const reviewed = computed(() => isReviewed(props.task))
 /** Backlog y archivadas: sin atajos ("Revisada" ni token); de la marca solo se muestra el chip. */
 const isArchivedTask = computed(() => props.archivedView || props.task.archived === true)
 const reviewReadonly = computed(() => props.task.status === 'backlog' || props.task.backlog === true || isArchivedTask.value)
-const tokens = computed(() => displayCount(props.task.id, props.task.tokens_count))
 
 const { can } = usePermissions()
 // Sin `task.can_update` el círculo solo muestra el estatus: no avanza la tarea ni confirma el cierre.
@@ -102,37 +98,6 @@ const priorityFlag = computed(() => {
     return { class: 'text-warning-text', label: t('tasks.table.high') }
   }
   return null
-})
-
-/** Menú ⋯: abrir · dar token · marcar revisada · eliminar (cada uno según su regla de siempre). */
-const menuItems = computed<DropdownMenuItem[][]>(() => {
-  const main: DropdownMenuItem[] = [
-    { label: t('tasks.rowMenu.open'), icon: 'i-lucide-panel-right-open', onSelect: onSelect },
-  ]
-  if (!isArchivedTask.value) {
-    main.push({
-      label: t('tasks.rowMenu.token'),
-      icon: 'i-lucide-pointer',
-      onSelect: () => { void giveToken(props.task.id) },
-    })
-  }
-  if (!reviewReadonly.value) {
-    main.push({
-      label: t('tasks.rowMenu.review'),
-      icon: 'i-lucide-eye',
-      onSelect: () => { void markReviewed(props.task.id, props.task.reviewed_at) },
-    })
-  }
-  const groups = [main]
-  if (canDelete.value) {
-    groups.push([{
-      label: t('tasks.rowMenu.delete'),
-      icon: 'i-lucide-trash-2',
-      color: 'error',
-      onSelect: () => emit('delete', props.task.id),
-    }])
-  }
-  return groups
 })
 
 function onSelect() {
@@ -223,30 +188,26 @@ function onApproveClick() {
           :reviewed-at="task.reviewed_at"
           :removable="!reviewReadonly"
         />
-        <span
-          v-if="tokens > 0"
-          class="inline-flex h-[18px] items-center gap-0.5 rounded-full bg-aeto-teal/15 px-1.5 font-mono text-[11px] font-medium text-aeto-teal-dark"
-          :title="t('tasks.table.tokens', { n: tokens })"
-          :aria-label="t('tasks.table.tokens', { n: tokens })"
-        >
-          <UIcon name="i-lucide-pointer" class="size-3" />
-          {{ tokens }}
-        </span>
       </span>
     </div>
 
     <!-- Segundo renglón en el teléfono; columnas propias desde md (display: contents). -->
-    <div class="col-start-2 col-span-2 flex min-w-0 items-center gap-2 md:contents">
-      <!-- Proyecto -->
-      <span
-        class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground md:pr-3 md:text-[13px]"
-        :title="task.is_personal ? t('privateProjects.lockTooltip') : (projectName || undefined)"
-      >
-        <UIcon
-          :name="task.is_personal ? 'i-lucide-lock' : 'i-lucide-folder'"
-          class="size-3.5 shrink-0 md:size-4"
-        />
-        <span class="truncate">{{ projectName || t('tasks.table.noProject') }}</span>
+    <div class="col-start-2 col-span-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 md:contents">
+      <!-- Proyecto: centrado; si el nombre es largo se corta con «…» y al pasar el cursor se ve completo. -->
+      <span class="flex min-w-0 items-center md:justify-center md:px-2">
+        <UTooltip
+          :text="projectName ? (task.is_personal ? `${projectName} · ${t('privateProjects.lockTooltip')}` : projectName) : undefined"
+          :disabled="!projectName"
+          :content="{ side: 'top' }"
+        >
+          <span class="flex min-w-0 max-w-full items-center gap-1.5 text-xs text-muted-foreground md:text-[13px]">
+            <UIcon
+              :name="task.is_personal ? 'i-lucide-lock' : 'i-lucide-folder'"
+              class="size-3.5 shrink-0 md:size-4"
+            />
+            <span class="truncate">{{ projectName || t('tasks.table.noProject') }}</span>
+          </span>
+        </UTooltip>
       </span>
 
       <!-- Estado (columna fija de la tabla en todas las listas) -->
@@ -259,8 +220,8 @@ function onApproveClick() {
         </span>
       </span>
 
-      <!-- Resp. (en el teléfono va al final, a la derecha) -->
-      <span class="flex shrink-0 items-center max-md:order-last max-md:ml-auto">
+      <!-- Responsable: avatares centrados (uno o varios); hover con todos los asignados. En el teléfono, a la derecha. -->
+      <span class="flex shrink-0 items-center max-md:order-last max-md:ml-auto md:justify-center">
         <TaskAssigneeAvatars
           popover
           :assignees="assignees"
@@ -269,7 +230,7 @@ function onApproveClick() {
       </span>
 
       <!-- Fecha límite (con el atajo para cambiarla) -->
-      <span class="flex shrink-0 items-center md:justify-end">
+      <span class="flex shrink-0 items-center whitespace-nowrap md:justify-center">
         <TaskQuickDuePopover
           v-if="dueLabel && canEditDue"
           :task-id="task.id"
@@ -298,25 +259,48 @@ function onApproveClick() {
       </span>
     </div>
 
-    <!-- ⋯ Más acciones -->
-    <div class="row-start-1 col-start-3 flex justify-end md:row-auto md:col-auto md:justify-center">
-      <UDropdownMenu
-        :items="menuItems"
-        :content="{ align: 'end' }"
-      >
+    <!-- Acciones (pegaditas): 👆 dar token · 👁 marcar revisada · ↗ ver la tarea (· 🗑 eliminar en archivadas). -->
+    <div
+      class="row-start-1 col-start-3 flex items-center justify-end gap-0.5 md:row-auto md:col-auto md:justify-center"
+      @click.stop
+    >
+      <TaskTokenButton
+        v-if="!isArchivedTask"
+        :task-id="task.id"
+        :count="task.tokens_count"
+      />
+      <TaskReviewButton
+        v-if="!reviewReadonly"
+        :task-id="task.id"
+        :reviewed-at="task.reviewed_at"
+      />
+      <UTooltip :text="t('tasks.rowMenu.open')">
         <UButton
-          icon="i-lucide-ellipsis"
+          icon="i-lucide-square-arrow-out-up-right"
           color="neutral"
           variant="ghost"
           size="xs"
           square
-          class="size-7 rounded-lg text-muted-foreground"
-          :aria-label="t('tasks.table.actions')"
-          @click.stop
-          @keydown.enter.stop
-          @keydown.space.stop
+          class="size-7 rounded-lg text-muted-foreground hover:text-foreground pointer-coarse:size-9"
+          :aria-label="t('tasks.rowMenu.open')"
+          @click="onSelect"
         />
-      </UDropdownMenu>
+      </UTooltip>
+      <UTooltip
+        v-if="canDelete"
+        :text="t('tasks.rowMenu.delete')"
+      >
+        <UButton
+          icon="i-lucide-trash-2"
+          color="error"
+          variant="ghost"
+          size="xs"
+          square
+          class="size-7 rounded-lg pointer-coarse:size-9"
+          :aria-label="t('tasks.rowMenu.delete')"
+          @click="emit('delete', task.id)"
+        />
+      </UTooltip>
     </div>
   </div>
 </template>

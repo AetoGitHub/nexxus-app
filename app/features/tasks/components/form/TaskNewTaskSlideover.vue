@@ -52,6 +52,7 @@ import TaskReturnProcessModal from '~/features/tasks/components/form/TaskReturnP
 import TaskReviewDecisionModal from '~/features/tasks/components/form/TaskReviewDecisionModal.vue'
 import { useTaskProcessActions } from '~/features/tasks/composables/shared/useTaskProcessActions'
 import TaskDatePicker from '~/features/tasks/components/shared/TaskDatePicker.vue'
+import TaskDueDateChips from '~/features/tasks/components/form/TaskDueDateChips.vue'
 import TaskRepeatConfigFields from '~/features/tasks/components/form/TaskRepeatConfigFields.vue'
 import {
   buildCreateBacklogTaskPayload,
@@ -1669,10 +1670,850 @@ const slideoverUi = computed(() => {
     footer: 'border-t border-border',
   }
 })
+
+/*
+ * ── Modal «Nueva tarea» (maqueta UX-01) ───────────────────────────────────────────────────────────────────────────
+ * Crear se muestra como ventana al centro de la pantalla; el detalle y la edición siguen en el panel lateral. Ambos
+ * usan el mismo estado, validaciones y envío de este componente.
+ */
+
+/** Se decide al abrir y se conserva al cerrar, para que la animación de salida sea la del mismo contenedor. */
+const showAsModal = ref(!isDetailView.value)
+watch([open, isDetailView], ([isOpen, detail]) => {
+  if (isOpen) {
+    showAsModal.value = !detail
+  }
+}, { immediate: true })
+
+/**
+ * En el teléfono (y acostado, con poca altura) el modal ocupa toda la pantalla: teclado, listas largas y la PWA.
+ * A pantalla completa respeta la muesca y la barra de inicio (safe-area) arriba y abajo.
+ */
+const isPhoneScreen = useMediaQuery('(max-width: 639px), (max-height: 520px)')
+
+const createModalUi = computed(() => ({
+  content: 'sm:max-w-[640px] sm:rounded-2xl',
+  header: isPhoneScreen.value
+    ? 'min-h-[calc(3.5rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] pb-0 px-3 gap-2 border-b border-border'
+    : 'h-14 min-h-14 py-0 sm:py-0 px-4 sm:px-5 gap-2 border-b border-border',
+  wrapper: 'flex-1 min-w-0',
+  title: 'text-base font-semibold truncate',
+  description: 'sr-only',
+  body: 'p-0 sm:p-0 overscroll-contain scrollbar-none',
+  footer: isPhoneScreen.value
+    ? 'px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] border-t border-border'
+    : 'px-4 sm:px-5 py-3 border-t border-border',
+}))
+
+/** Bloques que comparten el modal de creación y el panel de edición (sin duplicar su marcado). */
+const [DefineTypeCards, ReuseTypeCards] = createReusableTemplate()
+const [DefineTypeExtras, ReuseTypeExtras] = createReusableTemplate()
+const [DefineEffortCards, ReuseEffortCards] = createReusableTemplate()
+
+/**
+ * Barra de opciones del modal: cada chip abre su sección abajo (una a la vez; volver a tocarlo la cierra).
+ * «Evidencia» no abre nada: es un interruptor directo.
+ */
+type CreateOptionKey = 'description' | 'moreTasks' | 'subtasks' | 'type' | 'attachments'
+const activeOption = ref<CreateOptionKey | null>(null)
+
+function toggleOption(key: CreateOptionKey) {
+  activeOption.value = activeOption.value === key ? null : key
+}
+
+watch(open, (isOpen) => {
+  if (!isOpen) {
+    activeOption.value = null
+  }
+})
+
+/** Chips de la barra, con su contador o marca cuando ya tienen algo capturado (p. ej. por dictado). */
+const createOptionChips = computed(() => {
+  const subtasks = subtaskRows.value.filter(row => row.shortDescription.trim()).length
+  const moreTasks = moreTaskRows.value.filter(row => row.name.trim()).length
+  const chips: { key: CreateOptionKey, icon: string, label: string, badge?: string, filled: boolean }[] = [
+    { key: 'description', icon: 'i-lucide-align-left', label: t('tasks.form.description'), filled: !!state.description.trim() },
+    { key: 'subtasks', icon: 'i-lucide-list-checks', label: t('tasks.form.subtasks.label'), badge: subtasks ? String(subtasks) : undefined, filled: subtasks > 0 },
+    { key: 'moreTasks', icon: 'i-lucide-copy-plus', label: t('tasks.form.moreTasks.label'), badge: moreTasks ? String(moreTasks) : undefined, filled: moreTasks > 0 },
+    {
+      key: 'type',
+      icon: 'i-lucide-shapes',
+      label: t('tasks.form.typeSummary', { type: t(`tasks.types.${state.type}`) }),
+      filled: state.type !== 'manual',
+    },
+    { key: 'attachments', icon: 'i-lucide-paperclip', label: t('tasks.form.attachments.label'), badge: pendingAttachments.value.length ? String(pendingAttachments.value.length) : undefined, filled: pendingAttachments.value.length > 0 },
+  ]
+  // Backlog solo usa descripción, más tareas y adjuntos (sin subtareas ni tipo: siempre es manual).
+  return chips.filter(chip => !(isBacklogMode.value && (chip.key === 'subtasks' || chip.key === 'type')))
+})
+
+// Al mandar a backlog se cierra la sección de un chip que ya no aplica (tipo o subtareas).
+watch(isBacklogMode, (backlog) => {
+  if (backlog && (activeOption.value === 'type' || activeOption.value === 'subtasks')) {
+    activeOption.value = null
+  }
+})
+
+/** Descripción accesible del modal (lo que se puede agregar desde la barra). */
+const moreOptionsSummary = computed(() => createOptionChips.value.map(chip => chip.label).join(' · '))
+
+// El dictado llenó la descripción o subtareas: se abre esa sección para que se vea.
+watch(() => [state.description, subtaskRows.value.length] as const, () => {
+  if (!open.value || isDetailView.value || activeOption.value) {
+    return
+  }
+  if (state.description.trim()) {
+    activeOption.value = 'description'
+  }
+  else if (subtaskRows.value.some(row => row.shortDescription.trim())) {
+    activeOption.value = 'subtasks'
+  }
+})
+
+/** El usuario ya intentó crear: se marcan en rojo los obligatorios vacíos. */
+const createAttempted = ref(false)
+watch(open, (isOpen) => {
+  if (!isOpen) {
+    createAttempted.value = false
+  }
+})
+
+/** «Falta: proyecto, responsable…» del pie del modal (lo mismo que exige `canSubmit`). */
+const missingFields = computed(() => {
+  const missing: string[] = []
+  if (!state.name.trim()) {
+    missing.push(t('tasks.form.name'))
+  }
+  if (state.project == null) {
+    missing.push(t('tasks.form.project'))
+  }
+  if (!isBacklogMode.value) {
+    if (!state.assignedTo.length) {
+      missing.push(t('tasks.form.assignedTo'))
+    }
+    if (!state.dueDate) {
+      missing.push(t('tasks.form.dueDate'))
+    }
+    if (state.assignedTo.length && state.group == null) {
+      missing.push(t('tasks.form.group'))
+    }
+    if (state.type === 'repeat' && !isRepeatConfigComplete(state.repeatConfig)) {
+      missing.push(t('tasks.types.repeat'))
+    }
+  }
+  return missing
+})
+
+function onCreateClick(event: MouseEvent) {
+  if (!canSubmit.value) {
+    event.preventDefault()
+    createAttempted.value = true
+  }
+}
+
+/**
+ * Prioridad de 4 niveles del modal. Es la misma que ya mandaba el formulario (ver `buildCreateTaskPayload`):
+ * Baja = esfuerzo rápido · Normal · Alta = esfuerzo complejo · Urgente = urgente. Así el esfuerzo vive aquí.
+ */
+type CreatePriority = 'low' | 'normal' | 'high' | 'urgent'
+
+const priorityOptions: { value: CreatePriority, labelKey: string, icon?: string, activeClass: string }[] = [
+  { value: 'low', labelKey: 'tasks.form.priorityLow', activeClass: 'bg-card text-foreground shadow-sm' },
+  { value: 'normal', labelKey: 'tasks.form.priorityNormal', activeClass: 'bg-card text-foreground shadow-sm' },
+  { value: 'high', labelKey: 'tasks.form.priorityHigh', icon: 'i-lucide-flag', activeClass: 'bg-warning/15 text-warning-text' },
+  { value: 'urgent', labelKey: 'tasks.form.priorityUrgent', icon: 'i-lucide-flag', activeClass: 'bg-danger-soft text-danger' },
+]
+
+const createPriority = computed<CreatePriority>(() => {
+  if (state.urgent) {
+    return 'urgent'
+  }
+  if (state.effort === 'quick') {
+    return 'low'
+  }
+  if (state.effort === 'complex') {
+    return 'high'
+  }
+  return 'normal'
+})
+
+/**
+ * Elegir el tipo desde las tarjetas. Al crear, elegir «Cierre múltiple» me saca de responsable y me pone de revisor
+ * (lo inverso de la regla de `autoReviewer`, que al quitarme pasa a cierre múltiple). Va en el clic y no en un watch
+ * para que el dictado o la promoción de backlog no me quiten de responsable sin pedirlo.
+ */
+function selectTaskType(value: NewTaskFormState['type']) {
+  if (!canEditTaskType.value) {
+    return
+  }
+  state.type = value
+  const currentUserId = user.value?.id
+  if (
+    value !== 'multiple_close'
+    || isDetailView.value
+    || isBacklogMode.value
+    || isPersonalProject.value
+    || currentUserId == null
+  ) {
+    return
+  }
+  if (!state.taskReviewer.includes(currentUserId)) {
+    state.taskReviewer = [...state.taskReviewer, currentUserId]
+  }
+  assignSelfOnCreate.value = false
+  state.assignedTo = state.assignedTo.filter(id => id !== currentUserId)
+}
+
+function setPriority(value: CreatePriority) {
+  state.urgent = value === 'urgent'
+  state.effort = value === 'low' ? 'quick' : value === 'high' ? 'complex' : undefined
+}
 </script>
 
 <template>
+  <!-- Bloques compartidos entre el modal de creación y el panel de edición. -->
+  <DefineTypeCards>
+            <p class="text-xs font-medium text-muted-foreground">
+              {{ t('tasks.form.taskType') }}
+            </p>
+            <!-- Tipos como píldoras chicas (ícono + nombre); la explicación de cada uno va en el tooltip. -->
+            <div
+              role="radiogroup"
+              :aria-label="t('tasks.form.taskType')"
+              class="flex flex-wrap gap-1.5"
+            >
+              <UTooltip
+                v-for="option in visibleTaskTypeOptions"
+                :key="option.value"
+                :text="t(option.descriptionKey)"
+                :content="{ side: 'top' }"
+              >
+                <button
+                  type="button"
+                  role="radio"
+                  :aria-checked="state.type === option.value"
+                  class="inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] transition-colors pointer-coarse:h-9"
+                  :class="[
+                    state.type === option.value
+                      ? 'border-primary bg-aeto-teal-light font-semibold text-aeto-teal-dark'
+                      : 'border-border-strong font-medium text-foreground',
+                    canEditTaskType
+                      ? (state.type === option.value ? '' : 'hover:bg-muted')
+                      : 'cursor-default opacity-90',
+                  ]"
+                  :disabled="!canEditTaskType"
+                  @click="selectTaskType(option.value)"
+                >
+                  <UIcon
+                    :name="option.icon"
+                    class="size-3.5 shrink-0"
+                    :class="state.type === option.value ? 'text-aeto-teal-dark' : 'text-muted-foreground'"
+                  />
+                  {{ t(`tasks.types.${option.value}`) }}
+                </button>
+              </UTooltip>
+            </div>
+  </DefineTypeCards>
+  <DefineTypeExtras>
+          <div
+            v-if="state.type === 'volume'"
+            class="space-y-3 rounded-[10px] border border-aeto-teal/30 bg-aeto-teal-light/30 p-3"
+          >
+            <UFormField
+              :label="t('tasks.form.volume.countWhat')"
+              name="volumeCountWhat"
+              :required="!isReadOnly"
+              size="sm"
+              :ui="{ label: 'text-xs font-medium' }"
+            >
+              <UInput
+                v-model="state.volumeCountWhat"
+                :placeholder="t('tasks.form.volume.countWhatPlaceholder')"
+                :disabled="isReadOnly"
+                class="w-full"
+              />
+            </UFormField>
+
+            <div class="grid grid-cols-2 gap-3">
+              <UFormField
+                :label="t('tasks.form.volume.periodGoal')"
+                name="volumePeriodGoal"
+                :required="!isReadOnly"
+                size="sm"
+                :ui="{ label: 'text-xs font-medium' }"
+              >
+                <UInput
+                  v-model="state.volumePeriodGoal"
+                  type="number"
+                  min="0"
+                  :placeholder="t('tasks.form.volume.periodGoalPlaceholder')"
+                  :disabled="isReadOnly"
+                  class="w-full [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                />
+              </UFormField>
+
+              <UFormField
+                :label="t('tasks.form.volume.pointsPerUnit')"
+                name="volumePointsPerUnit"
+                :required="!isReadOnly"
+                :help="t('tasks.form.volume.pointsPerUnitHelp')"
+                size="sm"
+                :ui="{ label: 'text-xs font-medium', help: 'text-[11px]' }"
+              >
+                <UInput
+                  v-model="state.volumePointsPerUnit"
+                  type="number"
+                  min="0"
+                  :placeholder="t('tasks.form.volume.pointsPerUnitPlaceholder')"
+                  :disabled="isReadOnly"
+                  class="w-full [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                />
+              </UFormField>
+            </div>
+
+            <div class="space-y-2">
+              <USwitch
+                v-model="state.volumeVerifyDates"
+                size="sm"
+                :label="t('tasks.form.volume.verifyDates')"
+                :disabled="isReadOnly"
+              />
+              <USwitch
+                v-model="state.volumeRejectDuplicates"
+                size="sm"
+                :label="t('tasks.form.volume.rejectDuplicates')"
+                :disabled="isReadOnly"
+              />
+              <USwitch
+                v-model="state.volumeNexxaAiAnalysis"
+                size="sm"
+                :label="t('tasks.form.volume.nexxaAiAnalysis')"
+                :disabled="isReadOnly"
+              />
+            </div>
+          </div>
+
+          <div
+            v-else-if="state.type === 'multiple_close'"
+            class="space-y-2 rounded-[10px] border border-aeto-teal/30 bg-aeto-teal-light/30 p-3"
+          >
+            <p class="text-xs font-medium text-foreground">
+              {{ t('tasks.form.multipleClose.title') }}
+              <span
+                v-if="!isReadOnly"
+                class="text-error"
+              >*</span>
+              <span class="font-normal text-muted-foreground"> · {{ t('tasks.form.multipleClose.description') }}</span>
+            </p>
+            <USelect
+              v-model="state.taskReviewer"
+              multiple
+              size="sm"
+              :items="userSelectItems"
+              :placeholder="t('tasks.form.multipleClose.searchPlaceholder')"
+              :loading="usersQuery.isPending.value"
+              :disabled="isReadOnly"
+              icon="i-lucide-search"
+              class="w-full"
+            />
+          </div>
+
+          <TaskRepeatConfigFields
+            v-else-if="state.type === 'repeat'"
+            v-model="state.repeatConfig"
+            :disabled="isReadOnly"
+          />
+  </DefineTypeExtras>
+  <DefineEffortCards>
+            <p class="text-xs font-medium text-muted-foreground">
+              {{ t('tasks.form.effort') }}
+              <span class="font-normal">({{ t('tasks.form.effortOptional') }})</span>
+            </p>
+            <!-- Esfuerzo como píldoras chicas; la pista de cada nivel va en el tooltip. -->
+            <div class="flex flex-wrap gap-1.5">
+              <UTooltip
+                v-for="option in effortOptions"
+                :key="option.value"
+                :text="t(option.hintKey)"
+                :content="{ side: 'top' }"
+              >
+                <button
+                  type="button"
+                  :disabled="isReadOnly"
+                  :aria-pressed="state.effort === option.value"
+                  class="inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] transition-colors disabled:cursor-not-allowed pointer-coarse:h-9"
+                  :class="state.effort === option.value
+                    ? 'border-primary bg-aeto-teal-light font-semibold text-aeto-teal-dark'
+                    : 'border-border-strong font-medium text-foreground hover:bg-muted'"
+                  @click="!isReadOnly && (state.effort = state.effort === option.value ? undefined : option.value)"
+                >
+                  <UIcon
+                    :name="option.icon"
+                    class="size-3.5 shrink-0"
+                    :class="state.effort === option.value ? 'text-aeto-teal-dark' : 'text-muted-foreground'"
+                  />
+                  {{ t(option.labelKey) }}
+                </button>
+              </UTooltip>
+            </div>
+  </DefineEffortCards>
+
+  <!--
+    Crear tarea (maqueta UX-01): ventana al centro. Nombre · Proyecto | Responsable · Fecha límite | Prioridad ·
+    «Más opciones» (descripción, más tareas, subtareas, tipo, backlog, adjuntos, evidencia, esfuerzo). En el teléfono
+    ocupa toda la pantalla.
+  -->
+  <UModal
+    v-if="showAsModal"
+    v-model:open="open"
+    :title="t('tasks.newTask')"
+    :description="moreOptionsSummary"
+    :fullscreen="isPhoneScreen"
+    :dismissible="!isSaving"
+    :close="false"
+    :ui="createModalUi"
+  >
+    <!-- Dictar y cerrar juntos a la derecha del título (la ✕ de Nuxt UI flota en la esquina; esta va en la fila). -->
+    <template #actions>
+      <div class="flex shrink-0 items-center gap-1.5">
+        <TaskVoiceButton
+          v-if="can('task', 'voice')"
+          toolbar
+          :user-id="user?.id"
+          :users="voiceUsers"
+          :projects="voiceProjects"
+          :default-project-id="state.project ?? null"
+          :disabled="isSaving"
+          @result="applyVoiceTask"
+        />
+        <UButton
+          icon="i-lucide-x"
+          color="neutral"
+          variant="ghost"
+          square
+          class="size-9 rounded-[10px] text-muted-foreground hover:text-foreground"
+          :aria-label="t('tasks.form.close')"
+          :disabled="isSaving"
+          @click="close"
+        />
+      </div>
+    </template>
+
+    <template #body>
+      <UForm
+        :id="formId"
+        :state="state"
+        class="flex flex-col gap-3.5 px-3 py-3 min-[380px]:px-4 min-[380px]:py-4 sm:px-5"
+        @submit="onSubmit"
+      >
+        <UAlert
+          v-if="submitError"
+          color="error"
+          variant="subtle"
+          :title="submitError"
+        />
+
+        <UAlert
+          v-if="voiceReview"
+          :color="voiceReview.needs_review ? 'warning' : 'info'"
+          variant="subtle"
+          icon="i-lucide-mic"
+          :title="voiceReview.needs_review ? t('tasks.form.voice.reviewTitle') : t('tasks.form.voice.filledTitle')"
+          :close="{ 'aria-label': t('tasks.form.voice.dismiss') }"
+          @update:open="voiceReview = null"
+        >
+          <template #description>
+            <p
+              v-if="voiceReview.transcript"
+              class="italic"
+            >
+              «{{ voiceReview.transcript }}»
+            </p>
+            <ul
+              v-if="voiceReview.ambiguities.length"
+              class="mt-1.5 list-disc space-y-0.5 pl-4"
+            >
+              <li
+                v-for="ambiguity in voiceReview.ambiguities"
+                :key="ambiguity"
+              >
+                {{ ambiguity }}
+              </li>
+            </ul>
+            <p
+              v-if="voiceReview.needs_review"
+              class="mt-1.5 font-medium"
+            >
+              {{ t('tasks.form.voice.reviewHint') }}
+            </p>
+          </template>
+        </UAlert>
+
+        <div class="grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-2">
+          <!-- Nombre -->
+          <UFormField
+            :label="t('tasks.form.name')"
+            name="name"
+            required
+            class="sm:col-span-2"
+            :ui="{ label: 'text-xs font-medium text-muted-foreground' }"
+            :error="createAttempted && !state.name.trim() ? true : undefined"
+          >
+            <MentionTextarea
+              v-model="state.name"
+              :company-id="mentionCompanyId"
+              :mentions-enabled="!isPersonalProject"
+              :placeholder="t('tasks.form.namePlaceholder')"
+              :rows="1"
+              autoresize
+              class="w-full"
+            />
+          </UFormField>
+
+          <!-- Proyecto (con buscador) -->
+          <UFormField
+            :label="t('tasks.form.project')"
+            name="project"
+            required
+            :class="isBacklogMode ? 'sm:col-span-2' : ''"
+            :ui="{ label: 'text-xs font-medium text-muted-foreground' }"
+            :error="createAttempted && state.project == null ? t('tasks.form.projectRequiredHint') : undefined"
+          >
+            <USelectMenu
+              :model-value="state.project"
+              v-model:search-term="projectSearchTerm"
+              value-key="value"
+              :items="projectItems"
+              :placeholder="t('tasks.form.projectPlaceholder')"
+              :loading="projectsQuery.isPending.value"
+              icon="i-lucide-folder"
+              :search-input="{
+                icon: 'i-lucide-search',
+                placeholder: t('tasks.form.projectSearchPlaceholder'),
+                loading: isSearchingProjects,
+              }"
+              ignore-filter
+              class="w-full"
+              @update:model-value="onProjectSelect"
+            />
+          </UFormField>
+
+          <!-- Responsable (con buscador) + grupo -->
+          <UFormField
+            v-if="!isBacklogMode"
+            :label="t('tasks.form.responsible')"
+            name="assignedTo"
+            :required="!isPersonalProject"
+            :ui="{ label: 'text-xs font-medium text-muted-foreground', container: 'mt-1' }"
+            :error="createAttempted && !state.assignedTo.length ? true : undefined"
+          >
+            <!-- «Agregarme a mí» al lado de la etiqueta «Responsable» (no abajo). -->
+            <template
+              v-if="showAssignSelfSwitch && !isPersonalProject"
+              #hint
+            >
+              <USwitch
+                :model-value="assignSelfChecked"
+                :label="t('tasks.form.assignSelfOnCreate')"
+                size="xs"
+                :ui="{ label: 'text-xs font-medium text-muted-foreground' }"
+                @update:model-value="onToggleAssignSelf"
+              />
+            </template>
+            <USelectMenu
+              v-if="!isPersonalProject"
+              v-model="state.assignedTo"
+              v-model:search-term="userSearchTerm"
+              multiple
+              value-key="value"
+              :items="userItems"
+              :placeholder="t('tasks.form.assignedToPlaceholder')"
+              :loading="usersQuery.isPending.value"
+              icon="i-lucide-user-search"
+              :search-input="{
+                icon: 'i-lucide-search',
+                placeholder: t('tasks.form.assignedToSearchPlaceholder'),
+                loading: isSearchingUsers,
+              }"
+              ignore-filter
+              class="w-full"
+            />
+            <p
+              v-else
+              class="flex h-9 items-center gap-1.5 rounded-md border border-border bg-muted/40 px-3 text-sm text-muted-foreground"
+            >
+              <UIcon
+                name="i-lucide-lock"
+                class="size-3.5 shrink-0"
+              />
+              {{ t('privateProjects.form.onlyYou') }}
+            </p>
+            <p
+              v-if="selectedGroupLabel"
+              class="mt-1 text-xs text-muted-foreground"
+            >
+              {{ t('tasks.form.groupHint', { name: selectedGroupLabel }) }}
+            </p>
+            <UAlert
+              v-if="showAutoReviewerNotice"
+              color="info"
+              variant="subtle"
+              icon="i-lucide-users"
+              :title="t('tasks.form.autoReviewer.changed')"
+              close
+              class="mt-2"
+              @update:open="dismissAutoReviewerNotice"
+            />
+          </UFormField>
+
+          <!-- Backlog: responsables opcionales -->
+          <UFormField
+            v-if="showBacklogAssignees"
+            :label="t('tasks.form.backlogAssignedTo')"
+            name="backlogAssignedTo"
+            :help="t('tasks.form.backlogAssignedToHelp')"
+            class="sm:col-span-2"
+            :ui="{ label: 'text-xs font-medium text-muted-foreground' }"
+          >
+            <USelectMenu
+              v-model="backlogAssigneesModel"
+              v-model:search-term="userSearchTerm"
+              multiple
+              value-key="value"
+              :items="backlogAssigneeItems"
+              :placeholder="t('tasks.form.backlogAssignedToPlaceholder')"
+              :loading="usersQuery.isPending.value"
+              icon="i-lucide-user-search"
+              :search-input="{
+                icon: 'i-lucide-search',
+                placeholder: t('tasks.form.assignedToSearchPlaceholder'),
+                loading: isSearchingUsers,
+              }"
+              ignore-filter
+              class="w-full"
+            />
+          </UFormField>
+
+          <!-- Fecha límite: Hoy · Mañana · viernes · Otra -->
+          <UFormField
+            v-if="!isBacklogMode"
+            :label="t('tasks.form.dueDate')"
+            name="dueDate"
+            required
+            :ui="{ label: 'text-xs font-medium text-muted-foreground' }"
+          >
+            <TaskDueDateChips
+              v-model="state.dueDate"
+              :min="minDueDate"
+              :invalid="createAttempted"
+            />
+          </UFormField>
+
+          <!-- Prioridad: Baja · Normal · 🚩 Alta · 🚩 Urgente (incluye el esfuerzo: rápido = baja, complejo = alta). -->
+          <UFormField
+            v-if="!isBacklogMode"
+            :label="t('tasks.form.priority')"
+            name="urgent"
+            :ui="{ label: 'text-xs font-medium text-muted-foreground' }"
+          >
+            <div
+              role="radiogroup"
+              :aria-label="t('tasks.form.priority')"
+              class="flex h-9 w-full items-stretch rounded-[10px] border border-border-strong bg-input p-[3px]"
+            >
+              <button
+                v-for="option in priorityOptions"
+                :key="option.value"
+                type="button"
+                role="radio"
+                :aria-checked="createPriority === option.value"
+                class="flex flex-1 items-center justify-center gap-1 rounded-[7px] px-1 text-xs min-[380px]:px-1.5 min-[380px]:text-[13px] transition-colors"
+                :class="createPriority === option.value
+                  ? `${option.activeClass} font-semibold`
+                  : 'font-medium text-muted-foreground hover:text-foreground'"
+                @click="setPriority(option.value)"
+              >
+                <UIcon
+                  v-if="option.icon"
+                  :name="option.icon"
+                  class="size-3.5 shrink-0 max-[359px]:hidden"
+                />
+                {{ t(option.labelKey) }}
+              </button>
+            </div>
+          </UFormField>
+
+          <!-- Barra de opciones: cada chip abre su sección abajo; «Evidencia» es un interruptor directo. -->
+          <div
+            class="flex flex-wrap gap-1.5 sm:col-span-2"
+            role="toolbar"
+            :aria-label="moreOptionsSummary"
+          >
+            <button
+              v-for="chip in createOptionChips"
+              :key="chip.key"
+              type="button"
+              class="inline-flex h-8 pointer-coarse:h-9 items-center gap-1.5 rounded-full border px-3 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+              :class="activeOption === chip.key
+                ? 'border-primary bg-aeto-teal-light font-semibold text-aeto-teal-dark'
+                : chip.filled
+                  ? 'border-primary/60 font-medium text-foreground hover:bg-muted'
+                  : 'border-dashed border-border-strong font-medium text-muted-foreground hover:bg-muted hover:text-foreground'"
+              :aria-expanded="activeOption === chip.key"
+              @click="toggleOption(chip.key)"
+            >
+              <UIcon
+                :name="chip.icon"
+                class="size-4 shrink-0"
+              />
+              {{ chip.label }}
+              <span
+                v-if="chip.badge"
+                class="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary px-1 font-mono text-[11px] font-semibold text-on-teal"
+              >{{ chip.badge }}</span>
+              <UIcon
+                v-else-if="chip.filled && activeOption !== chip.key"
+                name="i-lucide-check"
+                class="size-3.5 shrink-0 text-aeto-teal-dark"
+              />
+            </button>
+
+            <UTooltip
+              v-if="!isBacklogMode"
+              :text="t('tasks.form.requiresCloseFileHelp')"
+            >
+              <button
+                type="button"
+                role="switch"
+                :aria-checked="state.requiresCloseFile"
+                class="inline-flex h-8 pointer-coarse:h-9 items-center gap-1.5 rounded-full border px-3 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+                :class="state.requiresCloseFile
+                  ? 'border-primary bg-aeto-teal-light font-semibold text-aeto-teal-dark'
+                  : 'border-dashed border-border-strong font-medium text-muted-foreground hover:bg-muted hover:text-foreground'"
+                @click="state.requiresCloseFile = !state.requiresCloseFile"
+              >
+                <UIcon
+                  :name="state.requiresCloseFile ? 'i-lucide-file-check' : 'i-lucide-file-plus'"
+                  class="size-4 shrink-0"
+                />
+                {{ t('tasks.form.evidenceChip') }}
+              </button>
+            </UTooltip>
+
+            <!-- Backlog: casilla aparte. Marcada, solo quedan nombre, proyecto, usuarios, descripción, más tareas y
+                 adjuntos (lo único que usa un backlog). -->
+            <UCheckbox
+              v-model="isBacklog"
+              :label="t('tasks.form.backlogCheckbox')"
+              :title="t('tasks.form.backlogToggle')"
+              class="flex h-8 items-center max-sm:w-full sm:ml-auto"
+              :ui="{ label: 'text-[13px] font-medium text-foreground' }"
+            />
+          </div>
+
+          <!-- Sección del chip activo (montadas siempre para no perder lo capturado; solo se muestra una). -->
+          <div
+            v-show="activeOption"
+            class="rounded-[12px] border border-border bg-input/40 p-3 sm:col-span-2"
+          >
+            <UFormField
+              v-show="activeOption === 'description'"
+              :label="t('tasks.form.description')"
+              name="description"
+            >
+              <MentionTextarea
+                v-model="state.description"
+                :company-id="mentionCompanyId"
+                :mentions-enabled="!isPersonalProject"
+                :placeholder="t('tasks.form.descriptionPlaceholder')"
+                :rows="3"
+                :maxrows="10"
+                autoresize
+                class="w-full"
+              />
+            </UFormField>
+
+            <div v-show="activeOption === 'moreTasks'">
+              <TaskMoreTasksField
+                v-model:rows="moreTaskRows"
+                :backlog="isBacklogMode"
+              />
+            </div>
+
+            <div v-show="activeOption === 'subtasks'">
+              <TaskSubtasksField
+                v-if="!isBacklogMode"
+                v-model:rows="subtaskRows"
+                :user-items="subtaskUserItems"
+                :users-loading="usersQuery.isPending.value || isSearchingUsers"
+              />
+            </div>
+
+            <div
+              v-show="activeOption === 'type'"
+              class="space-y-4"
+            >
+              <div class="space-y-2">
+                <ReuseTypeCards />
+              </div>
+              <ReuseTypeExtras />
+            </div>
+
+            <div v-show="activeOption === 'attachments'">
+              <TaskAttachmentsField
+                v-model:pending-files="pendingAttachments"
+                v-model:existing-files="existingAttachments"
+              />
+            </div>
+          </div>
+        </div>
+      </UForm>
+    </template>
+
+    <template #footer>
+      <div class="flex w-full flex-wrap items-center gap-2">
+        <span
+          v-if="missingFields.length"
+          class="mr-auto inline-flex min-w-0 items-center gap-1.5 text-xs leading-4 text-warning-text max-sm:w-full"
+          aria-live="polite"
+        >
+          <UIcon
+            name="i-lucide-circle-alert"
+            class="size-4 shrink-0"
+          />
+          <span class="truncate">{{ t('tasks.form.missing', { fields: missingFields.join(', ').toLocaleLowerCase() }) }}</span>
+        </span>
+        <span
+          v-else
+          class="mr-auto"
+        />
+        <UButton
+          :label="t('tasks.form.cancel')"
+          color="neutral"
+          variant="outline"
+          class="h-10 justify-center rounded-[10px] px-3.5 max-sm:flex-1 sm:h-9"
+          :disabled="isSaving"
+          @click="close"
+        />
+        <UButton
+          :label="t('tasks.form.create')"
+          color="primary"
+          type="submit"
+          :form="formId"
+          :loading="isSaving"
+          :disabled="isSaving"
+          :aria-disabled="!canSubmit"
+          class="h-10 justify-center rounded-[10px] px-4 font-semibold text-on-teal max-sm:flex-1 sm:h-9"
+          :class="canSubmit ? 'shadow-[0_4px_20px_rgba(40,205,168,0.35)]' : 'opacity-50'"
+          @click="onCreateClick"
+        />
+      </div>
+    </template>
+  </UModal>
+
+  <!-- Detalle y edición: panel lateral. -->
   <USlideover
+    v-else
     v-model:open="open"
     side="right"
     :close="isDetailView ? false : true"
@@ -2073,42 +2914,7 @@ const slideoverUi = computed(() => {
             class="space-y-2"
             :class="isDetailView && !isEditing ? 'hidden sm:block' : ''"
           >
-            <p class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              {{ t('tasks.form.taskType') }}
-            </p>
-            <div
-              class="grid gap-2"
-              :class="isBacklogMode ? 'grid-cols-1' : 'grid-cols-2'"
-            >
-              <button
-                v-for="option in visibleTaskTypeOptions"
-                :key="option.value"
-                type="button"
-                class="rounded-lg border p-2.5 sm:p-3 text-left transition-colors"
-                :class="[
-                  state.type === option.value
-                    ? 'border-aeto-teal bg-aeto-teal-light'
-                    : 'border-border bg-card',
-                  canEditTaskType
-                    ? 'hover:border-muted-foreground/40'
-                    : 'cursor-default opacity-90',
-                ]"
-                :disabled="!canEditTaskType"
-                @click="canEditTaskType && (state.type = option.value)"
-              >
-                <UIcon
-                  :name="option.icon"
-                  class="h-4 w-4 mb-1 sm:mb-2"
-                  :class="state.type === option.value ? 'text-aeto-teal-dark' : 'text-muted-foreground'"
-                />
-                <p class="text-sm font-medium text-foreground">
-                  {{ t(`tasks.types.${option.value}`) }}
-                </p>
-                <p class="hidden sm:block text-xs text-muted-foreground mt-0.5 leading-snug">
-                  {{ t(option.descriptionKey) }}
-                </p>
-              </button>
-            </div>
+            <ReuseTypeCards />
           </div>
 
           <UFormField
@@ -2121,108 +2927,7 @@ const slideoverUi = computed(() => {
             />
           </UFormField>
 
-          <div
-            v-if="state.type === 'volume'"
-            class="rounded-lg border border-aeto-teal/30 bg-aeto-teal-light/30 p-4 space-y-4"
-          >
-            <UFormField
-              :label="t('tasks.form.volume.countWhat')"
-              name="volumeCountWhat"
-              :required="!isReadOnly"
-            >
-              <UInput
-                v-model="state.volumeCountWhat"
-                :placeholder="t('tasks.form.volume.countWhatPlaceholder')"
-                :disabled="isReadOnly"
-                class="w-full"
-              />
-            </UFormField>
-
-            <div class="grid grid-cols-2 gap-4">
-              <UFormField
-                :label="t('tasks.form.volume.periodGoal')"
-                name="volumePeriodGoal"
-                :required="!isReadOnly"
-              >
-                <UInput
-                  v-model="state.volumePeriodGoal"
-                  type="number"
-                  min="0"
-                  :placeholder="t('tasks.form.volume.periodGoalPlaceholder')"
-                  :disabled="isReadOnly"
-                  class="w-full [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                />
-              </UFormField>
-
-              <UFormField
-                :label="t('tasks.form.volume.pointsPerUnit')"
-                name="volumePointsPerUnit"
-                :required="!isReadOnly"
-                :help="t('tasks.form.volume.pointsPerUnitHelp')"
-              >
-                <UInput
-                  v-model="state.volumePointsPerUnit"
-                  type="number"
-                  min="0"
-                  :placeholder="t('tasks.form.volume.pointsPerUnitPlaceholder')"
-                  :disabled="isReadOnly"
-                  class="w-full [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                />
-              </UFormField>
-            </div>
-
-            <div class="space-y-3">
-              <USwitch
-                v-model="state.volumeVerifyDates"
-                :label="t('tasks.form.volume.verifyDates')"
-                :disabled="isReadOnly"
-              />
-              <USwitch
-                v-model="state.volumeRejectDuplicates"
-                :label="t('tasks.form.volume.rejectDuplicates')"
-                :disabled="isReadOnly"
-              />
-              <USwitch
-                v-model="state.volumeNexxaAiAnalysis"
-                :label="t('tasks.form.volume.nexxaAiAnalysis')"
-                :disabled="isReadOnly"
-              />
-            </div>
-          </div>
-
-          <div
-            v-else-if="state.type === 'multiple_close'"
-            class="rounded-lg border border-aeto-teal/30 bg-aeto-teal-light/30 p-4 space-y-3"
-          >
-            <div>
-              <p class="text-sm font-medium text-foreground">
-                {{ t('tasks.form.multipleClose.title') }}
-                <span
-                  v-if="!isReadOnly"
-                  class="text-error"
-                >*</span>
-              </p>
-              <p class="text-xs text-muted-foreground mt-1">
-                {{ t('tasks.form.multipleClose.description') }}
-              </p>
-            </div>
-            <USelect
-              v-model="state.taskReviewer"
-              multiple
-              :items="userSelectItems"
-              :placeholder="t('tasks.form.multipleClose.searchPlaceholder')"
-              :loading="usersQuery.isPending.value"
-              :disabled="isReadOnly"
-              icon="i-lucide-search"
-              class="w-full"
-            />
-          </div>
-
-          <TaskRepeatConfigFields
-            v-else-if="state.type === 'repeat'"
-            v-model="state.repeatConfig"
-            :disabled="isReadOnly"
-          />
+          <ReuseTypeExtras />
 
           <div
             v-if="showSetAsMaster || showApplyToAll"
@@ -2426,35 +3131,7 @@ const slideoverUi = computed(() => {
             v-if="!isBacklogMode && !state.urgent"
             class="space-y-2"
           >
-            <p class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              {{ t('tasks.form.effort') }}
-              <span class="font-normal normal-case">({{ t('tasks.form.effortOptional') }})</span>
-            </p>
-            <div class="grid grid-cols-3 gap-2">
-              <button
-                v-for="option in effortOptions"
-                :key="option.value"
-                type="button"
-                :disabled="isReadOnly"
-                class="rounded-lg border p-3 text-left transition-colors disabled:cursor-not-allowed"
-                :class="state.effort === option.value
-                  ? 'border-aeto-teal bg-aeto-teal-light'
-                  : 'border-border bg-card hover:border-muted-foreground/40'"
-                @click="!isReadOnly && (state.effort = state.effort === option.value ? undefined : option.value)"
-              >
-                <UIcon
-                  :name="option.icon"
-                  class="h-4 w-4 mb-2"
-                  :class="state.effort === option.value ? 'text-aeto-teal-dark' : 'text-muted-foreground'"
-                />
-                <p class="text-sm font-medium text-foreground">
-                  {{ t(option.labelKey) }}
-                </p>
-                <p class="text-xs text-muted-foreground mt-0.5">
-                  {{ t(option.hintKey) }}
-                </p>
-              </button>
-            </div>
+            <ReuseEffortCards />
           </div>
 
           <!-- Oculto de momento: aún no funciona -->

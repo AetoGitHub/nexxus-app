@@ -47,15 +47,18 @@ watch(
       v-for="viewOption in views"
       :key="viewOption.value"
       type="button"
-      class="-mb-px flex items-center gap-1.5 border-b-2 px-3 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-inset"
+      class="-mb-px flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-2 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-inset min-[400px]:px-3"
       :class="model === viewOption.value
         ? 'border-primary font-semibold text-foreground'
         : 'border-transparent font-medium text-muted-foreground hover:text-foreground'"
       :aria-current="model === viewOption.value ? 'page' : undefined"
+      :aria-label="t(viewOption.labelKey)"
+      :title="t(viewOption.labelKey)"
       @click="model = viewOption.value"
     >
       <UIcon :name="viewOption.icon" class="size-4 shrink-0" />
-      {{ t(viewOption.labelKey) }}
+      <!-- Teléfonos muy angostos: las pestañas no activas quedan solo con su icono para que quepan los botones. -->
+      <span :class="model === viewOption.value ? '' : 'max-[379px]:sr-only'">{{ t(viewOption.labelKey) }}</span>
     </button>
   </nav>
 </template>

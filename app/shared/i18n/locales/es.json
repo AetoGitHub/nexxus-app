@@ -464,7 +464,7 @@
       "task": "Tarea",
       "project": "Proyecto",
       "status": "Estado",
-      "assignee": "Resp.",
+      "assignee": "Responsable",
       "due": "Fecha límite",
       "actions": "Más acciones",
       "showing": "Mostrando {from}–{to} de {total}",
@@ -472,7 +472,8 @@
       "noProject": "Sin proyecto",
       "urgent": "Urgente",
       "high": "Prioridad alta",
-      "tokens": "{n} tokens"
+      "tokens": "{n} tokens",
+      "actionsHeader": "Acciones"
     },
     "rowMenu": {
       "open": "Abrir tarea",
@@ -999,7 +1000,26 @@
       "readOnlyHint": "No eres parte de esta tarea: solo puedes consultarla.",
       "backlogAssignedTo": "Asignados",
       "backlogAssignedToPlaceholder": "Sin asignar",
-      "backlogAssignedToHelp": "Opcional: la idea nace con dueño aunque todavía no tenga fechas. Seguirá en Backlog hasta que se planee."
+      "backlogAssignedToHelp": "Opcional: la idea nace con dueño aunque todavía no tenga fechas. Seguirá en Backlog hasta que se planee.",
+      "dueQuick": {
+        "today": "Hoy",
+        "tomorrow": "Mañana",
+        "other": "Otra"
+      },
+      "priority": "Prioridad",
+      "priorityNormal": "Normal",
+      "priorityUrgent": "Urgente",
+      "moreOptions": "Más opciones",
+      "missing": "Falta: {fields}",
+      "groupHint": "Grupo: {name}",
+      "projectRequiredHint": "Elige un proyecto de la lista para crear la tarea.",
+      "typeSummary": "Tipo: {type}",
+      "backlogSummary": "Backlog",
+      "responsible": "Responsable",
+      "priorityLow": "Baja",
+      "priorityHigh": "Alta",
+      "evidenceChip": "Evidencia para cerrar",
+      "backlogCheckbox": "Enviar a backlog"
     },
     "messenger": {
       "title": "Actividad y chat",
