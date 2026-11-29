@@ -88,6 +88,20 @@ export function taskStatusMeta(status: string): TaskStatusMeta {
   return STATUS_META[status] ?? { labelKey: 'tasks.status.unknown', color: 'neutral' }
 }
 
+/** Pill de estado de las tablas (maqueta UX-02): mismos colores que las columnas del tablero. */
+const STATUS_PILL_CLASS: Record<string, string> = {
+  pending: 'bg-warning/15 text-warning-text',
+  reopened: 'bg-warning/15 text-warning-text',
+  wip: 'bg-aeto-teal/15 text-aeto-teal-dark',
+  in_review: 'bg-[#ffb020]/15 text-warning-text',
+  rejected: 'bg-danger-soft text-danger',
+  complete: 'bg-[#4c6ef5]/15 text-[#4c6ef5]',
+}
+
+export function taskStatusPillClass(status: string): string {
+  return STATUS_PILL_CLASS[status] ?? 'bg-muted text-muted-foreground'
+}
+
 /** Color de la barra por prioridad (la que usa el Kanban cuando la tarea no trae color de proyecto). */
 export function taskPriorityBarColor(priority: string | null | undefined): string {
   return PRIORITY_BAR_COLOR[priority ?? ''] ?? '#28ceab'

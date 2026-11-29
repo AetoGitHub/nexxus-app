@@ -32,7 +32,7 @@ function onCreate(sectionId: TaskSectionKey) {
 
 <template>
   <div>
-    <div class="space-y-6">
+    <div class="space-y-4">
       <TaskSection
         :title="t('tasks.sections.backlog')"
         dot-color="#8b5cf6"

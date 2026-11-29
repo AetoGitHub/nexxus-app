@@ -460,6 +460,26 @@
     "empty": "No tasks",
     "loadError": "Could not load tasks",
     "loadingMore": "Loading more tasks",
+    "table": {
+      "task": "Task",
+      "project": "Project",
+      "status": "Status",
+      "assignee": "Assignee",
+      "due": "Due date",
+      "actions": "More actions",
+      "showing": "Showing {from}–{to} of {total}",
+      "assignees": "Assignees",
+      "noProject": "No project",
+      "urgent": "Urgent",
+      "high": "High priority",
+      "tokens": "{n} tokens"
+    },
+    "rowMenu": {
+      "open": "Open task",
+      "token": "Give token",
+      "review": "Mark as reviewed",
+      "delete": "Delete"
+    },
     "sections": {
       "all": "All",
       "backlog": "Backlog",

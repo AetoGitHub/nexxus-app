@@ -22,7 +22,7 @@ const { sections, loadMore } = useOverdueTasks(() => props.filters)
 </script>
 
 <template>
-  <div class="space-y-6">
+  <div class="space-y-4">
     <TaskSection
       v-for="section in sections"
       :key="section.id"

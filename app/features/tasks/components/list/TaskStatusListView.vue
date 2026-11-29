@@ -33,7 +33,7 @@ function canCreate(columnId: string | number): boolean {
 </script>
 
 <template>
-  <div class="space-y-6">
+  <div class="space-y-4">
     <TaskSection
       v-for="column in columns"
       :key="column.id"

@@ -460,6 +460,26 @@
     "empty": "No hay tareas",
     "loadError": "No se pudieron cargar las tareas",
     "loadingMore": "Cargando más tareas",
+    "table": {
+      "task": "Tarea",
+      "project": "Proyecto",
+      "status": "Estado",
+      "assignee": "Resp.",
+      "due": "Fecha límite",
+      "actions": "Más acciones",
+      "showing": "Mostrando {from}–{to} de {total}",
+      "assignees": "Responsables",
+      "noProject": "Sin proyecto",
+      "urgent": "Urgente",
+      "high": "Prioridad alta",
+      "tokens": "{n} tokens"
+    },
+    "rowMenu": {
+      "open": "Abrir tarea",
+      "token": "Dar token",
+      "review": "Marcar revisada",
+      "delete": "Eliminar"
+    },
     "sections": {
       "all": "Todas",
       "backlog": "Backlog",

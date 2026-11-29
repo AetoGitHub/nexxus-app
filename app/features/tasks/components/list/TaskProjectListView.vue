@@ -35,7 +35,7 @@ const { projects, sections, loadMore } = useProjectTasks(() => props.filters)
       {{ t('tasks.empty') }}
     </p>
 
-    <div v-else class="space-y-6">
+    <div v-else class="space-y-4">
       <TaskSection
         v-for="section in sections"
         :key="section.id"
