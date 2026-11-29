@@ -78,14 +78,78 @@ const showModuleName = computed(() => {
 })
 
 /**
- * Buscador global de la maqueta (tareas, proyectos o personas). Oculto de momento: el backend aún no filtra tareas
- * por texto fuera del backlog. Al encenderlo se ve igual que en la maqueta (con el atajo ⌘K / Ctrl+K).
+ * Buscador de la maqueta (junto a la empresa): busca tareas SOLO por descripción (`short_description` del backend).
+ * Vive en la URL: en Mis tareas / Vista total / Grupos / Proyectos filtra la vista abierta (mismo filtro que lee
+ * useTaskWorkspaceState); desde otra pantalla, Enter lleva a Mis tareas con la búsqueda. Atajo ⌘K / Ctrl+K.
  */
-const searchEnabled = false
-const search = ref('')
+const router = useRouter()
+const searchEnabled = true
 const searchInput = useTemplateRef<HTMLInputElement>('searchInput')
 const mobileSearchOpen = ref(false)
-const isMac = computed(() => import.meta.client && /Mac|iPhone|iPad/.test(navigator.platform))
+
+/** Pantallas cuyo listado de tareas lee `short_description` de la URL. */
+const isTaskWorkspace = computed(() => {
+  const path = route.path
+  return path === '/tasks'
+    || path.startsWith('/tasks/admin')
+    || path.startsWith('/tasks/group')
+    || path.startsWith('/tasks/project')
+})
+
+const routeSearch = computed(() => {
+  const value = route.query.short_description
+  return typeof value === 'string' ? value : ''
+})
+const search = ref(isTaskWorkspace.value ? routeSearch.value : '')
+
+// La URL manda (atrás/adelante, filtros guardados, «limpiar» de la página): el campo la refleja.
+watch(routeSearch, (value) => {
+  if (isTaskWorkspace.value && value.trim() !== search.value.trim()) {
+    search.value = value
+  }
+})
+// Al salir del workspace el campo se vacía (la búsqueda era de esa vista).
+watch(isTaskWorkspace, (inside) => {
+  search.value = inside ? routeSearch.value : ''
+})
+
+function applySearch(value: string) {
+  const text = value.trim()
+  const query = { ...route.query }
+  if (text) {
+    query.short_description = text
+  }
+  else {
+    delete query.short_description
+  }
+  void router.replace({ query })
+}
+
+const debouncedSearch = refDebounced(search, 300)
+watch(debouncedSearch, (value) => {
+  if (isTaskWorkspace.value && value.trim() !== routeSearch.value.trim()) {
+    applySearch(value)
+  }
+})
+
+/** Enter: aplica ya; fuera del workspace lleva a Mis tareas con la búsqueda. */
+function submitSearch() {
+  const text = search.value.trim()
+  if (isTaskWorkspace.value) {
+    applySearch(text)
+    return
+  }
+  if (text) {
+    void navigateTo({ path: '/tasks', query: { short_description: text } })
+  }
+}
+
+function clearSearch() {
+  search.value = ''
+  if (isTaskWorkspace.value) {
+    applySearch('')
+  }
+}
 
 defineShortcuts({
   meta_k: () => {
@@ -161,14 +225,7 @@ const profileOpen = ref(false)
       </template>
     </UPopover>
 
-    <!-- Nombre del módulo: solo fuera del workspace de tareas (ahí el título va en la página). -->
-    <div
-      v-if="showModuleName"
-      class="hidden sm:block min-w-0 truncate text-sm font-semibold text-foreground"
-    >
-      {{ moduleName }}
-    </div>
-
+    <!-- Buscador junto a la empresa: tareas solo por descripción. -->
     <template v-if="searchEnabled">
       <label
         class="hidden md:flex flex-[0_1_360px] min-w-0 items-center gap-2 h-9 px-2.5 rounded-[10px] border border-border-strong bg-input text-muted-foreground focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30"
@@ -180,22 +237,46 @@ const profileOpen = ref(false)
           type="search"
           :placeholder="t('toolbar.searchPlaceholder')"
           :aria-label="t('toolbar.searchAria')"
-          class="flex-1 min-w-0 bg-transparent border-0 outline-none text-[13px] text-foreground placeholder:text-muted-foreground"
+          class="flex-1 min-w-0 bg-transparent border-0 outline-none text-[13px] text-foreground placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
+          @keydown.enter.prevent="submitSearch"
+          @keydown.esc="clearSearch"
         >
-        <kbd class="h-5 px-1.5 rounded-md border border-border font-mono text-[11px] grid place-items-center">
-          {{ isMac ? '⌘K' : 'Ctrl K' }}
-        </kbd>
+        <button
+          v-if="search"
+          type="button"
+          class="inline-flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-foreground"
+          :aria-label="t('toolbar.searchClear')"
+          :title="t('toolbar.searchClear')"
+          @click="clearSearch"
+        >
+          <UIcon name="i-lucide-x" class="size-3.5" />
+        </button>
       </label>
-      <UButton
-        color="neutral"
-        variant="ghost"
-        square
-        icon="i-lucide-search"
-        class="md:hidden size-9 rounded-[10px] text-muted-foreground"
-        :aria-label="t('toolbar.searchAria')"
-        @click="mobileSearchOpen = !mobileSearchOpen"
-      />
+      <UChip
+        :show="!!search.trim()"
+        color="primary"
+        inset
+        class="md:hidden"
+      >
+        <UButton
+          color="neutral"
+          variant="ghost"
+          square
+          icon="i-lucide-search"
+          class="size-9 rounded-[10px] text-muted-foreground"
+          :aria-label="t('toolbar.searchAria')"
+          @click="mobileSearchOpen = !mobileSearchOpen"
+        />
+      </UChip>
     </template>
+
+    <!-- Nombre del módulo: solo fuera del workspace de tareas (ahí el título va en la página). -->
+    <div
+      v-if="showModuleName"
+      class="hidden sm:block min-w-0 truncate text-sm font-semibold text-foreground"
+    >
+      {{ moduleName }}
+    </div>
 
     <span class="flex-1" />
 
@@ -281,11 +362,27 @@ const profileOpen = ref(false)
       <UInput
         v-model="search"
         icon="i-lucide-search"
+        type="search"
+        enterkeyhint="search"
         autofocus
         class="w-full"
         :placeholder="t('toolbar.searchPlaceholder')"
         :aria-label="t('toolbar.searchAria')"
-      />
+        :ui="{ trailing: 'pe-1' }"
+        @keydown.enter.prevent="submitSearch(); mobileSearchOpen = false"
+        @keydown.esc="clearSearch"
+      >
+        <template v-if="search" #trailing>
+          <UButton
+            color="neutral"
+            variant="link"
+            size="sm"
+            icon="i-lucide-x"
+            :aria-label="t('toolbar.searchClear')"
+            @click="clearSearch"
+          />
+        </template>
+      </UInput>
     </div>
   </header>
 </template>

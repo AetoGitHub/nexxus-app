@@ -5,6 +5,7 @@ import PrivateProjectPublishModal from '~/features/projects/components/PrivatePr
 import { usePrivateProjects } from '~/features/projects/composables/usePrivateProjects'
 import type { PrivateProject } from '~/features/projects/types/project.types'
 import { resolveThemeColor } from '~/features/projects/utils/project-color.util'
+import { matchesSearch } from '~/shared/utils/search-text.util'
 
 /**
  * Bloque «Tareas por proyecto» del menú lateral (y de la hoja «Más» en mobile), en un solo desplegable:
@@ -38,7 +39,8 @@ const { can } = usePermissions()
 const createOpen = ref(false)
 const publishOpen = ref(false)
 const publishTarget = ref<PrivateProject | null>(null)
-const expanded = ref(true)
+/** Siempre arranca colapsado; se abre solo cuando el usuario lo pide. */
+const expanded = ref(false)
 
 /** Con error o cargando se muestra el aviso correspondiente y no la lista. */
 const visibleProjects = computed(() =>
@@ -53,6 +55,14 @@ const companyProjects = computed(() => {
   return userProjects.value.filter(project => !privateIds.value.has(project.id))
 })
 
+/** Buscador por nombre del bloque (privados y de la empresa). */
+const search = ref('')
+const shownPrivate = computed(() => visibleProjects.value.filter(project => matchesSearch(project.name, search.value)))
+const shownCompany = computed(() => companyProjects.value.filter(project => matchesSearch(project.name, search.value)))
+const noMatches = computed(() =>
+  !!search.value.trim() && !shownPrivate.value.length && !shownCompany.value.length,
+)
+
 function isPersonal(project: PrivateProject) {
   return project.name.trim().toLowerCase() === 'personal'
 }
@@ -64,6 +74,12 @@ function isActive(project: PrivateProject) {
 function isCompanyActive(projectId: number) {
   return route.path === `/tasks/project/${projectId}`
 }
+
+/** Algún proyecto abierto: con el bloque colapsado, «Proyectos» se resalta para no perder dónde está uno. */
+const anyProjectActive = computed(() =>
+  route.path.startsWith('/tasks/project/')
+  || projects.value.some(project => isActive(project)),
+)
 
 function openProject(project: PrivateProject) {
   const view = typeof route.query.view === 'string' ? route.query.view : 'list'
@@ -156,7 +172,10 @@ function onCreated(projectId: number) {
       <div class="flex items-center gap-1">
         <button
           type="button"
-          class="flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-[10px] px-2 text-left text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          class="flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-[10px] px-2 text-left text-[13px] transition-colors"
+          :class="anyProjectActive && !expanded
+            ? 'bg-aeto-teal-light text-aeto-teal-dark font-semibold'
+            : 'font-medium text-muted-foreground hover:bg-muted hover:text-foreground'"
           :aria-expanded="expanded"
           @click="expanded = !expanded"
         >
@@ -206,21 +225,30 @@ function onCreated(projectId: number) {
           {{ t('privateProjects.empty') }}
         </p>
 
+        <AppNavSearch
+          v-else
+          v-model="search"
+          :placeholder="t('sidebar.searchProjects')"
+        />
+
+        <p
+          v-if="noMatches"
+          class="py-1 pl-9 pr-3 text-xs text-muted-foreground"
+        >
+          {{ t('sidebar.searchEmpty') }}
+        </p>
+
         <!-- 1. Proyectos privados -->
         <div
-          v-for="project in visibleProjects"
+          v-for="project in shownPrivate"
           :key="`private-${project.id}`"
-          class="group/private relative flex items-center rounded-md transition-colors"
-          :class="isActive(project) ? 'bg-aeto-teal-light text-aeto-teal-dark' : 'text-sidebar-foreground hover:bg-muted'"
+          class="group/private relative flex items-center rounded-[10px] transition-colors"
+          :class="isActive(project) ? 'bg-aeto-teal-light text-aeto-teal-dark' : 'text-muted-foreground hover:bg-muted hover:text-foreground'"
         >
-          <span
-            v-if="isActive(project)"
-            class="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-aeto-teal"
-          />
           <button
             type="button"
-            class="flex min-w-0 flex-1 items-center gap-2.5 py-2 pl-9 pr-3 text-left text-sm"
-            :class="isActive(project) ? 'font-medium' : ''"
+            class="flex h-8 min-w-0 flex-1 items-center gap-2.5 pl-9 pr-3 text-left text-[13px]"
+            :class="isActive(project) ? 'font-semibold' : 'font-medium'"
             :aria-label="`${project.name} · ${t('privateProjects.onlyYou')}`"
             @click="openProject(project)"
           >
@@ -253,20 +281,17 @@ function onCreated(projectId: number) {
 
         <!-- 2. Proyectos de la empresa (con «Vista por proyecto») -->
         <button
-          v-for="project in companyProjects"
+          v-for="project in shownCompany"
           :key="`company-${project.id}`"
           type="button"
-          class="relative flex w-full items-center gap-2.5 rounded-md py-2 pl-9 pr-3 text-left text-sm transition-colors"
+          class="relative flex h-8 w-full items-center gap-2.5 rounded-[10px] pl-9 pr-3 text-left text-[13px] transition-colors"
           :class="isCompanyActive(project.id)
-            ? 'bg-aeto-teal-light text-aeto-teal-dark font-medium'
-            : 'text-sidebar-foreground hover:bg-muted'"
+            ? 'bg-aeto-teal-light text-aeto-teal-dark font-semibold'
+            : 'text-muted-foreground font-medium hover:bg-muted hover:text-foreground'"
           :aria-label="project.name"
+          :title="project.name"
           @click="openCompanyProject(project.id)"
         >
-          <span
-            v-if="isCompanyActive(project.id)"
-            class="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-aeto-teal"
-          />
           <span class="min-w-0 flex-1 truncate">{{ project.name }}</span>
         </button>
       </template>

@@ -103,7 +103,7 @@ function backToHub() {
     </div>
 
     <!-- Cada grupo (Trabajo, Equipo, Análisis, Ajustes) trae su propio rótulo en AppNavList. -->
-    <nav class="flex-1 overflow-y-auto px-3 pt-3 pb-3">
+    <nav class="flex-1 overflow-y-auto overscroll-contain scrollbar-none px-3 pt-3 pb-3">
       <AppNavList :collapsed="collapsed" />
     </nav>
 

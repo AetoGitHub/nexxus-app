@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { AppNavChild, AppNavItem } from '~/shared/composables/useAppNav'
+import { matchesSearch } from '~/shared/utils/search-text.util'
 
 /**
  * Lista de navegación de tareas (sidebar desktop colapsable, o expandida
@@ -25,11 +26,11 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const { navSections, isActive, navigate, isChildActive, navigateToChild } = useAppNav()
 
-/** Sin override explícito, un ítem con hijos arranca expandido si ya está activo. */
+/** Los ítems con hijos (p. ej. Grupos) siempre arrancan colapsados; se abren solo cuando el usuario lo pide. */
 const expandedOverrides = ref<Record<string, boolean>>({})
 
 function isExpanded(item: AppNavItem): boolean {
-  return expandedOverrides.value[item.labelKey] ?? isActive(item)
+  return expandedOverrides.value[item.labelKey] ?? false
 }
 
 function onItemClick(item: AppNavItem) {
@@ -42,6 +43,14 @@ function onItemClick(item: AppNavItem) {
     ...expandedOverrides.value,
     [item.labelKey]: !isExpanded(item),
   }
+}
+
+/** Buscador por nombre de los hijos (p. ej. Grupos), uno por ítem. */
+const childSearch = ref<Record<string, string>>({})
+
+function shownChildren(item: AppNavItem): AppNavChild[] {
+  const query = childSearch.value[item.labelKey] ?? ''
+  return (item.children ?? []).filter(child => matchesSearch(child.label, query))
 }
 
 function onChildClick(child: AppNavChild) {
@@ -131,8 +140,19 @@ function onChildClick(child: AppNavChild) {
         v-if="!collapsed && item.children?.length && isExpanded(item)"
         class="mt-1 space-y-0.5"
       >
+        <AppNavSearch
+          :model-value="childSearch[item.labelKey] ?? ''"
+          :placeholder="t('sidebar.searchGroups')"
+          @update:model-value="childSearch = { ...childSearch, [item.labelKey]: $event }"
+        />
+        <p
+          v-if="!shownChildren(item).length"
+          class="py-1 pl-9 pr-3 text-xs text-muted-foreground"
+        >
+          {{ t('sidebar.searchEmpty') }}
+        </p>
         <button
-          v-for="child in item.children"
+          v-for="child in shownChildren(item)"
           :key="child.to"
           type="button"
           :aria-label="child.label"
@@ -143,7 +163,7 @@ function onChildClick(child: AppNavChild) {
             : 'text-muted-foreground font-medium hover:bg-muted hover:text-foreground'"
           @click="onChildClick(child)"
         >
-          <span class="flex-1 text-left truncate">{{ child.label }}</span>
+          <span class="flex-1 text-left truncate" :title="child.label">{{ child.label }}</span>
         </button>
       </div>
       </template>

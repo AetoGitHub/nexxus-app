@@ -283,6 +283,9 @@
   },
   "sidebar": {
     "sectionTasks": "Tasks",
+    "searchProjects": "Search project",
+    "searchGroups": "Search group",
+    "searchEmpty": "No results",
     "sections": {
       "work": "Work",
       "team": "Team",
@@ -308,8 +311,9 @@
     "moduleName": "Tasks",
     "groupModuleName": "Group {name}",
     "projectModuleName": "Project {name}",
-    "searchPlaceholder": "Search tasks, projects or people",
-    "searchAria": "Search Nexxus Task",
+    "searchPlaceholder": "Search tasks by description",
+    "searchAria": "Search tasks by description",
+    "searchClear": "Clear search",
     "companyAria": "Company: {name}",
     "showMenu": "Show menu",
     "hideMenu": "Hide menu",

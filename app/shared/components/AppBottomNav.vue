@@ -81,7 +81,7 @@ function closeMore() {
     v-model:open="moreOpen"
     side="bottom"
     :title="t('sidebar.more')"
-    :ui="{ content: 'max-h-[80dvh] rounded-t-xl' }"
+    :ui="{ content: 'max-h-[80dvh] rounded-t-xl', body: 'scrollbar-none' }"
   >
     <template #body>
       <AppNavList @navigate="closeMore" />

@@ -283,6 +283,9 @@
   },
   "sidebar": {
     "sectionTasks": "Tasks",
+    "searchProjects": "Buscar proyecto",
+    "searchGroups": "Buscar grupo",
+    "searchEmpty": "Sin resultados",
     "sections": {
       "work": "Trabajo",
       "team": "Equipo",
@@ -308,8 +311,9 @@
     "moduleName": "Tareas",
     "groupModuleName": "Grupo {name}",
     "projectModuleName": "Proyecto {name}",
-    "searchPlaceholder": "Buscar tareas, proyectos o personas",
-    "searchAria": "Buscar en Nexxus Task",
+    "searchPlaceholder": "Buscar tareas por descripción",
+    "searchAria": "Buscar tareas por descripción",
+    "searchClear": "Limpiar búsqueda",
     "companyAria": "Empresa: {name}",
     "showMenu": "Mostrar menú",
     "hideMenu": "Ocultar menú",
