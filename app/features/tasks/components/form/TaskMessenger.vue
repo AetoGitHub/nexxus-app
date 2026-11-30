@@ -26,9 +26,15 @@ const props = withDefaults(
     taskId: number
     /** Tarea archivada: solo lectura, sin composer de mensajes. */
     readonly?: boolean
+    /** Solo mensajes de personas: oculta los eventos del sistema (creada, iniciada, cerrada…). */
+    hideSystem?: boolean
+    /** Título del encabezado (por defecto «Actividad y chat»). */
+    title?: string
   }>(),
   {
     readonly: false,
+    hideSystem: false,
+    title: undefined,
   },
 )
 
@@ -302,6 +308,11 @@ function messageMenuItems(message: TaskMessage): DropdownMenuItem[][] {
   ]
 }
 
+/** Lo que se pinta: con hideSystem solo los mensajes de personas. */
+const visibleMessages = computed(() =>
+  props.hideSystem ? messages.value.filter(message => !isSystemMessage(message.type)) : messages.value,
+)
+
 /** Primer mensaje de un bloque consecutivo del mismo remitente (no propio). */
 function isFirstIncomingInGroup(message: TaskMessage, index: number) {
   if (isSystemMessage(message.type) || isOwnMessage(message.profile, message.profile_username)) {
@@ -312,7 +323,7 @@ function isFirstIncomingInGroup(message: TaskMessage, index: number) {
     return true
   }
 
-  const previous = messages.value[index - 1]
+  const previous = visibleMessages.value[index - 1]
   if (!previous || isSystemMessage(previous.type)) {
     return true
   }
@@ -627,7 +638,7 @@ onUnmounted(() => {
       <div class="flex items-center justify-between gap-3">
         <div class="flex min-w-0 items-center gap-1.5">
           <h2 class="font-semibold truncate">
-            {{ t('tasks.messenger.title') }}
+            {{ title ?? t('tasks.messenger.title') }}
           </h2>
         </div>
         <div class="flex items-center gap-1 shrink-0">
@@ -676,7 +687,7 @@ onUnmounted(() => {
       />
 
       <div
-        v-else-if="messages.length === 0"
+        v-else-if="visibleMessages.length === 0"
         class="flex h-full items-center justify-center px-4 text-center text-sm text-muted-foreground"
       >
         {{ t('tasks.messenger.empty') }}
@@ -688,7 +699,7 @@ onUnmounted(() => {
         class="flex flex-col gap-1.5"
       >
         <li
-          v-for="(message, index) in messages"
+          v-for="(message, index) in visibleMessages"
           :key="message.id"
           class="flex"
           :class="isSystemMessage(message.type)

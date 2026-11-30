@@ -1,17 +1,19 @@
+import { pushTaskDetail } from '~/features/tasks/utils/task-detail-nav.util'
+
 /**
- * Detalle de una tarea abierto desde el Dashboard (clic en una tarjeta del detalle de TCT / TC). El estado es compartido:
- * la página monta una sola vez el `TaskNewTaskSlideover` y cualquier tarjeta pide abrirlo con `openTask`.
+ * Abrir una tarea desde el Dashboard (clic en una tarjeta del detalle de TCT / TC): va a la página de la tarea
+ * (/tasks/:id). «← Dashboard» regresa con «Atrás», así que el Dashboard conserva su scroll y filtros.
  *
- * Mientras `open` es `true` la lista de tareas que lo abrió se queda abierta (ver `DashboardTaskListButton`), así al cerrar
- * el detalle se puede seguir con el scroll de la lista y abrir la siguiente tarea.
+ * `open`/`taskId` se conservan (siempre cerrado) por compatibilidad con quien los lea.
  */
 export function useDashboardTaskDetail() {
   const open = useState<boolean>('dashboard-task-detail-open', () => false)
   const taskId = useState<number | null>('dashboard-task-detail-id', () => null)
+  const router = useRouter()
+  const route = useRoute()
 
   function openTask(id: number) {
-    taskId.value = id
-    open.value = true
+    void pushTaskDetail(router, route, id)
   }
 
   return { open, taskId, openTask }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import TaskSection from '~/features/tasks/components/list/TaskSection.vue'
+import TaskTable from '~/features/tasks/components/list/TaskTable.vue'
 import type { KanbanCreateColumn, TaskListFilters } from '~/features/tasks/types/task.types'
 
 const props = withDefaults(
@@ -22,7 +23,7 @@ const { sections, loadMore } = useOverdueTasks(() => props.filters)
 </script>
 
 <template>
-  <div class="space-y-4">
+  <TaskTable>
     <TaskSection
       v-for="section in sections"
       :key="section.id"
@@ -41,5 +42,5 @@ const { sections, loadMore } = useOverdueTasks(() => props.filters)
       @create="emit('create', { id: section.id })"
       @load-more="loadMore(section.id)"
     />
-  </div>
+  </TaskTable>
 </template>

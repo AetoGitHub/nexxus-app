@@ -10,6 +10,7 @@ import { useTaskMentions } from '~/features/tasks/composables/shared/useTaskMent
 import { useTaskReviewState } from '~/features/tasks/composables/shared/useTaskReviewState'
 import type { Task } from '~/features/tasks/types/task.types'
 import TaskQuickDuePopover from '~/features/tasks/components/shared/TaskQuickDuePopover.vue'
+import { pushTaskDetail } from '~/features/tasks/utils/task-detail-nav.util'
 
 const props = withDefaults(
   defineProps<{
@@ -81,6 +82,13 @@ const canEditDue = computed(() =>
   ),
 )
 
+/** 📎 / 💬: abre la página de la tarea directo en Documentos o en Mensajes. */
+const router = useRouter()
+const route = useRoute()
+function openAt(section: 'documents' | 'messages') {
+  void pushTaskDetail(router, route, props.task.id, section === 'documents' ? { tab: 'documents' } : { panel: 'messages' })
+}
+
 function onSelect() {
   if (didDrag.value) {
     didDrag.value = false
@@ -132,7 +140,7 @@ function onDragEnd() {
     <div
       role="button"
       tabindex="0"
-      class="relative w-full cursor-pointer text-left rounded-[10px] border border-border bg-card p-3 flex flex-col gap-2.5 text-foreground hover:border-border-strong transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+      class="relative w-full cursor-pointer text-left h-[150px] overflow-hidden rounded-[10px] border border-border bg-card p-3 flex flex-col gap-2.5 text-foreground hover:border-border-strong transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
       :class="[selected ? 'ring-2 ring-aeto-teal/50' : '', mentionsMe ? 'task-mention-me' : '', reviewed ? 'opacity-75' : '']"
       @click="onSelect"
       @keydown.enter.self.prevent="onSelect"
@@ -149,29 +157,31 @@ function onDragEnd() {
           :loading="quickAdvance.isAdvancing(task.id)"
           @advance="quickAdvance.advance(task)"
         />
-        <p class="min-w-0 flex-1 text-[13px] sm:text-sm font-medium leading-[18px] line-clamp-3">
+        <p
+          class="min-w-0 flex-1 h-9 text-[13px] font-medium leading-[18px] line-clamp-2"
+          :title="task.short_description"
+        >
           <MentionText :text="task.short_description" />
         </p>
       </div>
 
       <!-- 2. Proyecto: carpeta (o candado si es privado) + nombre, en texto tenue. -->
       <span
-        v-if="projectName"
-        class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"
-        :title="task.is_personal ? t('privateProjects.lockTooltip') : undefined"
+        class="flex h-4 min-w-0 items-center gap-1.5 text-xs text-muted-foreground"
+        :title="projectName ? (task.is_personal ? `${projectName} · ${t('privateProjects.lockTooltip')}` : projectName) : undefined"
         :aria-label="task.is_personal ? `${t('tasks.projectName', { name: projectName })} · ${t('privateProjects.lockAria')}` : t('tasks.projectName', { name: projectName })"
       >
         <UIcon
           :name="task.is_personal ? 'i-lucide-lock' : 'i-lucide-folder'"
           class="size-3.5 shrink-0"
         />
-        <span class="truncate">{{ projectName }}</span>
+        <span class="truncate">{{ projectName || t('tasks.table.noProject') }}</span>
       </span>
 
       <!-- 3. Uno tras otro: renglón de pills (si hay) y abajo el renglón de token · fecha · revisar · responsables.
            El estado no va: lo dice la columna. Las pills nunca se parten en dos líneas. -->
       <div class="flex flex-col gap-2 text-xs">
-        <div class="flex flex-wrap items-center gap-1 empty:hidden [&>*]:shrink-0 [&>*]:whitespace-nowrap">
+        <div class="flex h-[22px] flex-nowrap items-center gap-1 overflow-hidden [&>*]:shrink-0 [&>*]:whitespace-nowrap">
           <span
             v-if="priorityMeta"
             class="inline-flex h-[22px] items-center gap-1 rounded-full px-2 font-medium"
@@ -203,6 +213,31 @@ function onDragEnd() {
             {{ closeApprovalsProgress.closed }}/{{ closeApprovalsProgress.total }}
           </span>
           <TaskMentionBadge :mentions="task.mentions" />
+          <!-- 📎 archivos / 💬 mensajes (has_files / has_messages): abren la tarea en esa sección. -->
+          <button
+            v-if="task.has_files"
+            type="button"
+            draggable="false"
+            data-no-drag
+            class="inline-flex h-[22px] items-center rounded-full bg-aeto-teal/15 px-1.5 text-aeto-teal-dark transition-colors hover:bg-aeto-teal/25"
+            :title="t('tasks.table.hasFiles')"
+            :aria-label="t('tasks.table.hasFiles')"
+            @click.stop="openAt('documents')"
+          >
+            <UIcon name="i-lucide-file-text" class="size-3" />
+          </button>
+          <button
+            v-if="task.has_messages"
+            type="button"
+            draggable="false"
+            data-no-drag
+            class="inline-flex h-[22px] items-center rounded-full bg-aeto-teal/15 px-1.5 text-aeto-teal-dark transition-colors hover:bg-aeto-teal/25"
+            :title="t('tasks.table.hasMessages')"
+            :aria-label="t('tasks.table.hasMessages')"
+            @click.stop="openAt('messages')"
+          >
+            <UIcon name="i-lucide-message-circle" class="size-3" />
+          </button>
           <TaskReviewChip
             :task-id="task.id"
             :reviewed-at="task.reviewed_at"
@@ -210,7 +245,7 @@ function onDragEnd() {
           />
         </div>
 
-        <div class="flex min-h-6 items-center gap-1.5">
+        <div class="flex h-6 items-center gap-1.5">
           <TaskTokenButton
             :task-id="task.id"
             :count="task.tokens_count"

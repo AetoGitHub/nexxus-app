@@ -2,7 +2,10 @@
 import TaskVoiceButton from '~/features/tasks/components/form/TaskVoiceButton.vue'
 import { useAllUsersDropdown } from '~/features/tasks/composables/shared/useAllUsersDropdown'
 import { useProjectsDropdown } from '~/features/tasks/composables/shared/useProjectsDropdown'
-import { useUsersDropdown } from '~/features/tasks/composables/shared/useUsersDropdown'
+import { useQueryClient } from '@tanstack/vue-query'
+import type { PaginatedResponse } from '~/shared/types/api.types'
+import type { UserDropdown } from '~/features/tasks/types/task.types'
+import { extractResults } from '~/shared/utils/paginated.util'
 import type { VoiceTaskResponse } from '~/features/tasks/types/voice-task.types'
 import { toVoiceProjects, toVoiceUsers } from '~/features/tasks/utils/form/voice-task.util'
 
@@ -30,12 +33,18 @@ defineEmits<{
 
 const { user } = useAuth()
 
-const { list: firstPageUsers } = useUsersDropdown(true)
+// Solo se pide el catálogo completo (todas las páginas). Antes también se pedía aparte la primera página, y las dos
+// consultas llamaban /api/tools/dropdown/users/ al cargar la vista.
 const { list: allUsers } = useAllUsersDropdown(true)
+const queryClient = useQueryClient()
+/** Respaldo mientras baja el catálogo: la primera página si otro componente ya la tiene en caché (no se pide). */
+const cachedFirstPageUsers = computed(() =>
+  extractResults(queryClient.getQueryData<PaginatedResponse<UserDropdown>>(['dropdowns', 'users'])),
+)
 const { allItems: projectItems } = useProjectsDropdown({ enabled: true })
 
 // Mientras se descargan todas las páginas se usa la primera, que ya suele estar en caché.
-const users = computed(() => toVoiceUsers(allUsers.value.length ? allUsers.value : firstPageUsers.value))
+const users = computed(() => toVoiceUsers(allUsers.value.length ? allUsers.value : cachedFirstPageUsers.value))
 const projects = computed(() => toVoiceProjects(projectItems.value))
 </script>
 

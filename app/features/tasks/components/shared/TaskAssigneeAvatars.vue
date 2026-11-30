@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { TaskAssignee } from '~/features/tasks/types/task.types'
+import { taskAssigneeInitials, taskAssigneeName } from '~/features/tasks/utils/task-format.util'
 
 const props = withDefaults(
   defineProps<{
@@ -37,7 +38,7 @@ const extra = computed(() => props.assignees.length - props.max)
         type="button"
         class="flex shrink-0 items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
         :class="assignees.length > 1 ? '-space-x-1.5' : ''"
-        :aria-label="`${t('tasks.table.assignees')}: ${assignees.map(a => a.username).join(', ')}`"
+        :aria-label="`${t('tasks.table.assignees')}: ${assignees.map(a => taskAssigneeName(a)).join(', ')}`"
         @click.stop="open = !open"
         @keydown.enter.stop
         @keydown.space.stop
@@ -47,8 +48,8 @@ const extra = computed(() => props.assignees.length - props.max)
           :key="assignee.id"
           class="ring-2 ring-card"
           :user-id="assignee.id"
-          :name="assignee.username"
-          :initials="taskAssigneeInitial(assignee.username)"
+          :name="taskAssigneeName(assignee)"
+          :initials="taskAssigneeInitials(assignee)"
           :size="size"
           :font-size="Math.max(9, Math.round(size * 0.42))"
         />
@@ -73,12 +74,12 @@ const extra = computed(() => props.assignees.length - props.max)
           >
             <UserAvatar
               :user-id="assignee.id"
-              :name="assignee.username"
-              :initials="taskAssigneeInitial(assignee.username)"
+              :name="taskAssigneeName(assignee)"
+              :initials="taskAssigneeInitials(assignee)"
               :size="24"
               :font-size="10"
             />
-            <span class="min-w-0 truncate">{{ assignee.username }}</span>
+            <span class="min-w-0 truncate">{{ taskAssigneeName(assignee) }}</span>
           </li>
         </ul>
       </template>
@@ -94,8 +95,8 @@ const extra = computed(() => props.assignees.length - props.max)
         :key="assignee.id"
         class="ring-2 ring-card"
         :user-id="assignee.id"
-        :name="assignee.username"
-        :initials="taskAssigneeInitial(assignee.username)"
+        :name="taskAssigneeName(assignee)"
+        :initials="taskAssigneeInitials(assignee)"
         :size="size"
         :font-size="Math.max(9, Math.round(size * 0.42))"
       />
@@ -108,7 +109,7 @@ const extra = computed(() => props.assignees.length - props.max)
           fontSize: `${Math.max(9, Math.round(size * 0.38))}px`,
           lineHeight: 1,
         }"
-        :title="assignees.slice(max).map(a => a.username).join(', ')"
+        :title="assignees.slice(max).map(a => taskAssigneeName(a)).join(', ')"
       >
         +{{ extra }}
       </span>

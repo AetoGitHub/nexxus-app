@@ -1,6 +1,19 @@
 import type { Task, TaskCloseApproval } from '~/features/tasks/types/task.types'
 import { resolveThemeColor } from '~/features/projects/utils/project-color.util'
 
+/** Nombre a mostrar de un asignado: siempre «Nombre Apellido» (el backend ya no manda username en tareas). */
+export function taskAssigneeName(assignee: { id?: number, first_name?: string | null, last_name?: string | null, username?: string | null }): string {
+  const full = `${assignee.first_name ?? ''} ${assignee.last_name ?? ''}`.trim()
+  return full || assignee.username?.trim() || (assignee.id != null ? `#${assignee.id}` : '')
+}
+
+/** Iniciales de un asignado a partir de su nombre y apellido («Carlos Santoyo» → «CS»). */
+export function taskAssigneeInitials(assignee: Parameters<typeof taskAssigneeName>[0]): string {
+  const parts = taskAssigneeName(assignee).replace(/^#/, '').split(/\s+/).filter(Boolean)
+  const initials = parts.slice(0, 2).map(part => part.charAt(0).toLocaleUpperCase()).join('')
+  return initials || '?'
+}
+
 /** Dos primeras letras del username (no nombre+apellido). */
 export function taskAssigneeInitial(username: string): string {
   const source = username.trim()

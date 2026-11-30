@@ -1,3 +1,4 @@
+import { pushTaskDetail } from '~/features/tasks/utils/task-detail-nav.util'
 import type { MaybeRefOrGetter } from 'vue'
 import type { LocationQuery, LocationQueryRaw } from 'vue-router'
 import type {
@@ -171,6 +172,7 @@ export function useTaskWorkspaceState(options: {
   const initialPhase = parsePhase(pickQueryString(route.query, 'phase')) ?? 'start'
   const initialCalendarMonth = parseCalendarMonth(route.query) ?? currentCalendarMonth()
 
+  /** Enlaces viejos con ?task=123 (notificaciones, push, favoritos): ahora la tarea es su propia página. */
   const initialTaskId = parseTaskId(pickQueryString(route.query, 'task'))
 
   const syncFilters = options.syncFilters === true
@@ -181,8 +183,9 @@ export function useTaskWorkspaceState(options: {
   const groupBy = ref<TaskGroupBy>(initialGroupBy)
   const calendarPhase = ref<TaskCalendarPhase>(initialPhase)
   const calendarMonth = ref<CalendarMonth>(initialCalendarMonth)
-  const newTaskOpen = ref(initialTaskId != null)
-  const selectedTaskId = ref<number | null>(initialTaskId)
+  const newTaskOpen = ref(false)
+  /** El panel solo crea tareas: el detalle se abre en /tasks/:id. */
+  const selectedTaskId = ref<number | null>(null)
   /** Prefills al abrir el slideover en modo creación (p. ej. proyecto desde Kanban). */
   const newTaskDefaults = ref<NewTaskFormDefaults | null>(null)
   /** Tarea dictada por voz con el atajo: el slideover se abre ya rellenado con ella. */
@@ -224,27 +227,30 @@ export function useTaskWorkspaceState(options: {
     newTaskVoiceDraft.value = null
     toUpdateSection.value = null
     promotingBacklogTaskId.value = null
-
-    if (import.meta.server || route.query.task == null) {
-      return
-    }
-
-    const nextQuery = { ...route.query }
-    delete nextQuery.task
-    void router.replace({ query: nextQuery })
   })
+
+  /** ?task=123 → /tasks/123 (la vista de regreso queda sin «task»; «notification» viaja a la página). */
+  function redirectLegacyTaskQuery(taskId: number) {
+    const backQuery = { ...route.query }
+    delete backQuery.task
+    const notification = pickQueryString(route.query, 'notification')
+    delete backQuery.notification
+    void router.replace({ query: backQuery }).then(() => {
+      void pushTaskDetail(router, route, taskId, notification ? { notification } : {})
+    })
+  }
+
+  if (initialTaskId != null && import.meta.client) {
+    redirectLegacyTaskQuery(initialTaskId)
+  }
 
   watch(
     () => pickQueryString(route.query, 'task'),
     (raw) => {
       const taskId = parseTaskId(raw)
-      if (taskId == null) {
-        return
+      if (taskId != null) {
+        redirectLegacyTaskQuery(taskId)
       }
-      if (selectedTaskId.value === taskId && newTaskOpen.value) {
-        return
-      }
-      openTask(taskId)
     },
   )
 
@@ -375,21 +381,14 @@ export function useTaskWorkspaceState(options: {
     newTaskOpen.value = true
   }
 
+  /** Abre la página de la tarea (/tasks/:id). Desde «Por aprobar» viaja la sección para aprobar/rechazar ahí. */
   function openTask(taskId: number, section?: ToUpdateSectionId | null) {
-    selectedTaskId.value = taskId
-    toUpdateSection.value = section ?? null
-    promotingBacklogTaskId.value = null
-    newTaskDefaults.value = null
-    newTaskOpen.value = true
+    void pushTaskDetail(router, route, taskId, section ? { section } : {})
   }
 
-  /** Abre el detalle en modo "promover de Backlog": arranca en edición con botón "Enviar a pendiente". */
+  /** Página de la tarea en modo "promover de Backlog": arranca en edición con «Enviar a pendiente». */
   function openTaskFromBacklog(taskId: number) {
-    selectedTaskId.value = taskId
-    toUpdateSection.value = null
-    promotingBacklogTaskId.value = taskId
-    newTaskDefaults.value = null
-    newTaskOpen.value = true
+    void pushTaskDetail(router, route, taskId, { promote: '1' })
   }
 
   function setCalendarMonth(value: CalendarMonth) {

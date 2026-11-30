@@ -473,7 +473,9 @@
       "urgent": "Urgent",
       "high": "High priority",
       "tokens": "{n} tokens",
-      "actionsHeader": "Actions"
+      "actionsHeader": "Actions",
+      "hasFiles": "Has files · view documents",
+      "hasMessages": "Has messages · view chat"
     },
     "rowMenu": {
       "open": "Open task",
@@ -1094,7 +1096,8 @@
       "giversTitle": "Touches given",
       "empty": "Nobody has given touches yet",
       "unknownUser": "User",
-      "givenCount": "{n} touch | {n} touches"
+      "givenCount": "{n} touch | {n} touches",
+      "giveLabel": "Give nudge"
     },
     "repeatArchive": {
       "submit": "Delete",
@@ -1204,7 +1207,52 @@
       "blockedTitle": "Can't be completed with one click",
       "blockedInReview": "It is in review: it is completed by the people who must confirm its closing."
     },
-    "filterSelectSearch": "Search…"
+    "filterSelectSearch": "Search…",
+    "detail": {
+      "back": "Back",
+      "facts": {
+        "project": "Project",
+        "assignee": "Assignee",
+        "group": "Group",
+        "due": "Due date",
+        "created": "Created",
+        "close": "Closing",
+        "start": "Started",
+        "finished": "Finished"
+      },
+      "readOnlyNotice": "Read only: {names} and the creator can edit it. You can comment and give a nudge.",
+      "description": "Description",
+      "noDescription": "No description",
+      "documents": "Documents",
+      "noDocuments": "No documents",
+      "openDocument": "Open document",
+      "subtaskDoneBy": "Done by {name}",
+      "subtaskDone": "Done",
+      "messages": "Messages",
+      "tabs": {
+        "detail": "Details",
+        "messages": "Messages",
+        "label": "Task sections",
+        "info": "General info",
+        "subtasks": "Subtasks",
+        "documents": "Documents",
+        "history": "History"
+      },
+      "moreActions": "More actions",
+      "createdBy": "by {name}",
+      "closeByAssignee": "Closed by the assignee",
+      "closeReviewers": "Approved by: {names}",
+      "today": "today",
+      "inDays": "in {n} d",
+      "overdueDays": "overdue {n} d",
+      "evidenceRequired": "Requires evidence to close",
+      "noProject": "No project",
+      "noGroup": "No group",
+      "unassigned": "Unassigned",
+      "editing": "Editing task",
+      "noSubtasks": "No subtasks",
+      "viewAllDocuments": "View all ({n})"
+    }
   },
   "settings": {
     "title": "Settings",

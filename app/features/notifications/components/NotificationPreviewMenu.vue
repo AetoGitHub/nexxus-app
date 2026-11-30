@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { pushTaskDetail } from '~/features/tasks/utils/task-detail-nav.util'
 import { useMarkNotificationRead } from '~/features/notifications/composables/useMarkNotificationRead'
 import { useMarkAllNotificationsRead } from '~/features/notifications/composables/useMarkAllNotificationsRead'
 import { useNotifications } from '~/features/notifications/composables/useNotifications'
@@ -10,6 +11,7 @@ import PushDeviceSwitch from '~/features/push/components/PushDeviceSwitch.vue'
 
 const { t } = useI18n()
 const route = useRoute()
+const router = useRouter()
 const { isLoggedIn } = useAuth()
 const { unreadCount, unreadCountLabel } = useNotificationState()
 const markRead = useMarkNotificationRead()
@@ -55,15 +57,9 @@ function goToAllNotifications() {
   void navigateTo({ path: '/tasks/settings', query: { section: 'notifications' } })
 }
 
+/** Abre la página de la tarea (/tasks/:id); «← Regresar» vuelve a la pantalla actual. */
 function openTask(taskId: number) {
-  const currentQuery = route.path === '/tasks' ? route.query : {}
-  void navigateTo({
-    path: '/tasks',
-    query: {
-      ...currentQuery,
-      task: String(taskId),
-    },
-  })
+  void pushTaskDetail(router, route, taskId)
 }
 
 async function markAsRead(notificationId: number) {

@@ -473,7 +473,9 @@
       "urgent": "Urgente",
       "high": "Prioridad alta",
       "tokens": "{n} tokens",
-      "actionsHeader": "Acciones"
+      "actionsHeader": "Acciones",
+      "hasFiles": "Tiene archivos · ver documentos",
+      "hasMessages": "Tiene mensajes · ver chat"
     },
     "rowMenu": {
       "open": "Abrir tarea",
@@ -1094,7 +1096,8 @@
       "giversTitle": "Toques dados",
       "empty": "Nadie ha dado toques todavía",
       "unknownUser": "Usuario",
-      "givenCount": "{n} toque | {n} toques"
+      "givenCount": "{n} toque | {n} toques",
+      "giveLabel": "Dar toque"
     },
     "repeatArchive": {
       "submit": "Eliminar",
@@ -1204,7 +1207,52 @@
       "blockedTitle": "No se puede completar con un clic",
       "blockedInReview": "Está en revisión: la completan quienes deben confirmar su cierre."
     },
-    "filterSelectSearch": "Buscar…"
+    "filterSelectSearch": "Buscar…",
+    "detail": {
+      "back": "Regresar",
+      "facts": {
+        "project": "Proyecto",
+        "assignee": "Responsable",
+        "group": "Grupo",
+        "due": "Fecha límite",
+        "created": "Creada",
+        "close": "Cierre",
+        "start": "Inicio",
+        "finished": "Terminada"
+      },
+      "readOnlyNotice": "Solo lectura: la editan {names} y quien la creó. Puedes comentar y dar toque.",
+      "description": "Descripción",
+      "noDescription": "Sin descripción",
+      "documents": "Documentos",
+      "noDocuments": "Sin documentos",
+      "openDocument": "Abrir documento",
+      "subtaskDoneBy": "Hecha por {name}",
+      "subtaskDone": "Hecha",
+      "messages": "Mensajes",
+      "tabs": {
+        "detail": "Detalle",
+        "messages": "Mensajes",
+        "label": "Secciones de la tarea",
+        "info": "Info general",
+        "subtasks": "Subtareas",
+        "documents": "Documentos",
+        "history": "Historial"
+      },
+      "moreActions": "Más acciones",
+      "createdBy": "por {name}",
+      "closeByAssignee": "La cierra el responsable",
+      "closeReviewers": "Aprueban: {names}",
+      "today": "hoy",
+      "inDays": "en {n} d",
+      "overdueDays": "vencida hace {n} d",
+      "evidenceRequired": "Pide evidencia para cerrar",
+      "noProject": "Sin proyecto",
+      "noGroup": "Sin grupo",
+      "unassigned": "Sin responsable",
+      "editing": "Editando tarea",
+      "noSubtasks": "Sin subtareas",
+      "viewAllDocuments": "Ver todos ({n})"
+    }
   },
   "settings": {
     "title": "Configuración",

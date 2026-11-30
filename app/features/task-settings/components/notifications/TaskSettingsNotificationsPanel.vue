@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { pushTaskDetail } from '~/features/tasks/utils/task-detail-nav.util'
 import { useMarkAllNotificationsRead } from '~/features/notifications/composables/useMarkAllNotificationsRead'
 import { useMarkNotificationRead } from '~/features/notifications/composables/useMarkNotificationRead'
 import { useNotifications } from '~/features/notifications/composables/useNotifications'
@@ -13,6 +14,8 @@ import TaskSettingsNotificationCard from '~/features/task-settings/components/no
 import TaskSettingsNotificationPreferences from '~/features/task-settings/components/notifications/TaskSettingsNotificationPreferences.vue'
 
 const { t } = useI18n()
+const route = useRoute()
+const router = useRouter()
 const markRead = useMarkNotificationRead()
 const markAllRead = useMarkAllNotificationsRead()
 const { unreadCount } = useNotificationState()
@@ -67,10 +70,7 @@ function onMarkAllRead() {
 }
 
 function openTask(taskId: number) {
-  void navigateTo({
-    path: '/tasks',
-    query: { task: String(taskId) },
-  })
+  void pushTaskDetail(router, route, taskId)
 }
 
 watch([readTab, selectedKey], () => {

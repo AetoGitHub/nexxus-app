@@ -18,10 +18,13 @@ const props = withDefaults(
     count?: number
     /** `tokens_by_user` del detalle; sin él (listas) solo se muestra el número. */
     givers?: TaskTokenByUser[]
+    /** Botón grande con texto («Dar toque 3»), como en la página de la tarea. */
+    labeled?: boolean
   }>(),
   {
     count: 0,
     givers: undefined,
+    labeled: false,
   },
 )
 
@@ -75,8 +78,11 @@ const giversOpen = ref(false)
     >
       <button
         type="button"
-        class="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs transition-colors hover:bg-muted hover:text-aeto-teal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+        class="inline-flex items-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
         :class="[
+          labeled
+            ? 'h-9 gap-1.5 rounded-[10px] border border-border-strong bg-card px-3 text-[13px] font-medium hover:bg-muted'
+            : 'gap-1 rounded-md px-1.5 py-0.5 text-xs hover:bg-muted hover:text-aeto-teal',
           total > 0 ? 'text-foreground' : 'text-muted-foreground',
           coolingDown ? 'cursor-not-allowed opacity-60 hover:bg-transparent hover:text-inherit' : '',
         ]"
@@ -90,12 +96,14 @@ const giversOpen = ref(false)
         <UIcon
           :key="popKey"
           name="i-lucide-pointer"
-          class="token-icon h-3.5 w-3.5 rotate-90"
-          :class="{ 'token-pop': popKey > 0 }"
+          class="token-icon rotate-90"
+          :class="[labeled ? 'size-[18px]' : 'h-3.5 w-3.5', { 'token-pop': popKey > 0 }]"
         />
+        <span v-if="labeled">{{ t('tasks.tokens.giveLabel') }}</span>
         <span
           v-if="total > 0 && (!showGivers || canHover)"
           class="tabular-nums font-medium"
+          :class="labeled ? 'font-mono text-muted-foreground' : ''"
         >{{ total }}</span>
       </button>
 

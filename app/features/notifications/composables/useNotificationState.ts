@@ -31,10 +31,15 @@ export function useNotificationState() {
     }
   }
 
+  /**
+   * +1 al conteo sin pedirlo al API. La consulta real usa la llave `['notifications','counts', adminQuery]`, así que se
+   * actualizan todas las variantes por prefijo (antes se escribía en una llave sin `adminQuery` que nadie leía y la
+   * campana no subía hasta el siguiente refresco).
+   */
   function incrementUnread() {
-    queryClient.setQueryData<NotificationCounts>(
-      notificationCountsQueryKey,
-      current => bumpUnreadNotificationCounts(current),
+    queryClient.setQueriesData<NotificationCounts>(
+      { queryKey: notificationCountsQueryKey },
+      current => (current ? bumpUnreadNotificationCounts(current) : current),
     )
   }
 

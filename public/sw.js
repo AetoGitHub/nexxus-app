@@ -18,7 +18,7 @@ self.addEventListener('activate', (event) => {
 function targetUrl(data) {
   const notificationParam = data.notification_pk != null ? `notification=${data.notification_pk}` : ''
   if (data.task_pk != null) {
-    return `/tasks?task=${data.task_pk}${notificationParam ? `&${notificationParam}` : ''}`
+    return `/tasks/${data.task_pk}${notificationParam ? `?${notificationParam}` : ''}`
   }
   return notificationParam ? `/tasks?${notificationParam}` : '/'
 }

@@ -3,7 +3,6 @@ import type { Task } from '~/features/tasks/types/task.types'
 import TaskItem from '~/features/tasks/components/list/TaskItem.vue'
 import TaskSectionBadgeFallback from '~/features/tasks/components/shared/TaskSectionBadgeFallback.vue'
 import { useQuickAdvanceTask } from '~/features/tasks/composables/shared/useQuickAdvanceTask'
-import { TASK_TABLE_GRID } from '~/features/tasks/utils/task-table.util'
 
 const props = withDefaults(
   defineProps<{
@@ -51,10 +50,6 @@ const props = withDefaults(
   },
 )
 
-// «Crear tarea» de la sección: además del prop, pide permiso `task.can_create`.
-const { can } = usePermissions()
-const canShowCreate = computed(() => props.showCreate && can('task', 'create'))
-
 const emit = defineEmits<{
   select: [taskId: number]
   approve: [taskId: number]
@@ -77,12 +72,10 @@ useIntersectionObserver(loadMoreSentinel, ([entry]) => {
 </script>
 
 <template>
-  <!-- Tabla separada por sección (maqueta UX-02): encabezado colapsable · columnas · filas · pie con el conteo. -->
-  <section
-    class="overflow-hidden rounded-[14px] border border-border bg-card shadow-[0_1px_3px_rgba(20,23,28,0.06)] dark:shadow-none"
-  >
+  <!-- Subdivisión de la tabla única (TaskTable): renglón colapsable con su nombre y conteo, y sus filas debajo. -->
+  <section>
     <div
-      class="flex h-10 items-center gap-2 px-3 sm:px-4"
+      class="flex h-10 items-center gap-2 bg-card px-3 sm:px-4"
       :class="open ? 'border-b border-border' : ''"
     >
       <button
@@ -118,20 +111,6 @@ useIntersectionObserver(loadMoreSentinel, ([entry]) => {
     </div>
 
     <div v-show="open">
-      <!-- Columnas (solo desde md; en el teléfono cada fila va en dos renglones). -->
-      <div
-        class="hidden h-9 border-b border-border bg-input px-2 text-xs font-medium text-muted-foreground"
-        :class="TASK_TABLE_GRID"
-      >
-        <span />
-        <span>{{ t('tasks.table.task') }}</span>
-        <span class="text-center">{{ t('tasks.table.project') }}</span>
-        <span>{{ t('tasks.table.status') }}</span>
-        <span class="text-center">{{ t('tasks.table.assignee') }}</span>
-        <span class="text-center">{{ t('tasks.table.due') }}</span>
-        <span class="text-center">{{ t('tasks.table.actionsHeader') }}</span>
-      </div>
-
       <div v-if="loading" class="divide-y divide-border">
         <div v-for="n in 3" :key="n" class="flex h-11 items-center gap-3 px-3">
           <USkeleton class="size-4 rounded-full" />
@@ -140,14 +119,14 @@ useIntersectionObserver(loadMoreSentinel, ([entry]) => {
         </div>
       </div>
 
-      <p v-else-if="error" class="px-4 py-4 text-sm text-error">
+      <p v-else-if="error" class="px-4 py-3 text-sm text-error">
         {{ t('tasks.loadError') }}
       </p>
 
       <template v-else>
         <p
           v-if="!tasks.length"
-          class="px-4 py-4 text-sm text-muted-foreground"
+          class="px-4 py-3 text-sm text-muted-foreground"
         >
           {{ t('tasks.empty') }}
         </p>
@@ -176,34 +155,20 @@ useIntersectionObserver(loadMoreSentinel, ([entry]) => {
           />
         </TransitionGroup>
 
-        <!-- Al verse este punto se pide la siguiente página (scroll infinito). -->
+        <!-- Scroll infinito: al verse este punto se pide la siguiente página (sin contador ni barra). -->
         <div
           v-if="hasNextPage && !isFetchingNextPage"
           ref="loadMoreSentinel"
           class="h-px"
           aria-hidden="true"
         />
-
-        <button
-          v-if="canShowCreate"
-          type="button"
-          class="flex h-10 w-full items-center gap-2 border-t border-border px-3 text-left text-[13px] text-muted-foreground transition-colors hover:bg-input/60 hover:text-foreground pointer-coarse:h-12 sm:px-4"
-          @click="emit('create')"
-        >
-          <UIcon name="i-lucide-plus" class="size-4 shrink-0" />
-          {{ t('tasks.kanban.createTask') }}
-        </button>
-
-        <!-- Pie: «Mostrando 1–N de total» + spinner mientras llega la siguiente página. -->
         <div
-          v-if="tasks.length"
-          class="flex h-9 items-center justify-between gap-3 border-t border-border px-3 text-xs text-muted-foreground sm:px-4"
+          v-if="isFetchingNextPage"
+          class="flex justify-center border-t border-border py-2"
         >
-          <span class="tabular-nums">{{ t('tasks.table.showing', { from: 1, to: tasks.length, total: Math.max(count ?? tasks.length, tasks.length) }) }}</span>
           <UIcon
-            v-if="isFetchingNextPage"
             name="i-lucide-loader-circle"
-            class="size-4 animate-spin"
+            class="size-4 animate-spin text-muted-foreground"
             :aria-label="t('tasks.loadingMore')"
           />
         </div>

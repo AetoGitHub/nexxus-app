@@ -4,7 +4,7 @@ import { useTaskReviewState } from '~/features/tasks/composables/shared/useTaskR
 
 /**
  * Indicador "Revisada" para la fila de metadatos (junto a los chips de la ficha). No se dibuja si la tarea no está
- * revisada. En la ficha es compacto: "✓ 10:35" (y "Revisada · 10:35" desde 1280 px).
+ * revisada. En la ficha son solo las dos palomitas ✓✓; «Revisada a las 10:35» aparece al pasar el cursor.
  * `full` (detalle) muestra el texto completo ("Revisada a las 10:35") y el botón «Quitar revisada», que es la única
  * forma de quitar la marca (el ojo de la ficha solo vuelve a marcarla). La marca no vence.
  */
@@ -54,7 +54,7 @@ function onUnmark() {
       </p>
       <UButton
         :label="t('tasks.review.unmark')"
-        icon="i-lucide-eye-off"
+        icon="i-lucide-x-circle"
         color="neutral"
         variant="outline"
         size="xs"
@@ -72,7 +72,7 @@ function onUnmark() {
         type="button"
         draggable="false"
         data-no-drag
-        class="group/review relative inline-flex h-5 shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-aeto-teal/15 pl-1.5 pr-1 text-[11px] font-medium tabular-nums text-aeto-teal ring-1 ring-inset ring-aeto-teal/30 transition-colors before:absolute before:-inset-x-1 before:-inset-y-2.5 before:content-[''] hover:bg-error/10 hover:text-error hover:ring-error/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+        class="group/review relative inline-flex size-5 shrink-0 items-center justify-center rounded-md bg-aeto-teal/15 text-aeto-teal-dark ring-1 ring-inset ring-aeto-teal/30 transition-colors before:absolute before:-inset-x-1 before:-inset-y-2.5 before:content-[''] hover:bg-error/10 hover:text-error hover:ring-error/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
         :class="isPending(taskId) ? 'cursor-wait opacity-60' : ''"
         :aria-label="t('tasks.review.removeTooltip', { time })"
         @click.stop="onUnmark"
@@ -83,15 +83,14 @@ function onUnmark() {
         @keydown.enter.stop
         @keydown.space.stop
       >
+        <!-- Solo las dos palomitas; la hora y «clic para quitar» van en el tooltip. Al pasar el cursor cambia a ✕. -->
         <UIcon
           name="i-lucide-check-check"
-          class="size-3 shrink-0"
+          class="size-3.5 shrink-0 group-hover/review:hidden"
         />
-        <span class="hidden xl:inline">{{ t('tasks.review.label') }} ·</span>
-        {{ time }}
         <UIcon
           name="i-lucide-x"
-          class="size-3 shrink-0 opacity-60 group-hover/review:opacity-100"
+          class="hidden size-3.5 shrink-0 group-hover/review:block"
         />
       </button>
     </UTooltip>
@@ -100,15 +99,14 @@ function onUnmark() {
       :text="fullText"
     >
       <span
-        class="inline-flex h-5 shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-aeto-teal/15 px-1.5 text-[11px] font-medium tabular-nums text-aeto-teal ring-1 ring-inset ring-aeto-teal/30"
+        class="inline-flex size-5 shrink-0 items-center justify-center rounded-md bg-aeto-teal/15 text-aeto-teal-dark ring-1 ring-inset ring-aeto-teal/30"
+        role="img"
         :aria-label="fullText"
       >
         <UIcon
           name="i-lucide-check-check"
-          class="size-3 shrink-0"
+          class="size-3.5 shrink-0"
         />
-        <span class="hidden xl:inline">{{ t('tasks.review.label') }} ·</span>
-        {{ time }}
       </span>
     </UTooltip>
   </template>

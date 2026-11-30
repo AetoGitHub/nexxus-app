@@ -12,6 +12,7 @@ import type { Task } from '~/features/tasks/types/task.types'
 import { taskStatusPillClass } from '~/features/tasks/utils/task-format.util'
 import { isQuickAdvanceBlocked, resolveQuickAdvance } from '~/features/tasks/utils/task-quick-advance.util'
 import { TASK_TABLE_GRID } from '~/features/tasks/utils/task-table.util'
+import { pushTaskDetail } from '~/features/tasks/utils/task-detail-nav.util'
 
 /**
  * Fila de las tablas de lista (maqueta UX-02): ○ · Tarea (+ chips) · Proyecto · Estado · Resp. · Fecha límite · ⋯.
@@ -100,6 +101,24 @@ const priorityFlag = computed(() => {
   return null
 })
 
+/** Nombre largo → primera palabra + «…» (el tooltip trae el completo). */
+const PROJECT_NAME_MAX = 14
+const shortProjectName = computed(() => {
+  const name = projectName.value
+  if (name.length <= PROJECT_NAME_MAX) {
+    return name
+  }
+  const firstWord = name.split(/\s+/)[0] ?? name
+  return `${firstWord.length > PROJECT_NAME_MAX ? firstWord.slice(0, PROJECT_NAME_MAX) : firstWord}…`
+})
+
+/** 📎 / 💬: abre la página de la tarea directo en Documentos o en Mensajes. */
+const router = useRouter()
+const route = useRoute()
+function openAt(section: 'documents' | 'messages') {
+  void pushTaskDetail(router, route, props.task.id, section === 'documents' ? { tab: 'documents' } : { panel: 'messages' })
+}
+
 function onSelect() {
   emit('select', props.task.id)
 }
@@ -113,14 +132,14 @@ function onApproveClick() {
   <div
     role="button"
     tabindex="0"
-    class="group relative grid grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 px-2 py-2.5 md:h-11 md:gap-y-0 md:py-0 cursor-pointer transition-colors hover:bg-input/60 focus-visible:outline-none focus-visible:bg-input/60"
+    class="group relative grid grid-cols-[28px_minmax(0,1fr)_auto] items-center h-16 content-center gap-x-2 gap-y-1 overflow-hidden px-2 md:h-11 md:gap-y-0 cursor-pointer transition-colors hover:bg-input/60 focus-visible:outline-none focus-visible:bg-input/60"
     :class="[TASK_TABLE_GRID, mentionsMe ? 'task-mention-me' : '', selected ? 'bg-aeto-teal-light/60' : '', reviewed ? 'opacity-75' : '']"
     @click="onSelect"
     @keydown.enter.self.prevent="onSelect"
     @keydown.space.self.prevent="onSelect"
   >
     <!-- ○ Avanzar a la siguiente fase (o aprobar directo en «Por aprobar»). -->
-    <div class="row-span-2 flex items-center justify-center self-start pt-px md:row-span-1 md:self-center md:pt-0">
+    <div class="row-span-2 flex items-center justify-center self-center md:row-span-1">
       <button
         v-if="checkAction === 'approve' && canMove"
         type="button"
@@ -148,10 +167,42 @@ function onApproveClick() {
     <!-- Tarea: título + chips chicos (prioridad, menciones, tipo, aprobaciones, revisada, tokens). -->
     <div class="flex min-w-0 items-center gap-1.5 max-md:row-start-1 max-md:col-start-2">
       <span
-        class="min-w-0 text-[13px] font-medium leading-[18px] max-md:line-clamp-2 md:truncate"
+        class="min-w-0 text-[13px] font-medium leading-[18px] truncate"
         :class="task.status === 'complete' ? 'text-muted-foreground line-through' : 'text-foreground'"
       >
         <MentionText :text="task.short_description" />
+      </span>
+      <!-- 📎 archivos / 💬 mensajes (has_files / has_messages del backend): abren la tarea en esa sección. -->
+      <span
+        v-if="task.has_files || task.has_messages"
+        class="flex shrink-0 items-center gap-0.5"
+      >
+        <UTooltip
+          v-if="task.has_files"
+          :text="t('tasks.table.hasFiles')"
+        >
+          <button
+            type="button"
+            class="inline-flex size-6 items-center justify-center rounded-md bg-aeto-teal/15 text-aeto-teal-dark transition-colors hover:bg-aeto-teal/25 pointer-coarse:size-8"
+            :aria-label="t('tasks.table.hasFiles')"
+            @click.stop="openAt('documents')"
+          >
+            <UIcon name="i-lucide-file-text" class="size-3.5" />
+          </button>
+        </UTooltip>
+        <UTooltip
+          v-if="task.has_messages"
+          :text="t('tasks.table.hasMessages')"
+        >
+          <button
+            type="button"
+            class="inline-flex size-6 items-center justify-center rounded-md bg-aeto-teal/15 text-aeto-teal-dark transition-colors hover:bg-aeto-teal/25 pointer-coarse:size-8"
+            :aria-label="t('tasks.table.hasMessages')"
+            @click.stop="openAt('messages')"
+          >
+            <UIcon name="i-lucide-message-circle" class="size-3.5" />
+          </button>
+        </UTooltip>
       </span>
       <span class="flex shrink-0 items-center gap-1 [&>*]:shrink-0">
         <UIcon
@@ -192,9 +243,10 @@ function onApproveClick() {
     </div>
 
     <!-- Segundo renglón en el teléfono; columnas propias desde md (display: contents). -->
-    <div class="col-start-2 col-span-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 md:contents">
-      <!-- Proyecto: centrado; si el nombre es largo se corta con «…» y al pasar el cursor se ve completo. -->
-      <span class="flex min-w-0 items-center md:justify-center md:px-2">
+    <div class="col-start-2 col-span-2 flex min-w-0 flex-nowrap items-center gap-x-2 overflow-hidden md:contents">
+      <!-- Proyecto: alineado a la izquierda; si el nombre es largo se abrevia a su primera palabra y el cursor muestra
+           el nombre completo. -->
+      <span class="flex min-w-0 items-center md:px-2">
         <UTooltip
           :text="projectName ? (task.is_personal ? `${projectName} · ${t('privateProjects.lockTooltip')}` : projectName) : undefined"
           :disabled="!projectName"
@@ -205,7 +257,7 @@ function onApproveClick() {
               :name="task.is_personal ? 'i-lucide-lock' : 'i-lucide-folder'"
               class="size-3.5 shrink-0 md:size-4"
             />
-            <span class="truncate">{{ projectName || t('tasks.table.noProject') }}</span>
+            <span class="truncate">{{ projectName ? shortProjectName : t('tasks.table.noProject') }}</span>
           </span>
         </UTooltip>
       </span>

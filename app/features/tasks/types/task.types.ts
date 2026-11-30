@@ -56,6 +56,10 @@ export interface SubTaskDetail {
   assigned_to: number | null
   assigned_to_name: string | null
   completed: boolean
+  /** Quién la palomeó y cuándo (null si no está completada). */
+  completed_by?: number | null
+  completed_by_name?: string | null
+  completed_at?: string | null
   images: string[]
 }
 
@@ -308,10 +312,14 @@ export interface TaskProcessEntry {
   created_at: string
 }
 
-/** Asignado en listados / Kanban (dos primeras letras del username). */
+/** Asignado en listados / Kanban: se muestra «Nombre Apellido» (ver taskAssigneeName). */
 export interface TaskAssignee {
   id: number
-  username: string
+  /** Se muestra siempre «Nombre Apellido» (ver taskAssigneeName). */
+  first_name: string
+  last_name: string
+  /** Ya no viene del backend en tareas; solo respaldo si alguna respuesta vieja lo trae. */
+  username?: string
   /** Color hex del grupo del asignado. */
   group_color?: string
 }
@@ -354,6 +362,10 @@ export interface Task {
   assigned_to?: TaskAssignee[]
   /** Tokens (manita) que le dieron a la tarea; 0 si no tiene. */
   tokens_count?: number
+  /** La tarea tiene archivos propios o algún mensaje del chat trae archivo/imagen (lo calcula el backend). */
+  has_files?: boolean
+  /** Hay al menos un mensaje normal de usuario en el chat (no sistema, no eliminado, sin archivo). */
+  has_messages?: boolean
   /** La tarea es de un proyecto privado (solo la ve su dueño): se marca con un candado. */
   is_personal?: boolean
   /** Una entrada por persona mencionada en la tarea (descripción o chat), sin repetir; [] si no hay. */
@@ -425,12 +437,15 @@ export type TaskChannelEvent =
   | UnknownTaskChannelEvent
 
 /**
- * Asignado en el detalle: incluye username para poder mostrar el label
+ * Asignado en el detalle: trae nombre y apellido para mostrar el label
  * aunque el id no esté (aún) en el catálogo del dropdown de usuarios.
  */
 export interface TaskDetailAssignee {
   id: number
-  username: string
+  first_name: string
+  last_name: string
+  /** Ya no viene del backend; solo respaldo. */
+  username?: string
 }
 
 /** Quién creó la tarea (solo lectura, viene con el detalle). */
