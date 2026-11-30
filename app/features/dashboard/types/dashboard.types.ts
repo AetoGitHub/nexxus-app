@@ -53,6 +53,10 @@ export interface DashboardKpi {
   detail?: { labelKey: string, params: Record<string, string | number> }
   /** Los `null` cortan la línea. */
   series: (number | null)[]
+  /** Texto chico al pie de la tarjeta (maqueta UX-07); `labelKey` es la clave i18n. */
+  foot?: { labelKey: string, params: Record<string, string | number> }
+  /** Valor crudo de la variación (para textos como «28 menos que…»). */
+  rawDelta?: number | null
 }
 
 /** Métricas con tooltip: cada una tiene `title` y `description` en `dashboard.metrics.<llave>`. */

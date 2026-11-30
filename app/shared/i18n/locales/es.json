@@ -1734,7 +1734,7 @@
     "toolbar": {
       "periodLabel": "Periodo del dashboard (por fecha límite)",
       "compareLabel": "Comparativa",
-      "download": "Descargar reporte",
+      "download": "Exportar reporte",
       "analyze": "Analizar con IA",
       "compare": {
         "none": "Sin comparar",
@@ -1757,15 +1757,21 @@
         "label": "Proyectos",
         "all": "Todos los proyectos",
         "count": "{count} proyectos",
-        "search": "Buscar proyecto…"
+        "search": "Buscar proyecto…",
+        "short": "Proyectos:",
+        "allShort": "Todos"
       },
       "user": {
         "label": "Usuario",
         "all": "Todos los usuarios",
         "search": "Buscar usuario…",
         "disabledMine": "En «Mis tareas» ya solo se ven tus tareas. Cambia a «Equipo» para elegir un usuario.",
-        "forbidden": "No se pudo filtrar por ese usuario"
-      }
+        "forbidden": "No se pudo filtrar por ese usuario",
+        "short": "Personas:",
+        "allShort": "Todas"
+      },
+      "compareShort": "Comparar:",
+      "clearFilters": "Limpiar filtros"
     },
     "kpis": {
       "tct": {
@@ -1774,21 +1780,38 @@
       "tc": {
         "label": "Tasa de completación · TC",
         "count": "{completed} de {total}",
-        "countEmpty": "—"
+        "countEmpty": "—",
+        "title": "Tasa de completación",
+        "code": "TC",
+        "foot": "{completed} de {total} tareas completadas"
       },
       "created": {
         "label": "Tareas del periodo",
-        "mine": "{assigned} asignadas a mí · {created} creadas por mí"
+        "mine": "{assigned} asignadas a mí · {created} creadas por mí",
+        "title": "Tareas del periodo",
+        "code": "Volumen",
+        "footLess": "{n} menos que el periodo anterior",
+        "footMore": "{n} más que el periodo anterior"
       },
       "iur": {
-        "label": "Índice urgencias resueltas · IUR"
+        "label": "Índice urgencias resueltas · IUR",
+        "title": "Urgencias resueltas",
+        "code": "IUR",
+        "foot": "{count} urgencias sin atender",
+        "footNone": "Sin urgencias pendientes"
       },
       "tpr": {
         "label": "Tiempo promedio resolución · TPR",
-        "empty": "Sin tareas trabajadas en el periodo"
+        "empty": "Sin tareas trabajadas en el periodo",
+        "title": "Tiempo promedio de resolución",
+        "code": "TPR",
+        "foot": "Por tarea completada · menos es mejor"
       },
       "ica": {
-        "label": "Carga ponderada · ICA"
+        "label": "Carga ponderada · ICA",
+        "title": "Carga ponderada",
+        "code": "ICA",
+        "foot": "Carga real contra capacidad del equipo"
       }
     },
     "badges": {
@@ -1797,7 +1820,9 @@
       "aboveTargetUnattended": "Sobre meta · {count} sin atender",
       "belowTarget": "{pp}pp bajo meta",
       "belowTargetUnattended": "{pp}pp bajo meta · {count} sin atender",
-      "unattended": "{count} sin atender"
+      "unattended": "{count} sin atender",
+      "improved": "Mejoró",
+      "worsened": "Empeoró"
     },
     "load": {
       "title": "Distribución de carga",
@@ -1806,7 +1831,14 @@
       "goal": "Meta {goal}%",
       "people": "Sin personas | {count} persona | {count} personas",
       "noRange": "Sin dato",
-      "empty": "Todavía no hay colaboradores con carga en este periodo."
+      "empty": "Todavía no hay colaboradores con carga en este periodo.",
+      "titleProductive": "Distribución de carga productiva",
+      "subtitle": "Personas por rango de carga productiva · {n} persona con carga medida | Personas por rango de carga productiva · {n} personas con carga medida",
+      "legend": {
+        "good": "Excelente / Bueno",
+        "regular": "Regular",
+        "critical": "Crítico"
+      }
     },
     "periods": {
       "week": "Semana",
@@ -1910,7 +1942,25 @@
       "noResults": "Sin resultados para \"{search}\""
     },
     "hero": {
-      "goal": "meta ≥{goal}%"
+      "goal": "meta ≥{goal}%",
+      "description": "Tasa de completación en tiempo",
+      "goalMark": "Meta ≥ {goal} %",
+      "goalLine": "Línea punteada: meta {goal} %",
+      "trendAria": "Tendencia del cumplimiento en tiempo y su meta",
+      "trendStart": {
+        "week": "Hace {n} semanas",
+        "month": "Hace {n} meses",
+        "quarter": "Hace {n} trimestres",
+        "year": "Hace {n} años",
+        "custom": "Inicio"
+      },
+      "trendEnd": {
+        "week": "Esta semana",
+        "month": "Este mes",
+        "quarter": "Este trimestre",
+        "year": "Este año",
+        "custom": "Fin"
+      }
     },
     "table": {
       "sortBy": "Ordenar por {column}",
@@ -2010,6 +2060,38 @@
         "title": "Distribución de carga productiva",
         "description": "ICA de cada persona en el período (puntos completados sobre puntos de sus tareas que vencen). La línea punteada marca la meta del 85%."
       }
+    },
+    "header": {
+      "titleTeam": "Dashboard del equipo",
+      "titleMine": "Mi dashboard",
+      "currentPeriod": {
+        "week": "Semana actual",
+        "month": "Mes actual",
+        "quarter": "Trimestre actual",
+        "year": "Año actual"
+      },
+      "pastPeriod": {
+        "week": "Semana elegida",
+        "month": "Mes elegido",
+        "quarter": "Trimestre elegido",
+        "year": "Año elegido"
+      },
+      "customRange": "Rango personalizado",
+      "compared": "comparado con {label}",
+      "people": "{n} persona | {n} personas",
+      "projects": "{n} proyecto | {n} proyectos"
+    },
+    "attention": {
+      "title": "Requiere atención",
+      "urgent": "urgencia sin atender | urgencias sin atender",
+      "urgentHint": "IUR del periodo: {value}",
+      "lowLoad": "persona con carga de 0–9 % | personas con carga de 0–9 %",
+      "lowLoadHint": "Rango crítico de carga productiva",
+      "approvals": "cierre por aprobar | cierres por aprobar",
+      "approvalsHint": "Pendientes de tu revisión",
+      "inProgress": "En proceso",
+      "nexxtepHint": "Nexxtep explica qué pasó, por qué y quién debe actuar. Corre solo cuando lo pides.",
+      "nexxtepButton": "Analizar con Nexxtep"
     }
   },
   "ceoReport": {

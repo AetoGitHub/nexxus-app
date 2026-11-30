@@ -1734,7 +1734,7 @@
     "toolbar": {
       "periodLabel": "Dashboard period (by due date)",
       "compareLabel": "Comparison",
-      "download": "Download report",
+      "download": "Export report",
       "analyze": "Analyze with AI",
       "compare": {
         "none": "No comparison",
@@ -1757,15 +1757,21 @@
         "label": "Projects",
         "all": "All projects",
         "count": "{count} projects",
-        "search": "Search project…"
+        "search": "Search project…",
+        "short": "Projects:",
+        "allShort": "All"
       },
       "user": {
         "label": "User",
         "all": "All users",
         "search": "Search user…",
         "disabledMine": "In “My tasks” you only see your own tasks. Switch to “Team” to pick a user.",
-        "forbidden": "Could not filter by that user"
-      }
+        "forbidden": "Could not filter by that user",
+        "short": "People:",
+        "allShort": "All"
+      },
+      "compareShort": "Compare:",
+      "clearFilters": "Clear filters"
     },
     "kpis": {
       "tct": {
@@ -1774,21 +1780,38 @@
       "tc": {
         "label": "Completion rate · TC",
         "count": "{completed} of {total}",
-        "countEmpty": "—"
+        "countEmpty": "—",
+        "title": "Completion rate",
+        "code": "TC",
+        "foot": "{completed} of {total} tasks completed"
       },
       "created": {
         "label": "Tasks in the period",
-        "mine": "{assigned} assigned to me · {created} created by me"
+        "mine": "{assigned} assigned to me · {created} created by me",
+        "title": "Tasks in period",
+        "code": "Volume",
+        "footLess": "{n} fewer than the previous period",
+        "footMore": "{n} more than the previous period"
       },
       "iur": {
-        "label": "Urgent tasks resolved · IUR"
+        "label": "Urgent tasks resolved · IUR",
+        "title": "Urgencies resolved",
+        "code": "IUR",
+        "foot": "{count} unattended urgencies",
+        "footNone": "No pending urgencies"
       },
       "tpr": {
         "label": "Average resolution time · TPR",
-        "empty": "No tasks worked on in the period"
+        "empty": "No tasks worked on in the period",
+        "title": "Average resolution time",
+        "code": "TPR",
+        "foot": "Per completed task · lower is better"
       },
       "ica": {
-        "label": "Weighted load · ICA"
+        "label": "Weighted load · ICA",
+        "title": "Weighted load",
+        "code": "ICA",
+        "foot": "Actual load vs team capacity"
       }
     },
     "badges": {
@@ -1797,7 +1820,9 @@
       "aboveTargetUnattended": "Above goal · {count} unattended",
       "belowTarget": "{pp}pp below goal",
       "belowTargetUnattended": "{pp}pp below goal · {count} unattended",
-      "unattended": "{count} unattended"
+      "unattended": "{count} unattended",
+      "improved": "Improved",
+      "worsened": "Worse"
     },
     "load": {
       "title": "Load distribution",
@@ -1806,7 +1831,14 @@
       "goal": "Target {goal}%",
       "people": "No people | {count} person | {count} people",
       "noRange": "No data",
-      "empty": "There are no collaborators with load in this period yet."
+      "empty": "There are no collaborators with load in this period yet.",
+      "titleProductive": "Productive load distribution",
+      "subtitle": "People by productive load range · {n} person with measured load | People by productive load range · {n} people with measured load",
+      "legend": {
+        "good": "Excellent / Good",
+        "regular": "Regular",
+        "critical": "Critical"
+      }
     },
     "periods": {
       "week": "Week",
@@ -1910,7 +1942,25 @@
       "noResults": "No results for \"{search}\""
     },
     "hero": {
-      "goal": "goal ≥{goal}%"
+      "goal": "goal ≥{goal}%",
+      "description": "On-time completion rate",
+      "goalMark": "Goal ≥ {goal} %",
+      "goalLine": "Dashed line: goal {goal} %",
+      "trendAria": "On-time completion trend and its goal",
+      "trendStart": {
+        "week": "{n} weeks ago",
+        "month": "{n} months ago",
+        "quarter": "{n} quarters ago",
+        "year": "{n} years ago",
+        "custom": "Start"
+      },
+      "trendEnd": {
+        "week": "This week",
+        "month": "This month",
+        "quarter": "This quarter",
+        "year": "This year",
+        "custom": "End"
+      }
     },
     "table": {
       "sortBy": "Sort by {column}",
@@ -2010,6 +2060,38 @@
         "title": "Productive load distribution",
         "description": "Each person's ICA for the period (completed points out of the points of their tasks due). The dashed line marks the 85% goal."
       }
+    },
+    "header": {
+      "titleTeam": "Team dashboard",
+      "titleMine": "My dashboard",
+      "currentPeriod": {
+        "week": "Current week",
+        "month": "Current month",
+        "quarter": "Current quarter",
+        "year": "Current year"
+      },
+      "pastPeriod": {
+        "week": "Selected week",
+        "month": "Selected month",
+        "quarter": "Selected quarter",
+        "year": "Selected year"
+      },
+      "customRange": "Custom range",
+      "compared": "compared with {label}",
+      "people": "{n} person | {n} people",
+      "projects": "{n} project | {n} projects"
+    },
+    "attention": {
+      "title": "Needs attention",
+      "urgent": "unattended urgency | unattended urgencies",
+      "urgentHint": "Period IUR: {value}",
+      "lowLoad": "person with 0–9 % load | people with 0–9 % load",
+      "lowLoadHint": "Critical productive load range",
+      "approvals": "closure to approve | closures to approve",
+      "approvalsHint": "Waiting for your review",
+      "inProgress": "In progress",
+      "nexxtepHint": "Nexxtep explains what happened, why and who should act. Runs only when you ask.",
+      "nexxtepButton": "Analyze with Nexxtep"
     }
   },
   "ceoReport": {

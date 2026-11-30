@@ -82,7 +82,7 @@ const companyOpen = ref(false)
 const showModuleName = computed(() => {
   const path = route.path
   // La página de una tarea (/tasks/123) también trae su propio encabezado.
-  return !(path === '/tasks' || path.startsWith('/tasks/project') || path.startsWith('/tasks/group') || /^\/tasks\/\d+$/.test(path))
+  return !(path === '/tasks' || path.startsWith('/tasks/project') || path.startsWith('/tasks/group') || /^\/tasks\/\d+$/.test(path) || path.startsWith('/dashboard'))
 })
 
 /**
