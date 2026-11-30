@@ -66,6 +66,13 @@ function toggleTheme() {
 /** Empresa seleccionada de la sesión: va en el botón de la izquierda (maqueta UX-04). */
 const companyName = computed(() => user.value?.selected_company?.name ?? null)
 const organizationName = computed(() => organization.value?.name ?? null)
+/** Empresas de la organización (la seleccionada siempre aparece, aunque no venga en la lista). */
+const organizationCompanies = computed(() => {
+  const companies = organization.value?.companies ?? []
+  const selected = user.value?.selected_company
+  return selected && !companies.some(company => company.id === selected.id) ? [selected, ...companies] : companies
+})
+const selectedCompanyId = computed(() => user.value?.selected_company?.id ?? null)
 const companyOpen = ref(false)
 
 /**
@@ -200,29 +207,39 @@ const profileOpen = ref(false)
       </button>
 
       <template #content>
-        <dl class="space-y-2 text-[13px]">
-          <div class="flex items-center gap-2">
-            <UIcon name="i-lucide-building-2" class="size-4 shrink-0 text-muted-foreground" />
-            <dt class="text-muted-foreground">
-              {{ t('user.profile.company') }}
-            </dt>
-            <dd class="ml-auto min-w-0 truncate font-medium text-foreground">
-              {{ companyName }}
-            </dd>
-          </div>
-          <div
-            v-if="organizationName"
-            class="flex items-center gap-2"
-          >
+        <!-- Primero la organización y, con sangría, sus empresas (la seleccionada marcada). El cambio de empresa vive en
+             Configuración; aquí solo se consulta. -->
+        <div class="text-[13px]">
+          <div class="flex items-center gap-2 px-1 pb-1.5">
             <UIcon name="i-lucide-network" class="size-4 shrink-0 text-muted-foreground" />
-            <dt class="text-muted-foreground">
-              {{ t('user.profile.organization') }}
-            </dt>
-            <dd class="ml-auto min-w-0 truncate font-medium text-foreground">
-              {{ organizationName }}
-            </dd>
+            <span class="text-muted-foreground">{{ t('user.profile.organization') }}</span>
           </div>
-        </dl>
+          <p class="truncate px-1 pb-2 font-semibold text-foreground">
+            {{ organizationName || '—' }}
+          </p>
+          <div class="flex items-center gap-2 border-t border-border px-1 pb-1 pt-2">
+            <UIcon name="i-lucide-building-2" class="size-4 shrink-0 text-muted-foreground" />
+            <span class="text-muted-foreground">{{ t('toolbar.organizationCompanies') }}</span>
+          </div>
+          <ul class="ml-3 flex max-h-64 flex-col gap-0.5 overflow-y-auto border-l border-border pl-3 scrollbar-none">
+            <li
+              v-for="company in organizationCompanies"
+              :key="company.id"
+              class="flex min-w-0 items-center gap-2 rounded-md px-2 py-1.5"
+              :class="company.id === selectedCompanyId
+                ? 'bg-aeto-teal-light font-semibold text-aeto-teal-dark'
+                : 'text-foreground'"
+              :aria-current="company.id === selectedCompanyId ? 'true' : undefined"
+            >
+              <span class="min-w-0 flex-1 truncate">{{ company.name }}</span>
+              <UIcon
+                v-if="company.id === selectedCompanyId"
+                name="i-lucide-check"
+                class="size-4 shrink-0"
+              />
+            </li>
+          </ul>
+        </div>
       </template>
     </UPopover>
 

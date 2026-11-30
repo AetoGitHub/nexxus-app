@@ -256,6 +256,12 @@ function wait(ms: number) {
 
 function mountEventEnter(arg: EventMountArg) {
   arg.el.classList.add('fc-event-enter')
+  // Color del proyecto/tarea como variable: la tarjeta queda neutra (fondo de tarjeta + tinte suave) con la barra de
+  // color a la izquierda, en vez del fondo completo que FullCalendar pone en línea.
+  const color = arg.event.borderColor || arg.event.backgroundColor
+  if (color) {
+    arg.el.style.setProperty('--task-color', color)
+  }
 }
 
 function weekRowKey(date: Date): string {
@@ -752,7 +758,7 @@ watch(
             :is-personal="arg.event.extendedProps.isPersonal === true"
             :task-id="Number(arg.event.extendedProps.taskId)"
             :reviewed-at="(arg.event.extendedProps.reviewedAt as string | null | undefined) ?? null"
-            :text-color="arg.event.textColor || 'var(--foreground)'"
+            text-color="var(--foreground)"
             :show-badges="arg.isStart"
           />
         </template>
@@ -1025,12 +1031,14 @@ watch(
   font-weight: 600;
 }
 
+/* Tarjeta neutra legible en claro y oscuro: fondo de tarjeta con un tinte suave del color de la tarea y su barra a la
+   izquierda (el !important gana al color de fondo que FullCalendar pone en línea). */
 .task-calendar :deep(.fc .fc-daygrid-event) {
   margin-block: 0.15rem;
-  border: 0;
-  border-left: 3px solid var(--fc-event-border-color);
+  border: 1px solid color-mix(in oklab, var(--task-color, var(--primary)) 30%, var(--border)) !important;
+  border-left: 3px solid var(--task-color, var(--primary)) !important;
   border-radius: 0.375rem;
-  background: color-mix(in oklab, var(--fc-event-bg-color) 18%, var(--card));
+  background: color-mix(in oklab, var(--task-color, var(--primary)) 10%, var(--card)) !important;
   box-shadow: none;
   cursor: pointer;
   white-space: normal;
@@ -1212,6 +1220,8 @@ watch(
 
 /* Las barritas no capturan el toque: tocar cualquier parte de la celda abre la agenda de ese día. */
 .task-calendar.is-mobile-month :deep(.fc .fc-daygrid-event) {
+  background: var(--task-color, var(--primary)) !important;
+  border: 0 !important;
   pointer-events: none;
   height: 6px;
   min-height: 6px;

@@ -320,7 +320,8 @@
     "nexxa": "Nexxa in action",
     "notifications": "Notifications",
     "notificationsCount": "Notifications: {count} unread",
-    "toggleTheme": "Toggle theme"
+    "toggleTheme": "Toggle theme",
+    "organizationCompanies": "Companies"
   },
   "notifications": {
     "mention": {

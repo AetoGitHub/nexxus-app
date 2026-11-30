@@ -2020,35 +2020,17 @@ const hasPageStatusActions = computed(() =>
   || showReopenProcess.value,
 )
 
-/** Menú ⋯: editar · historial · regresar · archivar/desarchivar (cada uno con su permiso de siempre). */
+/** Menú ⋯: solo «Regresar a pendiente / backlog» (historial, editar y archivar van como íconos en el encabezado). */
 const pageMenuItems = computed<DropdownMenuItem[][]>(() => {
   const main: DropdownMenuItem[] = []
-  if (!isEditing.value && canEditTask.value) {
-    main.push({ label: t('tasks.form.edit'), icon: 'i-lucide-pencil', onSelect: startEditing })
-  }
   if (showReturnToPending.value) {
     main.push({ label: t('tasks.processReturn.pending.button'), icon: 'i-lucide-undo-2', onSelect: () => openReturnProcessModal('pending') })
   }
   if (showReturnToBacklog.value) {
     main.push({ label: t('tasks.processReturn.backlog.button'), icon: 'i-lucide-undo-2', onSelect: () => openReturnProcessModal('backlog') })
   }
-  const groups = main.length ? [main] : []
-  const danger: DropdownMenuItem[] = []
-  if (showArchiveProcess.value) {
-    danger.push({
-      label: isRepeatTask.value ? t('tasks.repeatArchive.submit') : t('tasks.processArchive.submit'),
-      icon: 'i-lucide-trash-2',
-      color: 'error',
-      onSelect: openArchiveProcessModal,
-    })
-  }
-  if (showUnarchiveProcess.value) {
-    danger.push({ label: t('tasks.processUnarchive.submit'), icon: 'i-lucide-archive-restore', onSelect: openUnarchiveProcessModal })
-  }
-  if (danger.length) {
-    groups.push(danger)
-  }
-  return groups
+  // Historial, editar y archivar/desarchivar van como íconos en el encabezado; aquí solo lo de regresar.
+  return main.length ? [main] : []
 })
 
 /** Botones de estatus compartidos entre el encabezado (escritorio) y la barra de abajo (teléfono). */
@@ -2935,6 +2917,66 @@ const [DefineStatusActions, ReuseStatusActions] = createReusableTemplate()
               >
                 <ReuseStatusActions />
               </div>
+              <!-- Acciones a la vista (como en el panel de antes): historial · archivar/desarchivar · editar. -->
+              <template v-if="!isEditing">
+                <UTooltip
+                  v-if="canViewHistory"
+                  :text="t('tasks.history.button')"
+                >
+                  <UButton
+                    icon="i-lucide-history"
+                    color="neutral"
+                    :variant="pageTab === 'history' ? 'soft' : 'ghost'"
+                    square
+                    class="size-9 rounded-[10px] text-muted-foreground"
+                    :aria-label="t('tasks.history.button')"
+                    @click="pageTab = 'history'"
+                  />
+                </UTooltip>
+                <UTooltip
+                  v-if="showArchiveProcess"
+                  :text="isRepeatTask ? t('tasks.repeatArchive.submit') : t('tasks.processArchive.submit')"
+                >
+                  <UButton
+                    icon="i-lucide-trash-2"
+                    color="error"
+                    variant="soft"
+                    square
+                    class="size-9 rounded-[10px]"
+                    :aria-label="isRepeatTask ? t('tasks.repeatArchive.submit') : t('tasks.processArchive.submit')"
+                    @click="openArchiveProcessModal"
+                  />
+                </UTooltip>
+                <UTooltip
+                  v-if="showUnarchiveProcess"
+                  :text="t('tasks.processUnarchive.submit')"
+                >
+                  <UButton
+                    icon="i-lucide-archive-restore"
+                    color="primary"
+                    variant="ghost"
+                    square
+                    class="size-9 rounded-[10px]"
+                    :aria-label="t('tasks.processUnarchive.submit')"
+                    @click="openUnarchiveProcessModal"
+                  />
+                </UTooltip>
+                <UTooltip
+                  v-if="canEditTask"
+                  :text="t('tasks.form.edit')"
+                >
+                  <UButton
+                    icon="i-lucide-pencil"
+                    color="neutral"
+                    variant="ghost"
+                    square
+                    class="size-9 rounded-[10px] text-muted-foreground"
+                    :aria-label="t('tasks.form.edit')"
+                    :disabled="taskDetailQuery.isPending.value || taskDetailQuery.isError.value"
+                    @click="startEditing"
+                  />
+                </UTooltip>
+              </template>
               <UDropdownMenu
                 v-if="pageMenuItems.length && !isEditing"
                 :items="pageMenuItems"
