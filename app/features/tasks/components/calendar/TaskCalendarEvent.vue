@@ -36,16 +36,8 @@ const typeMeta = computed(() => taskTypeMeta(props.type))
 const statusMeta = computed(() => taskStatusMeta(props.status))
 const resolvedProjectName = computed(() => props.projectName.trim())
 
-/**
- * Veladura oscura fija detrás de los badges: sin importar el color de fondo
- * del evento (lo elige el usuario), un fondo negro semitransparente siempre
- * queda mejor visualmente que uno claro y no compite con el color propio de
- * cada badge (icono/texto), que se conserva porque es lo que distingue
- * proyecto, estatus y tipo.
- */
-const BADGE_SCRIM_STYLE = {
-  backgroundColor: 'color-mix(in oklab, black 18%, transparent)',
-}
+/** Chips legibles en claro y oscuro (mismo estilo que la tarjeta del tablero). */
+const statusPillClass = computed(() => taskStatusPillClass(props.status))
 </script>
 
 <template>
@@ -59,7 +51,7 @@ const BADGE_SCRIM_STYLE = {
 
     <div
       v-if="showBadges"
-      class="dark fc-event-badges"
+      class="fc-event-badges"
     >
       <TaskMentionBadge
         :mentions="mentions"
@@ -70,32 +62,43 @@ const BADGE_SCRIM_STYLE = {
         :task-id="taskId"
         :reviewed-at="reviewedAt"
       />
-      <UBadge
+      <span
         v-if="resolvedProjectName"
-        :icon="isPersonal ? 'i-lucide-lock' : 'i-lucide-folder-kanban'"
-        :label="resolvedProjectName"
-        color="primary"
-        variant="soft"
-        size="xs"
-        :style="BADGE_SCRIM_STYLE"
-        :title="isPersonal ? t('privateProjects.lockTooltip') : undefined"
+        class="fc-chip bg-muted text-muted-foreground"
+        :title="isPersonal ? `${resolvedProjectName} · ${t('privateProjects.lockTooltip')}` : resolvedProjectName"
         :aria-label="isPersonal ? `${t('tasks.projectName', { name: resolvedProjectName })} · ${t('privateProjects.lockAria')}` : t('tasks.projectName', { name: resolvedProjectName })"
-      />
-      <UBadge
-        :label="t(statusMeta.labelKey)"
-        :color="statusMeta.color"
-        variant="soft"
-        size="xs"
-        :style="BADGE_SCRIM_STYLE"
-      />
-      <UBadge
-        :icon="typeMeta.icon"
-        :label="t(typeMeta.labelKey)"
-        :color="typeMeta.color"
-        variant="soft"
-        size="xs"
-        :style="BADGE_SCRIM_STYLE"
-      />
+      >
+        <UIcon :name="isPersonal ? 'i-lucide-lock' : 'i-lucide-folder'" class="size-3 shrink-0" />
+        <span class="truncate">{{ resolvedProjectName }}</span>
+      </span>
+      <span
+        class="fc-chip font-medium"
+        :class="statusPillClass"
+      >{{ t(statusMeta.labelKey) }}</span>
+      <span
+        v-if="type !== 'manual'"
+        class="fc-chip bg-muted text-muted-foreground"
+        :title="t(typeMeta.labelKey)"
+      >
+        <UIcon :name="typeMeta.icon" class="size-3 shrink-0" />
+        <span class="truncate">{{ t(typeMeta.labelKey) }}</span>
+      </span>
     </div>
   </div>
 </template>
+
+<style scoped>
+/* Chip compacto del evento: legible sobre el fondo neutro de la tarjeta. */
+.fc-chip {
+  display: inline-flex;
+  max-width: 100%;
+  height: 18px;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 9999px;
+  padding: 0 0.4rem;
+  font-size: 10px;
+  line-height: 1;
+  white-space: nowrap;
+}
+</style>

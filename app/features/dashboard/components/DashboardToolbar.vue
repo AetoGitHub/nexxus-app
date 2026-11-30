@@ -27,7 +27,57 @@ const projectIds = defineModel<number[]>('projectIds', { required: true })
 /** Usuario elegido (`user=<id>`); `null` = todo el equipo. */
 const userId = defineModel<number | null>('userId', { required: true })
 
+const props = defineProps<{
+  /** Personas y proyectos del periodo (subtítulo «· 51 personas · 56 proyectos»); `null` mientras cargan. */
+  peopleCount?: number | null
+  projectsCount?: number | null
+}>()
+
 const { t } = useI18n()
+
+/** «Semana actual · comparado con la semana anterior · 51 personas · 56 proyectos». */
+const subtitle = computed(() => {
+  const parts: string[] = []
+  if (customActive.value) {
+    parts.push(t('dashboard.header.customRange'))
+  }
+  else if (periodRange.value) {
+    parts.push(t(`dashboard.header.pastPeriod.${period.value}`))
+  }
+  else {
+    parts.push(t(`dashboard.header.currentPeriod.${period.value}`))
+  }
+  if (compare.value !== 'none') {
+    const label = compareItems.value.find(item => item.value === compare.value)?.label ?? ''
+    parts.push(t('dashboard.header.compared', { label: label.replace(/^vs\s+/, '') }))
+  }
+  if (props.peopleCount != null) {
+    parts.push(t('dashboard.header.people', { n: props.peopleCount }, props.peopleCount))
+  }
+  if (props.projectsCount != null) {
+    parts.push(t('dashboard.header.projects', { n: props.projectsCount }, props.projectsCount))
+  }
+  return parts.join(' · ')
+})
+
+/** Hay algún filtro distinto del inicial (semana, vs anterior, sin proyectos ni usuario). */
+const hasCustomFilters = computed(() =>
+  customActive.value
+  || period.value !== 'week'
+  || periodRange.value != null
+  || compare.value !== 'previous'
+  || projectIds.value.length > 0
+  || userId.value != null,
+)
+
+function clearFilters() {
+  customActive.value = false
+  periodRange.value = null
+  period.value = 'week'
+  compare.value = 'previous'
+  projectIds.value = []
+  userId.value = null
+}
 
 /** Acciones que aún no tienen backend. */
 const wipActions = [
@@ -80,6 +130,13 @@ const userItems = computed(() => {
   return known ? [known, ...items] : items
 })
 
+/** Etiqueta del filtro de persona: el nombre elegido o «Todas». */
+const selectedUserLabel = computed(() =>
+  userId.value != null
+    ? (userItems.value.find(item => item.value === userId.value)?.label ?? '')
+    : t('dashboard.toolbar.user.allShort'),
+)
+
 /** En «Mis tareas» ya solo se ven las del usuario en sesión: el backend rechaza `user` junto con `my_tasks`. */
 const userDisabled = computed(() => scope.value === 'mine')
 
@@ -107,10 +164,44 @@ function selectCustom() {
 </script>
 
 <template>
-  <div class="space-y-2">
+  <!-- Encabezado y filtros del Dashboard (maqueta UX-07): título + subtítulo + acciones, y una franja con los filtros. -->
+  <div class="flex flex-col gap-2.5">
     <div class="flex flex-wrap items-center gap-2">
+      <div class="mr-auto min-w-0">
+        <h1 class="text-xl font-semibold leading-[26px] text-foreground">
+          {{ scope === 'mine' ? t('dashboard.header.titleMine') : t('dashboard.header.titleTeam') }}
+        </h1>
+        <p class="mt-0.5 text-[13px] text-muted-foreground">
+          {{ subtitle }}
+        </p>
+      </div>
+
+      <!-- Sin backend todavía: botones deshabilitados con la etiqueta WIP; el tooltip explica por qué. -->
+      <UTooltip
+        v-for="action in wipActions"
+        :key="action.key"
+        :text="`${t('common.wip.label')}. ${t('common.wip.description')}`"
+      >
+        <span class="inline-flex">
+          <UButton
+            color="neutral"
+            variant="outline"
+            :icon="action.icon"
+            :label="t(`dashboard.toolbar.${action.key}`)"
+            class="h-9 rounded-[10px] ring-border-strong"
+            disabled
+          >
+            <template #trailing>
+              <WipBadge compact />
+            </template>
+          </UButton>
+        </span>
+      </UTooltip>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 rounded-[14px] border border-border bg-card p-2">
       <div
-        class="inline-flex rounded-lg bg-muted p-0.5"
+        class="inline-flex h-9 rounded-[10px] border border-border-strong bg-background p-[3px]"
         role="group"
         :aria-label="t('dashboard.toolbar.scopeLabel')"
       >
@@ -118,10 +209,10 @@ function selectCustom() {
           v-for="item in scopes"
           :key="item"
           type="button"
-          class="rounded-md px-3 py-1 text-xs font-medium transition-colors"
+          class="rounded-[7px] px-3 text-[13px] transition-colors"
           :class="scope === item
-            ? 'bg-card text-foreground shadow-sm'
-            : 'text-muted-foreground hover:text-foreground'"
+            ? 'bg-aeto-teal-light font-semibold text-aeto-teal-dark'
+            : 'font-medium text-muted-foreground hover:text-foreground'"
           :aria-pressed="scope === item"
           @click="scope = item"
         >
@@ -130,7 +221,7 @@ function selectCustom() {
       </div>
 
       <div
-        class="inline-flex rounded-lg bg-muted p-0.5"
+        class="inline-flex h-9 max-w-full overflow-x-auto rounded-[10px] border border-border-strong bg-background p-[3px] scrollbar-none"
         role="group"
         :title="t('dashboard.toolbar.periodLabel')"
         :aria-label="t('dashboard.toolbar.periodLabel')"
@@ -139,10 +230,10 @@ function selectCustom() {
           v-for="item in periods"
           :key="item"
           type="button"
-          class="rounded-md px-3 py-1 text-xs font-medium transition-colors"
+          class="shrink-0 rounded-[7px] px-3 text-[13px] transition-colors"
           :class="!customActive && period === item
-            ? 'bg-card text-foreground shadow-sm'
-            : 'text-muted-foreground hover:text-foreground'"
+            ? 'bg-aeto-teal-light font-semibold text-aeto-teal-dark'
+            : 'font-medium text-muted-foreground hover:text-foreground'"
           :aria-pressed="!customActive && period === item"
           @click="selectPeriod(item)"
         >
@@ -150,10 +241,10 @@ function selectCustom() {
         </button>
         <button
           type="button"
-          class="rounded-md px-3 py-1 text-xs font-medium transition-colors"
+          class="shrink-0 rounded-[7px] px-3 text-[13px] transition-colors"
           :class="customActive
-            ? 'bg-card text-foreground shadow-sm'
-            : 'text-muted-foreground hover:text-foreground'"
+            ? 'bg-aeto-teal-light font-semibold text-aeto-teal-dark'
+            : 'font-medium text-muted-foreground hover:text-foreground'"
           :aria-pressed="customActive"
           @click="selectCustom"
         >
@@ -161,29 +252,39 @@ function selectCustom() {
         </button>
       </div>
 
+      <span
+        class="hidden h-6 w-px bg-border sm:block"
+        aria-hidden="true"
+      />
+
       <USelect
         v-model="compare"
         :items="compareItems"
         value-key="value"
-        size="sm"
-        icon="i-lucide-git-compare-arrows"
-        class="w-60"
+        color="neutral"
+        variant="outline"
+        class="h-9 w-auto min-w-0 max-w-full rounded-[10px] bg-background text-[13px] ring-border-strong"
         :aria-label="t('dashboard.toolbar.compareLabel')"
-      />
+      >
+        <template #leading>
+          <span class="text-muted-foreground">{{ t('dashboard.toolbar.compareShort') }}</span>
+        </template>
+      </USelect>
 
       <USelectMenu
         v-model="projectIds"
         multiple
         value-key="value"
         :items="projectItems"
-        size="sm"
-        icon="i-lucide-folder-kanban"
-        class="w-52"
+        color="neutral"
+        variant="outline"
+        class="h-9 w-auto min-w-0 max-w-full rounded-[10px] bg-background text-[13px] ring-border-strong"
         :search-input="{ placeholder: t('dashboard.toolbar.projects.search') }"
         :aria-label="t('dashboard.toolbar.projects.label')"
       >
         <span class="truncate">
-          {{ projectsLabel }}
+          <span class="text-muted-foreground">{{ t('dashboard.toolbar.projects.short') }}</span>
+          {{ projectIds.length ? projectsLabel : t('dashboard.toolbar.projects.allShort') }}
         </span>
       </USelectMenu>
 
@@ -195,46 +296,35 @@ function selectCustom() {
         :loading="usersQuery.isPending.value"
         :disabled="userDisabled"
         :title="userDisabled ? t('dashboard.toolbar.user.disabledMine') : undefined"
-        size="sm"
-        icon="i-lucide-user-search"
-        class="w-52"
-        :placeholder="t('dashboard.toolbar.user.all')"
+        color="neutral"
+        variant="outline"
+        class="h-9 w-auto min-w-0 max-w-full rounded-[10px] bg-background text-[13px] ring-border-strong"
         :search-input="{ placeholder: t('dashboard.toolbar.user.search'), loading: isSearchingUsers }"
         :aria-label="t('dashboard.toolbar.user.label')"
         clear
         ignore-filter
         @update:model-value="userId = ($event as number | undefined) ?? null"
+      >
+        <span class="truncate">
+          <span class="text-muted-foreground">{{ t('dashboard.toolbar.user.short') }}</span>
+          {{ selectedUserLabel }}
+        </span>
+      </USelectMenu>
+
+      <DashboardPeriodPicker
+        v-model:range="periodRange"
+        :period="period"
+        :disabled="customActive"
       />
 
-      <div class="ml-auto flex flex-wrap items-center gap-2">
-        <DashboardPeriodPicker
-          v-model:range="periodRange"
-          :period="period"
-          :disabled="customActive"
-        />
-
-        <!-- Sin backend todavía: botones deshabilitados con la etiqueta WIP; el tooltip explica por qué. -->
-        <UTooltip
-          v-for="action in wipActions"
-          :key="action.key"
-          :text="`${t('common.wip.label')}. ${t('common.wip.description')}`"
-        >
-          <span class="inline-flex">
-            <UButton
-              color="neutral"
-              :variant="action.variant"
-              size="sm"
-              :icon="action.icon"
-              :label="t(`dashboard.toolbar.${action.key}`)"
-              disabled
-            >
-              <template #trailing>
-                <WipBadge compact />
-              </template>
-            </UButton>
-          </span>
-        </UTooltip>
-      </div>
+      <button
+        v-if="hasCustomFilters"
+        type="button"
+        class="ml-auto h-9 rounded-[10px] px-3 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        @click="clearFilters"
+      >
+        {{ t('dashboard.toolbar.clearFilters') }}
+      </button>
     </div>
 
     <div

@@ -1,3 +1,4 @@
+import { pushTaskDetail } from '~/features/tasks/utils/task-detail-nav.util'
 import { FetchError } from 'ofetch'
 import { useQueryClient } from '@tanstack/vue-query'
 import { useNotificationDetail } from '~/features/notifications/composables/useNotificationDetail'
@@ -170,14 +171,8 @@ export function useNotificationsSocket() {
           void queryClient.invalidateQueries({
             queryKey: ['tasks', 'messages', notification.task],
           })
-          const currentQuery = route.path === '/tasks' ? route.query : {}
-          void router.push({
-            path: '/tasks',
-            query: {
-              ...currentQuery,
-              task: String(notification.task),
-            },
-          })
+          // La tarea es su propia página (/tasks/:id); «← Regresar» vuelve a donde estaba.
+          void pushTaskDetail(router, route, notification.task)
         }
 
     playNotificationSound()

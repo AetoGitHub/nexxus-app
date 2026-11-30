@@ -56,15 +56,15 @@ const summary = computed(() => `${props.label}: ${t('dashboard.load.people', pro
           @click="onClick"
         >
           <span
-            class="mb-1 font-mono text-sm font-bold tabular-nums"
-            :class="tone ? TONE_TEXT[tone] : 'text-muted-foreground'"
+            class="mb-1 font-mono text-xs tabular-nums"
+            :class="people.length && tone ? TONE_TEXT[tone] : 'text-muted-foreground'"
           >
             {{ people.length }}
           </span>
           <span
-            class="w-full rounded-sm transition-opacity hover:opacity-80"
-            :class="tone && people.length ? TONE_BG[tone] : 'bg-muted-foreground/30'"
-            :style="{ height: people.length ? `${Math.max(height, 4)}%` : '4px' }"
+            class="w-full rounded-t-md transition-opacity hover:opacity-80"
+            :class="tone && people.length ? TONE_BG[tone] : 'bg-border'"
+            :style="{ height: people.length ? `${Math.max(height, 4)}%` : '2px' }"
           />
         </button>
 
@@ -99,11 +99,15 @@ const summary = computed(() => `${props.label}: ${t('dashboard.load.people', pro
       </UTooltip>
     </div>
 
-    <p class="mt-2 truncate text-center text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+    <!-- Rango y su nombre en el color del semáforo (maqueta UX-07). -->
+    <p class="mt-2 truncate text-center font-mono text-[11px] text-muted-foreground">
       <span class="hidden sm:inline">{{ label }}</span>
       <span class="sm:hidden">{{ shortLabel }}</span>
     </p>
-    <p class="hidden truncate text-center text-[10px] text-muted-foreground/80 sm:block">
+    <p
+      class="hidden truncate text-center text-[11px] sm:block"
+      :class="tone ? TONE_TEXT[tone] : 'text-muted-foreground'"
+    >
       {{ limits }}
     </p>
   </div>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import TaskSection from '~/features/tasks/components/list/TaskSection.vue'
+import TaskTable from '~/features/tasks/components/list/TaskTable.vue'
 import TaskBacklogMineToggle from '~/features/tasks/components/shared/TaskBacklogMineToggle.vue'
 import TaskRepeatScopeFilter from '~/features/tasks/components/shared/TaskRepeatScopeFilter.vue'
 import type { KanbanCreateColumn, TaskListFilters, TaskSectionKey } from '~/features/tasks/types/task.types'
@@ -32,7 +33,7 @@ function onCreate(sectionId: TaskSectionKey) {
 
 <template>
   <div>
-    <div class="space-y-6">
+    <TaskTable>
       <TaskSection
         :title="t('tasks.sections.backlog')"
         dot-color="#8b5cf6"
@@ -107,6 +108,6 @@ function onCreate(sectionId: TaskSectionKey) {
           <TaskRepeatScopeFilter v-model:mode="upcomingScope.mode.value" />
         </template>
       </TaskSection>
-    </div>
+    </TaskTable>
   </div>
 </template>

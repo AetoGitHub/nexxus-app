@@ -245,6 +245,7 @@
     "logout": "Sign out",
     "back": "Back",
     "noData": "No data",
+    "loading": "Loading…",
     "wip": {
       "label": "Work in progress",
       "short": "WIP",
@@ -282,14 +283,24 @@
   },
   "sidebar": {
     "sectionTasks": "Tasks",
+    "searchProjects": "Search project",
+    "searchGroups": "Search group",
+    "searchEmpty": "No results",
+    "sections": {
+      "work": "Work",
+      "team": "Team",
+      "analysis": "Analytics",
+      "system": "Settings"
+    },
     "reporteCeo": "CEO Report",
     "dashboard": "Dashboard",
     "myTasks": "My tasks",
-    "adminTasks": "Total View",
-    "groupTasks": "Group tasks",
-    "projectTasks": "Project tasks",
+    "calendar": "Calendar",
+    "adminTasks": "Total view",
+    "groupTasks": "Groups",
+    "projectTasks": "Projects",
     "toAccept": "To accept",
-    "toUpdate": "Pending approval",
+    "toUpdate": "To approve",
     "settings": "Settings",
     "backToHub": "Back to hub",
     "bottomNav": "Main navigation",
@@ -300,13 +311,17 @@
     "moduleName": "Tasks",
     "groupModuleName": "Group {name}",
     "projectModuleName": "Project {name}",
-    "searchPlaceholder": "Search tasks...",
+    "searchPlaceholder": "Search tasks by description",
+    "searchAria": "Search tasks by description",
+    "searchClear": "Clear search",
+    "companyAria": "Company: {name}",
     "showMenu": "Show menu",
     "hideMenu": "Hide menu",
     "nexxa": "Nexxa in action",
     "notifications": "Notifications",
     "notificationsCount": "Notifications: {count} unread",
-    "toggleTheme": "Toggle theme"
+    "toggleTheme": "Toggle theme",
+    "organizationCompanies": "Companies"
   },
   "notifications": {
     "mention": {
@@ -370,6 +385,27 @@
     "filterOverdue": "Overdue",
     "filterCompleted": "Completed",
     "filterMultipleClose": "Multiple close",
+    "filterStatus": "Status",
+    "filterResponsible": "Assignee",
+    "responsibleMe": "Me",
+    "responsibleLabel": "Assignee: {name}",
+    "responsibleMore": "{name} +{n}",
+    "responsibleHintMine": "You already see only tasks assigned to you. Pick people to see the ones you share with them.",
+    "moreFilters": "More filters",
+    "groupByShort": "Group",
+    "groupByLabel": "Group: {name}",
+    "clearFilter": "Clear",
+    "kanbanStatusHint": "Status is off: the board already groups by status",
+    "header": {
+      "active": "active",
+      "overdue": "overdue"
+    },
+    "statusFilter": {
+      "pending": "Pending",
+      "wip": "In progress",
+      "in_review": "In review",
+      "rejected": "Rejected"
+    },
     "filterScope": {
       "label": "Show",
       "all": "All",
@@ -382,6 +418,7 @@
       "all": "All"
     },
     "newTask": "New task",
+    "createTask": "Create task",
     "refresh": "Refresh",
     "refreshSuccessTitle": "Data updated",
     "refreshSuccessDescription": "The visible lists were refreshed successfully.",
@@ -424,6 +461,29 @@
     "empty": "No tasks",
     "loadError": "Could not load tasks",
     "loadingMore": "Loading more tasks",
+    "table": {
+      "task": "Task",
+      "project": "Project",
+      "status": "Status",
+      "assignee": "Assignee",
+      "due": "Due date",
+      "actions": "More actions",
+      "showing": "Showing {from}–{to} of {total}",
+      "assignees": "Assignees",
+      "noProject": "No project",
+      "urgent": "Urgent",
+      "high": "High priority",
+      "tokens": "{n} tokens",
+      "actionsHeader": "Actions",
+      "hasFiles": "Has files · view documents",
+      "hasMessages": "Has messages · view chat"
+    },
+    "rowMenu": {
+      "open": "Open task",
+      "token": "Give token",
+      "review": "Mark as reviewed",
+      "delete": "Delete"
+    },
     "sections": {
       "all": "All",
       "backlog": "Backlog",
@@ -451,8 +511,9 @@
       "noDate": "No date"
     },
     "views": {
+      "label": "Views",
       "list": "List",
-      "kanban": "Kanban",
+      "kanban": "Board",
       "calendar": "Calendar"
     },
     "calendarPhases": {
@@ -942,7 +1003,26 @@
       "readOnlyHint": "You are not part of this task: you can only view it.",
       "backlogAssignedTo": "Assignees",
       "backlogAssignedToPlaceholder": "Unassigned",
-      "backlogAssignedToHelp": "Optional: the idea is born with an owner even without dates. It stays in Backlog until it is planned."
+      "backlogAssignedToHelp": "Optional: the idea is born with an owner even without dates. It stays in Backlog until it is planned.",
+      "dueQuick": {
+        "today": "Today",
+        "tomorrow": "Tomorrow",
+        "other": "Other"
+      },
+      "priority": "Priority",
+      "priorityNormal": "Normal",
+      "priorityUrgent": "Urgent",
+      "moreOptions": "More options",
+      "missing": "Missing: {fields}",
+      "groupHint": "Group: {name}",
+      "projectRequiredHint": "Pick a project from the list to create the task.",
+      "typeSummary": "Type: {type}",
+      "backlogSummary": "Backlog",
+      "responsible": "Assignee",
+      "priorityLow": "Low",
+      "priorityHigh": "High",
+      "evidenceChip": "Evidence to close",
+      "backlogCheckbox": "Send to backlog"
     },
     "messenger": {
       "title": "Activity and chat",
@@ -1017,7 +1097,8 @@
       "giversTitle": "Touches given",
       "empty": "Nobody has given touches yet",
       "unknownUser": "User",
-      "givenCount": "{n} touch | {n} touches"
+      "givenCount": "{n} touch | {n} touches",
+      "giveLabel": "Give nudge"
     },
     "repeatArchive": {
       "submit": "Delete",
@@ -1061,8 +1142,9 @@
       "fields": {
         "short_description": "Description contains",
         "type": "Type",
+        "status": "Status",
         "project": "Project",
-        "users": "Users",
+        "users": "Assignee",
         "created_by": "Created by",
         "overdue": "Overdue",
         "completed": "Completed",
@@ -1126,7 +1208,67 @@
       "blockedTitle": "Can't be completed with one click",
       "blockedInReview": "It is in review: it is completed by the people who must confirm its closing."
     },
-    "filterSelectSearch": "Search…"
+    "filterSelectSearch": "Search…",
+    "detail": {
+      "back": "Back",
+      "facts": {
+        "project": "Project",
+        "assignee": "Assignee",
+        "group": "Group",
+        "due": "Due date",
+        "created": "Created",
+        "close": "Closing",
+        "start": "Started",
+        "finished": "Finished"
+      },
+      "readOnlyNotice": "Read only: {names} and the creator can edit it. You can comment and give a nudge.",
+      "description": "Description",
+      "noDescription": "No description",
+      "documents": "Documents",
+      "noDocuments": "No documents",
+      "openDocument": "Open document",
+      "subtaskDoneBy": "Done by {name}",
+      "subtaskDone": "Done",
+      "messages": "Messages",
+      "tabs": {
+        "detail": "Details",
+        "messages": "Messages",
+        "label": "Task sections",
+        "info": "General info",
+        "subtasks": "Subtasks",
+        "documents": "Documents",
+        "history": "History"
+      },
+      "moreActions": "More actions",
+      "createdBy": "by {name}",
+      "closeByAssignee": "Closed by the assignee",
+      "closeReviewers": "Approved by: {names}",
+      "today": "today",
+      "inDays": "in {n} d",
+      "overdueDays": "overdue {n} d",
+      "evidenceRequired": "Requires evidence to close",
+      "noProject": "No project",
+      "noGroup": "No group",
+      "unassigned": "Unassigned",
+      "editing": "Editing task",
+      "noSubtasks": "No subtasks",
+      "viewAllDocuments": "View all ({n})"
+    },
+    "calendarWeek": {
+      "modeLabel": "Calendar view",
+      "modeWeek": "Week",
+      "modeMonth": "Month",
+      "prev": "Previous week",
+      "next": "Next week",
+      "today": "Today",
+      "showBy": "Show by",
+      "showByLimit": "Due date",
+      "showByStart": "Start date",
+      "overdue": "Overdue",
+      "empty": "No tasks this week",
+      "dayEmpty": "No tasks",
+      "retry": "Retry"
+    }
   },
   "settings": {
     "title": "Settings",
@@ -1607,7 +1749,7 @@
     "toolbar": {
       "periodLabel": "Dashboard period (by due date)",
       "compareLabel": "Comparison",
-      "download": "Download report",
+      "download": "Export report",
       "analyze": "Analyze with AI",
       "compare": {
         "none": "No comparison",
@@ -1630,15 +1772,21 @@
         "label": "Projects",
         "all": "All projects",
         "count": "{count} projects",
-        "search": "Search project…"
+        "search": "Search project…",
+        "short": "Projects:",
+        "allShort": "All"
       },
       "user": {
         "label": "User",
         "all": "All users",
         "search": "Search user…",
         "disabledMine": "In “My tasks” you only see your own tasks. Switch to “Team” to pick a user.",
-        "forbidden": "Could not filter by that user"
-      }
+        "forbidden": "Could not filter by that user",
+        "short": "People:",
+        "allShort": "All"
+      },
+      "compareShort": "Compare:",
+      "clearFilters": "Clear filters"
     },
     "kpis": {
       "tct": {
@@ -1647,21 +1795,38 @@
       "tc": {
         "label": "Completion rate · TC",
         "count": "{completed} of {total}",
-        "countEmpty": "—"
+        "countEmpty": "—",
+        "title": "Completion rate",
+        "code": "TC",
+        "foot": "{completed} of {total} tasks completed"
       },
       "created": {
         "label": "Tasks in the period",
-        "mine": "{assigned} assigned to me · {created} created by me"
+        "mine": "{assigned} assigned to me · {created} created by me",
+        "title": "Tasks in period",
+        "code": "Volume",
+        "footLess": "{n} fewer than the previous period",
+        "footMore": "{n} more than the previous period"
       },
       "iur": {
-        "label": "Urgent tasks resolved · IUR"
+        "label": "Urgent tasks resolved · IUR",
+        "title": "Urgencies resolved",
+        "code": "IUR",
+        "foot": "{count} unattended urgencies",
+        "footNone": "No pending urgencies"
       },
       "tpr": {
         "label": "Average resolution time · TPR",
-        "empty": "No tasks worked on in the period"
+        "empty": "No tasks worked on in the period",
+        "title": "Average resolution time",
+        "code": "TPR",
+        "foot": "Per completed task · lower is better"
       },
       "ica": {
-        "label": "Weighted load · ICA"
+        "label": "Weighted load · ICA",
+        "title": "Weighted load",
+        "code": "ICA",
+        "foot": "Actual load vs team capacity"
       }
     },
     "badges": {
@@ -1670,7 +1835,9 @@
       "aboveTargetUnattended": "Above goal · {count} unattended",
       "belowTarget": "{pp}pp below goal",
       "belowTargetUnattended": "{pp}pp below goal · {count} unattended",
-      "unattended": "{count} unattended"
+      "unattended": "{count} unattended",
+      "improved": "Improved",
+      "worsened": "Worse"
     },
     "load": {
       "title": "Load distribution",
@@ -1679,7 +1846,14 @@
       "goal": "Target {goal}%",
       "people": "No people | {count} person | {count} people",
       "noRange": "No data",
-      "empty": "There are no collaborators with load in this period yet."
+      "empty": "There are no collaborators with load in this period yet.",
+      "titleProductive": "Productive load distribution",
+      "subtitle": "People by productive load range · {n} person with measured load | People by productive load range · {n} people with measured load",
+      "legend": {
+        "good": "Excellent / Good",
+        "regular": "Regular",
+        "critical": "Critical"
+      }
     },
     "periods": {
       "week": "Week",
@@ -1783,7 +1957,25 @@
       "noResults": "No results for \"{search}\""
     },
     "hero": {
-      "goal": "goal ≥{goal}%"
+      "goal": "goal ≥{goal}%",
+      "description": "On-time completion rate",
+      "goalMark": "Goal ≥ {goal} %",
+      "goalLine": "Dashed line: goal {goal} %",
+      "trendAria": "On-time completion trend and its goal",
+      "trendStart": {
+        "week": "{n} weeks ago",
+        "month": "{n} months ago",
+        "quarter": "{n} quarters ago",
+        "year": "{n} years ago",
+        "custom": "Start"
+      },
+      "trendEnd": {
+        "week": "This week",
+        "month": "This month",
+        "quarter": "This quarter",
+        "year": "This year",
+        "custom": "End"
+      }
     },
     "table": {
       "sortBy": "Sort by {column}",
@@ -1883,6 +2075,38 @@
         "title": "Productive load distribution",
         "description": "Each person's ICA for the period (completed points out of the points of their tasks due). The dashed line marks the 85% goal."
       }
+    },
+    "header": {
+      "titleTeam": "Team dashboard",
+      "titleMine": "My dashboard",
+      "currentPeriod": {
+        "week": "Current week",
+        "month": "Current month",
+        "quarter": "Current quarter",
+        "year": "Current year"
+      },
+      "pastPeriod": {
+        "week": "Selected week",
+        "month": "Selected month",
+        "quarter": "Selected quarter",
+        "year": "Selected year"
+      },
+      "customRange": "Custom range",
+      "compared": "compared with {label}",
+      "people": "{n} person | {n} people",
+      "projects": "{n} project | {n} projects"
+    },
+    "attention": {
+      "title": "Needs attention",
+      "urgent": "unattended urgency | unattended urgencies",
+      "urgentHint": "Period IUR: {value}",
+      "lowLoad": "person with 0–9 % load | people with 0–9 % load",
+      "lowLoadHint": "Critical productive load range",
+      "approvals": "closure to approve | closures to approve",
+      "approvalsHint": "Waiting for your review",
+      "inProgress": "In progress",
+      "nexxtepHint": "Nexxtep explains what happened, why and who should act. Runs only when you ask.",
+      "nexxtepButton": "Analyze with Nexxtep"
     }
   },
   "ceoReport": {

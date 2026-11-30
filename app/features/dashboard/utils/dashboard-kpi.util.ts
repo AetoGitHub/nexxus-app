@@ -67,6 +67,7 @@ function buildRateKpi(key: string, kpi: ApiKpi, unattended = 0): DashboardKpi {
     badge: buildRateBadge(kpi, unattended),
     delta: buildDelta(kpi, 'pp', 1),
     series: seriesOf(kpi),
+    rawDelta: kpi.delta,
   }
 }
 
@@ -82,6 +83,14 @@ function buildCreatedKpi(kpi: ApiTasksCreatedKpi, mine: boolean): DashboardKpi {
       : undefined,
     delta: buildDelta(kpi, '', 0),
     series: seriesOf(kpi),
+    rawDelta: kpi.delta,
+  }
+  // Pie: «28 menos / 12 más que el periodo de comparación» (sin comparativa, nada).
+  if (kpi.delta != null && kpi.delta !== 0) {
+    result.foot = {
+      labelKey: kpi.delta < 0 ? 'dashboard.kpis.created.footLess' : 'dashboard.kpis.created.footMore',
+      params: { n: Math.abs(kpi.delta) },
+    }
   }
   // Desglose del usuario en sesión («6 asignadas a mí · 3 creadas por mí»): solo en «Mis tareas» y si el backend lo manda.
   if (mine && kpi.assigned_to_me != null && kpi.created_by_me != null) {
@@ -101,6 +110,14 @@ function buildTprKpi(kpi: ApiKpi): DashboardKpi {
     tone: 'neutral',
     delta: buildDelta(kpi, 'h', 1, true),
     series: seriesOf(kpi),
+    rawDelta: kpi.delta,
+    // Sin meta: la pill dice si mejoró o empeoró contra la comparativa (menos horas es mejor).
+    badge: kpi.delta == null || kpi.delta === 0
+      ? undefined
+      : kpi.delta < 0
+        ? { labelKey: 'dashboard.badges.improved', tone: 'good' }
+        : { labelKey: 'dashboard.badges.worsened', tone: 'danger' },
+    foot: { labelKey: 'dashboard.kpis.tpr.foot', params: {} },
   }
 }
 
@@ -111,8 +128,15 @@ function buildTcKpi(kpi: ApiTcKpi): DashboardKpi {
     result.detail = kpi.total === 0
       ? { labelKey: 'dashboard.kpis.tc.countEmpty', params: {} }
       : { labelKey: 'dashboard.kpis.tc.count', params: { completed: kpi.completed, total: kpi.total } }
+    if (kpi.total > 0) {
+      result.foot = { labelKey: 'dashboard.kpis.tc.foot', params: { completed: kpi.completed, total: kpi.total } }
+    }
   }
   return result
+}
+
+function withFoot(kpi: DashboardKpi, foot: NonNullable<DashboardKpi['foot']>): DashboardKpi {
+  return { ...kpi, foot }
 }
 
 /**
@@ -130,9 +154,11 @@ export function buildDashboardKpis(kpis: ApiKpis, mine = false): DashboardKpiSet
     cards: [
       buildTcKpi(kpis.tc),
       buildCreatedKpi(kpis.tasks_created, mine),
-      buildRateKpi('iur', kpis.iur, kpis.iur.unattended),
+      withFoot(buildRateKpi('iur', kpis.iur, kpis.iur.unattended), kpis.iur.unattended > 0
+        ? { labelKey: 'dashboard.kpis.iur.foot', params: { count: kpis.iur.unattended } }
+        : { labelKey: 'dashboard.kpis.iur.footNone', params: {} }),
       buildTprKpi(kpis.tpr),
-      buildRateKpi('ica', kpis.ica),
+      withFoot(buildRateKpi('ica', kpis.ica), { labelKey: 'dashboard.kpis.ica.foot', params: {} }),
     ],
   }
 }

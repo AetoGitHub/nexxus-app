@@ -48,7 +48,7 @@ function onMark() {
       class="relative inline-flex size-6 shrink-0 items-center justify-center rounded-md transition-colors before:absolute before:-inset-2 before:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
       :class="[
         current
-          ? 'bg-aeto-teal/15 text-aeto-teal hover:bg-aeto-teal/25'
+          ? 'bg-aeto-teal/15 text-aeto-teal-dark hover:bg-aeto-teal/25'
           : 'text-muted-foreground hover:bg-muted hover:text-aeto-teal',
         pending ? 'cursor-wait opacity-60' : '',
       ]"
@@ -62,7 +62,7 @@ function onMark() {
       @keydown.space.stop
     >
       <UIcon
-        name="i-lucide-eye"
+        name="i-lucide-check-check"
         class="size-5 shrink-0"
       />
     </button>

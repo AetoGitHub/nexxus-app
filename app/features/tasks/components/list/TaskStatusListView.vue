@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import TaskSection from '~/features/tasks/components/list/TaskSection.vue'
+import TaskTable from '~/features/tasks/components/list/TaskTable.vue'
 import { useKanbanTasks } from '~/features/tasks/composables/kanban/useKanbanTasks'
 import type { KanbanCreateColumn, TaskListFilters } from '~/features/tasks/types/task.types'
 
@@ -33,7 +34,7 @@ function canCreate(columnId: string | number): boolean {
 </script>
 
 <template>
-  <div class="space-y-6">
+  <TaskTable>
     <TaskSection
       v-for="column in columns"
       :key="column.id"
@@ -53,5 +54,5 @@ function canCreate(columnId: string | number): boolean {
       @create="emit('create', { id: column.id, title: column.labelKey ? t(column.labelKey) : column.title })"
       @load-more="loadMore(column.id)"
     />
-  </div>
+  </TaskTable>
 </template>

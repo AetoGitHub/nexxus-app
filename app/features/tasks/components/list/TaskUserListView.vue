@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import TaskSection from '~/features/tasks/components/list/TaskSection.vue'
+import TaskTable from '~/features/tasks/components/list/TaskTable.vue'
 import type { KanbanCreateColumn, TaskListFilters } from '~/features/tasks/types/task.types'
 
 const props = withDefaults(
@@ -35,7 +36,7 @@ const { users, sections, loadMore } = useAssignedTasks(() => props.filters)
       {{ t('tasks.empty') }}
     </p>
 
-    <div v-else class="space-y-6">
+    <TaskTable v-else>
       <TaskSection
         v-for="section in sections"
         :key="section.id"
@@ -54,6 +55,6 @@ const { users, sections, loadMore } = useAssignedTasks(() => props.filters)
         @create="emit('create', { id: section.id, title: section.name })"
         @load-more="loadMore(section.id)"
       />
-    </div>
+    </TaskTable>
   </div>
 </template>

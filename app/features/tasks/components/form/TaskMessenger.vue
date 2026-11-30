@@ -18,7 +18,6 @@ import {
 import { useFirebaseUpload } from '~/shared/composables/useFirebaseUpload'
 import { removeFileWithThumbnail, splitFilesAndThumbnails } from '~/features/tasks/utils/form/file-thumbnail-pair.util'
 import { pastedFiles } from '~/shared/utils/clipboard-files.util'
-import { formatDateTime } from '~/shared/utils/date'
 import { getInitials } from '~/shared/utils/initials'
 
 const props = withDefaults(
@@ -26,9 +25,15 @@ const props = withDefaults(
     taskId: number
     /** Tarea archivada: solo lectura, sin composer de mensajes. */
     readonly?: boolean
+    /** Solo mensajes de personas: oculta los eventos del sistema (creada, iniciada, cerrada…). */
+    hideSystem?: boolean
+    /** Título del encabezado (por defecto «Actividad y chat»). */
+    title?: string
   }>(),
   {
     readonly: false,
+    hideSystem: false,
+    title: undefined,
   },
 )
 
@@ -302,6 +307,39 @@ function messageMenuItems(message: TaskMessage): DropdownMenuItem[][] {
   ]
 }
 
+/** Color del punto de cada evento del sistema (mismos colores que el tablero). */
+const SYSTEM_DOT_CLASS: Record<string, string> = {
+  task_created: 'bg-muted-foreground',
+  task_updated: 'bg-[#f97316]',
+  task_started: 'bg-[#facc15]',
+  task_sent_to_review: 'bg-[#ffb020]',
+  task_reopened: 'bg-[#ffb020]',
+  task_rejected: 'bg-danger',
+  close_approved_by: 'bg-aeto-teal',
+  task_closed: 'bg-danger',
+}
+
+function systemDotClass(message: TaskMessage) {
+  return SYSTEM_DOT_CLASS[message.system_key ?? ''] ?? 'bg-muted-foreground'
+}
+
+/** «22 oct 2026 · 18:36» en hora de CDMX. */
+function formatSystemDate(iso: string) {
+  return new Intl.DateTimeFormat(locale.value, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'America/Mexico_City',
+  }).format(new Date(iso)).replace(/\./g, '').replace(',', ' ·')
+}
+
+/** Lo que se pinta: con hideSystem solo los mensajes de personas. */
+const visibleMessages = computed(() =>
+  props.hideSystem ? messages.value.filter(message => !isSystemMessage(message.type)) : messages.value,
+)
+
 /** Primer mensaje de un bloque consecutivo del mismo remitente (no propio). */
 function isFirstIncomingInGroup(message: TaskMessage, index: number) {
   if (isSystemMessage(message.type) || isOwnMessage(message.profile, message.profile_username)) {
@@ -312,7 +350,7 @@ function isFirstIncomingInGroup(message: TaskMessage, index: number) {
     return true
   }
 
-  const previous = messages.value[index - 1]
+  const previous = visibleMessages.value[index - 1]
   if (!previous || isSystemMessage(previous.type)) {
     return true
   }
@@ -627,7 +665,7 @@ onUnmounted(() => {
       <div class="flex items-center justify-between gap-3">
         <div class="flex min-w-0 items-center gap-1.5">
           <h2 class="font-semibold truncate">
-            {{ t('tasks.messenger.title') }}
+            {{ title ?? t('tasks.messenger.title') }}
           </h2>
         </div>
         <div class="flex items-center gap-1 shrink-0">
@@ -676,7 +714,7 @@ onUnmounted(() => {
       />
 
       <div
-        v-else-if="messages.length === 0"
+        v-else-if="visibleMessages.length === 0"
         class="flex h-full items-center justify-center px-4 text-center text-sm text-muted-foreground"
       >
         {{ t('tasks.messenger.empty') }}
@@ -688,28 +726,33 @@ onUnmounted(() => {
         class="flex flex-col gap-1.5"
       >
         <li
-          v-for="(message, index) in messages"
+          v-for="(message, index) in visibleMessages"
           :key="message.id"
           class="flex"
           :class="isSystemMessage(message.type)
-            ? 'justify-center'
+            ? 'justify-start'
             : isOwnMessage(message.profile, message.profile_username)
               ? 'justify-end'
               : 'justify-start'"
         >
+          <!-- Evento del sistema (maqueta UX-06): punto de color · qué pasó · cuándo. -->
           <div
             v-if="isSystemMessage(message.type)"
-            class="mb-5 flex w-full max-w-[90%] flex-col items-center gap-2"
+            class="my-1.5 flex w-full gap-2.5 px-1"
           >
-            <div class="flex flex-col items-center gap-0.5 px-2 py-1">
-              <p class="text-center text-xs text-muted-foreground whitespace-pre-wrap wrap-break-word">
+            <span
+              class="mt-[5px] size-2 shrink-0 rounded-full"
+              :class="systemDotClass(message)"
+              aria-hidden="true"
+            />
+            <div class="flex min-w-0 flex-col gap-0.5">
+              <p class="whitespace-pre-wrap wrap-break-word text-[13px] font-medium leading-[18px] text-foreground">
                 {{ messageContent(message) }}
               </p>
-              <p class="text-center text-[10px] text-muted-foreground/80">
-                {{ formatDateTime(message.created_at, locale) }}
+              <p class="text-xs leading-4 text-muted-foreground">
+                {{ formatSystemDate(message.created_at) }}
               </p>
             </div>
-            <USeparator class="w-full" />
           </div>
 
           <div

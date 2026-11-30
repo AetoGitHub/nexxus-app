@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useMutation } from '@tanstack/vue-query'
-import type { AuthFormField, FormSubmitEvent } from '@nuxt/ui'
+import type { FormSubmitEvent } from '@nuxt/ui'
 
 const { t } = useI18n({ useScope: 'local' })
 const { login, isLoggedIn } = useAuth()
@@ -35,35 +35,36 @@ const loginErrorMessage = computed(() =>
 /** Al volver de «Recuperar contraseña» llega el usuario para prellenarlo (la contraseña siempre vacía). */
 const prefilledUsername = typeof route.query.username === 'string' ? route.query.username : undefined
 
-const fields = computed<AuthFormField[]>(() => [
-  {
-    name: 'username',
-    type: 'text',
-    label: t('field_username'),
-    required: true,
-    defaultValue: prefilledUsername,
-  },
-  {
-    name: 'password',
-    type: 'password',
-    label: t('field_password'),
-    required: true,
-  },
-])
+const state = reactive({
+  username: prefilledUsername ?? '',
+  password: '',
+})
+const showPassword = ref(false)
 
 const sessionExpired = computed(() => route.query.reason === 'expired')
 
 /** Lo que ya se escribió en «Usuario» pasa prellenado al paso 1 de «Recuperar contraseña». */
-const authForm = useTemplateRef<{ state?: { username?: string } }>('authForm')
 const forgotPasswordLink = computed(() => {
-  const username = authForm.value?.state?.username?.trim()
+  const username = state.username.trim()
   return { path: '/recuperar-contrasena', query: username ? { username } : undefined }
 })
+
+const colorMode = useColorMode()
+const isDark = computed(() => colorMode.value === 'dark')
+function toggleTheme() {
+  colorMode.preference = isDark.value ? 'light' : 'dark'
+}
 
 const onSubmit = async (
   event: FormSubmitEvent<{ username: string, password: string }>,
 ) => {
-  await mutateAsync(event.data)
+  try {
+    await mutateAsync(event.data)
+  }
+  catch {
+    // El error ya se muestra en la alerta de la tarjeta (loginErrorMessage).
+    return
+  }
   const redirect = (route.query.redirect as string) || '/'
   await navigateTo(redirect)
 }
@@ -78,72 +79,132 @@ useSeoMeta({
 </script>
 
 <template>
-  <UContainer
-    class="flex flex-col lg:flex-row min-h-dvh lg:h-dvh relative p-0 overflow-y-auto lg:overflow-hidden"
-  >
-    <div class="flex-1/2 w-full p-4 flex flex-col">
-      <header class="flex items-center justify-end">
-        <UColorModeButton />
-      </header>
-
-      <UAuthForm
-        ref="authForm"
-        class="max-w-lg mx-auto w-full my-auto flex flex-col"
-        :schema="schema"
-        :fields="fields"
-        :loading="isPending"
-        @submit="onSubmit"
+  <!-- Iniciar sesión (maqueta UX-12/16): tarjeta centrada, tema arriba a la derecha. -->
+  <div class="relative flex min-h-dvh items-center justify-center bg-background px-4 py-16 text-[13px] leading-[18px] text-foreground sm:p-6">
+    <ClientOnly>
+      <button
+        type="button"
+        class="absolute right-4 top-[calc(1rem+env(safe-area-inset-top))] grid size-9 place-items-center rounded-[10px] border border-border-strong bg-card text-muted-foreground transition-colors hover:text-foreground sm:right-5 sm:top-5"
+        :aria-label="t('toggle_theme')"
+        :title="t('toggle_theme')"
+        @click="toggleTheme"
       >
-        <template #header>
-          <header class="grid gap-2">
-            <NexxusLogo class="w-40" />
-            <h1 class="text-left font-medium text-lg">
-              {{ t('title') }}
-            </h1>
-            <p class="text-left text-muted">
-              {{ t('tagline') }}
-            </p>
-          </header>
-        </template>
+        <UIcon :name="isDark ? 'i-lucide-sun' : 'i-lucide-moon'" class="size-[18px]" />
+      </button>
+    </ClientOnly>
 
-        <template #footer>
-          <div class="flex justify-end">
-            <ULink
-              :to="forgotPasswordLink"
-              class="text-sm text-primary font-medium hover:underline"
-            >
-              {{ t('forgot_password') }}
-            </ULink>
-          </div>
-        </template>
+    <UForm
+      :schema="schema"
+      :state="state"
+      class="flex w-full max-w-[400px] flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:p-7"
+      @submit="onSubmit"
+    >
+      <NexxusLogo class="-ml-1 h-12 w-auto self-start" />
 
-        <template #validation>
-          <UAlert
-            v-if="sessionExpired && !isError"
-            color="warning"
-            variant="subtle"
-            icon="i-lucide-log-out"
-            :title="t('session_expired_title')"
-            :description="t('session_expired_description')"
-          />
-          <UAlert
-            v-if="isError && loginErrorMessage"
-            color="error"
-            variant="subtle"
+      <div>
+        <h1 class="text-xl font-semibold leading-[26px]">
+          {{ t('title') }}
+        </h1>
+        <p class="mt-1 text-muted-foreground">
+          {{ t('tagline') }}
+        </p>
+      </div>
+
+      <UAlert
+        v-if="sessionExpired && !isError"
+        color="warning"
+        variant="subtle"
+        icon="i-lucide-log-out"
+        :title="t('session_expired_title')"
+        :description="t('session_expired_description')"
+      />
+      <UAlert
+        v-if="isError && loginErrorMessage"
+        color="error"
+        variant="subtle"
+        icon="i-lucide-circle-alert"
+        :title="t('error_title')"
+        :description="loginErrorMessage"
+      />
+
+      <UFormField
+        name="username"
+        :ui="{ label: 'text-xs font-medium text-muted-foreground' }"
+      >
+        <template #label>
+          {{ t('field_username') }} <span class="text-aeto-teal">*</span>
+        </template>
+        <input
+          v-model="state.username"
+          type="text"
+          autocomplete="username"
+          autocapitalize="none"
+          spellcheck="false"
+          :placeholder="t('username_placeholder')"
+          class="h-10 w-full rounded-[10px] border border-border-strong bg-input px-3 text-[13px] text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 sm:h-9"
+        >
+      </UFormField>
+
+      <UFormField
+        name="password"
+        :ui="{ label: 'text-xs font-medium text-muted-foreground' }"
+      >
+        <template #label>
+          <span>{{ t('field_password') }} <span class="text-aeto-teal">*</span></span>
+        </template>
+        <template #hint>
+          <ULink
+            :to="forgotPasswordLink"
+            class="text-xs font-medium text-aeto-teal-dark hover:underline"
           >
-            <template #title>{{ t('error_title') }}</template>
-            <template #description>{{ loginErrorMessage }}</template>
-          </UAlert>
+            {{ t('forgot_password') }}
+          </ULink>
         </template>
-      </UAuthForm>
-    </div>
-  </UContainer>
+        <div class="flex h-10 items-center rounded-[10px] border border-border-strong bg-input pr-1 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30 sm:h-9">
+          <input
+            v-model="state.password"
+            :type="showPassword ? 'text' : 'password'"
+            autocomplete="current-password"
+            class="h-full min-w-0 flex-1 bg-transparent px-3 text-[13px] text-foreground outline-none"
+          >
+          <button
+            type="button"
+            class="grid size-8 place-items-center rounded-lg text-muted-foreground transition-colors hover:text-foreground sm:size-7"
+            :aria-label="showPassword ? t('hide_password') : t('show_password')"
+            :title="showPassword ? t('hide_password') : t('show_password')"
+            @click="showPassword = !showPassword"
+          >
+            <UIcon :name="showPassword ? 'i-lucide-eye-off' : 'i-lucide-eye'" class="size-[18px]" />
+          </button>
+        </div>
+      </UFormField>
+
+      <button
+        type="submit"
+        :disabled="isPending"
+        class="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] bg-primary text-[13px] font-semibold text-on-teal shadow-[0_4px_20px_rgba(40,205,168,0.35)] transition-[filter] hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60 sm:h-9"
+      >
+        <UIcon v-if="isPending" name="i-lucide-loader-circle" class="size-4 animate-spin" />
+        {{ t('submit') }}
+      </button>
+
+      <p class="text-center text-xs leading-4 text-muted-foreground">
+        {{ t('no_access') }}
+      </p>
+    </UForm>
+  </div>
 </template>
 
 <i18n lang="yaml">
 en:
   title: Login
-  tagline: Platform for the highest efficiency in transportation
+  tagline: Access your tasks in the Nexxus Technologies ecosystem.
+  username_placeholder: first.last
+  submit: Sign in
+  no_access: No access? Ask your company administrator.
+  show_password: Show password
+  hide_password: Hide password
+  toggle_theme: Toggle theme
   field_username: Username
   field_password: Password
   validation_username: Username is required
@@ -154,7 +215,13 @@ en:
   forgot_password: Forgot your password?
 es:
   title: Iniciar sesión
-  tagline: Plataforma para la más alta eficiencia en transportes
+  tagline: Entra a tus tareas del ecosistema Nexxus Technologies.
+  username_placeholder: nombre.apellido
+  submit: Iniciar sesión
+  no_access: ¿No tienes acceso? Pídeselo al administrador de tu empresa.
+  show_password: Mostrar contraseña
+  hide_password: Ocultar contraseña
+  toggle_theme: Cambiar tema
   field_username: Usuario
   field_password: Contraseña
   validation_username: Usuario requerido

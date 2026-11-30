@@ -56,32 +56,41 @@ const groups = computed(() => {
   })
 })
 
+/** Personas con carga medida (las que tienen porcentaje): «· 14 personas con carga medida». */
+const measuredCount = computed(() => (props.load?.bars ?? []).filter(bar => bar.value != null).length)
+
 /** El alto de cada barra es relativo a la que tiene más personas. */
 const maxCount = computed(() => Math.max(1, ...groups.value.map(group => group.people.length)))
 </script>
 
 <template>
-  <section class="rounded-xl border border-border bg-card p-4">
-    <h2 class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-      {{ t('dashboard.load.title') }}
-    </h2>
-
-    <div class="mt-3 flex items-center gap-2">
-      <h3 class="text-[11px] font-semibold uppercase tracking-wider text-foreground/80">
-        <MetricTooltip metric="load_distribution">
-          {{ t('dashboard.load.productive') }}
-        </MetricTooltip>
-      </h3>
-      <span
-        v-if="load && load.saturated_count > 0"
-        class="rounded bg-red-600/15 px-1.5 py-0.5 text-[10px] font-semibold text-red-700 dark:text-red-400"
-      >
-        {{ t('dashboard.load.saturated', { count: load.saturated_count }) }}
-      </span>
+  <!-- Distribución de carga productiva (maqueta UX-07): título, subtítulo, leyenda y una barra por cada 10 %. -->
+  <section class="flex min-w-0 flex-col gap-3 rounded-[14px] border border-border bg-card p-4">
+    <div class="flex flex-wrap items-start gap-x-3 gap-y-2">
+      <div class="mr-auto min-w-0">
+        <h2 class="flex flex-wrap items-center gap-2 text-base font-semibold leading-[22px] text-foreground">
+          <MetricTooltip metric="load_distribution">
+            {{ t('dashboard.load.titleProductive') }}
+          </MetricTooltip>
+          <span
+            v-if="load && load.saturated_count > 0"
+            class="rounded-full bg-danger-soft px-2 py-0.5 text-[11px] font-semibold text-danger"
+          >
+            {{ t('dashboard.load.saturated', { count: load.saturated_count }) }}
+          </span>
+        </h2>
+        <p class="mt-0.5 text-[13px] text-muted-foreground">
+          {{ t('dashboard.load.subtitle', { n: measuredCount }, measuredCount) }}
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-3 text-xs text-muted-foreground">
+        <span class="inline-flex items-center gap-1.5"><span class="size-2 rounded-[2px] bg-aeto-teal" />{{ t('dashboard.load.legend.good') }}</span>
+        <span class="inline-flex items-center gap-1.5"><span class="size-2 rounded-[2px] bg-[#ffb020]" />{{ t('dashboard.load.legend.regular') }}</span>
+        <span class="inline-flex items-center gap-1.5"><span class="size-2 rounded-[2px] bg-danger" />{{ t('dashboard.load.legend.critical') }}</span>
+      </div>
     </div>
 
     <DashboardBlockState
-      class="mt-4"
       :loading="loading"
       :error="error"
       :empty="bars.length === 0"
@@ -94,7 +103,7 @@ const maxCount = computed(() => Math.max(1, ...groups.value.map(group => group.p
       </template>
 
       <template v-if="load">
-        <div class="flex h-40 items-stretch gap-1.5 sm:gap-3">
+        <div class="flex h-[200px] items-stretch gap-1.5 sm:gap-2">
           <DashboardLoadRangeBar
             v-for="group in groups"
             :key="group.key"

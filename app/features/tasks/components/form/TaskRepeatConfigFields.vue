@@ -105,21 +105,23 @@ const everyModel = computed({
 </script>
 
 <template>
-  <div class="rounded-lg border border-aeto-teal/30 bg-aeto-teal-light/30 p-4 space-y-4">
+  <div class="space-y-3 rounded-[10px] border border-aeto-teal/30 bg-aeto-teal-light/30 p-3">
     <div>
-      <p class="text-sm font-medium text-foreground">
+      <p class="text-xs font-medium text-foreground">
         {{ t('tasks.form.repeat.title') }}
       </p>
-      <p class="text-xs text-muted-foreground mt-1">
+      <p class="mt-0.5 text-xs text-muted-foreground">
         {{ t('tasks.form.repeat.description') }}
       </p>
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div class="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
       <UFormField
         :label="t('tasks.form.repeat.frequencyLabel')"
         name="repeatFrequency"
         :required="!disabled"
+        size="sm"
+        :ui="{ label: 'text-xs font-medium', help: 'text-[11px]' }"
       >
         <USelect
           v-model="frequencyModel"
@@ -133,6 +135,8 @@ const everyModel = computed({
         :label="t('tasks.form.repeat.everyLabel')"
         name="repeatEvery"
         :required="!disabled"
+        size="sm"
+        :ui="{ label: 'text-xs font-medium', help: 'text-[11px]' }"
         :help="t(`tasks.form.repeat.everyHelp.${config.frequency}`)"
       >
         <UInputNumber
@@ -148,13 +152,15 @@ const everyModel = computed({
 
     <div
       v-if="showWeekday || showWeekOfMonth || showMonth"
-      class="grid grid-cols-1 sm:grid-cols-2 gap-4"
+      class="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2"
     >
       <UFormField
         v-if="showMonth"
         :label="t('tasks.form.repeat.monthLabel')"
         name="repeatMonth"
         :required="!disabled"
+        size="sm"
+        :ui="{ label: 'text-xs font-medium', help: 'text-[11px]' }"
       >
         <USelect
           v-model="monthModel"
@@ -169,6 +175,8 @@ const everyModel = computed({
         :label="t('tasks.form.repeat.weekOfMonthLabel')"
         name="repeatWeekOfMonth"
         :required="!disabled"
+        size="sm"
+        :ui="{ label: 'text-xs font-medium', help: 'text-[11px]' }"
       >
         <USelect
           v-model="weekOfMonthModel"
@@ -183,6 +191,8 @@ const everyModel = computed({
         :label="t('tasks.form.repeat.weekdayLabel')"
         name="repeatWeekday"
         :required="!disabled"
+        size="sm"
+        :ui="{ label: 'text-xs font-medium', help: 'text-[11px]' }"
       >
         <USelect
           v-model="weekdayModel"

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import TaskSection from '~/features/tasks/components/list/TaskSection.vue'
+import TaskTable from '~/features/tasks/components/list/TaskTable.vue'
 import type { TaskListFilters } from '~/features/tasks/types/task.types'
 import type { ToUpdateSectionId } from '~/features/to-update/types/to-update.types'
 import { findPendingCloseApproval } from '~/features/tasks/utils/form/task-form.util'
@@ -52,7 +53,7 @@ async function onApprove(taskId: number) {
 </script>
 
 <template>
-  <div class="space-y-6">
+  <TaskTable>
     <TaskSection
       v-for="section in sections"
       :key="section.id"
@@ -70,5 +71,5 @@ async function onApprove(taskId: number) {
       @select="emit('select', $event, section.id)"
       @approve="onApprove"
     />
-  </div>
+  </TaskTable>
 </template>

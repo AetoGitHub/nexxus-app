@@ -4,12 +4,11 @@ import DashboardCollaboratorsTable from '~/features/dashboard/components/Dashboa
 import DashboardKpiCard from '~/features/dashboard/components/DashboardKpiCard.vue'
 import DashboardKpiHero from '~/features/dashboard/components/DashboardKpiHero.vue'
 import DashboardLoadDistribution from '~/features/dashboard/components/DashboardLoadDistribution.vue'
+import DashboardAttention from '~/features/dashboard/components/DashboardAttention.vue'
 import DashboardNexxtepActivity from '~/features/dashboard/components/DashboardNexxtepActivity.vue'
 import DashboardToolbar from '~/features/dashboard/components/DashboardToolbar.vue'
 import DashboardTopicsTable from '~/features/dashboard/components/DashboardTopicsTable.vue'
 import DashboardBlockState from '~/features/dashboard/components/shared/DashboardBlockState.vue'
-import TaskNewTaskSlideover from '~/features/tasks/components/form/TaskNewTaskSlideover.vue'
-import { useDashboardTaskDetail } from '~/features/dashboard/composables/useDashboardTaskDetail'
 import {
   dashboardErrorMessage,
   useDashboardKpis,
@@ -73,7 +72,6 @@ watch(scope, (value) => {
 
 // Búsqueda, orden y página de cada tabla (los resuelve el backend). La página vuelve a 1 con cualquier filtro global.
 // Detalle de la tarea que se abre desde la lista de TCT / TC (un solo slideover para toda la página).
-const { open: taskDetailOpen, taskId: taskDetailId } = useDashboardTaskDetail()
 
 const resetTablePageOn = [userId, scope, period, compare, projectIds, validRange, customActive]
 const peopleTable = useDashboardTableState({ defaultOrdering: '-tc', resetOn: resetTablePageOn })
@@ -114,6 +112,16 @@ watch(
 
 const kpiSet = computed(() => (kpisQuery.data.value ? buildDashboardKpis(kpisQuery.data.value.kpis, myTasks.value) : null))
 
+/** «vs semana anterior» junto a la variación del TCT (vacío sin comparativa). */
+const heroCompareLabel = computed(() => {
+  if (compare.value === 'none') {
+    return ''
+  }
+  return compare.value === 'previous' && !customActive.value
+    ? t(`dashboard.toolbar.compare.previous_${period.value}`)
+    : t(`dashboard.toolbar.compare.${compare.value}`)
+})
+
 /** Con datos viejos en pantalla un error no los tapa del todo: se muestra el error y el reintento. */
 function errorOf(query: { isError: Ref<boolean>, errorMessage: Ref<string> }): string {
   return query.isError.value ? query.errorMessage.value : ''
@@ -131,6 +139,8 @@ function errorOf(query: { isError: Ref<boolean>, errorMessage: Ref<string> }): s
       v-model:compare="compare"
       v-model:project-ids="projectIds"
       v-model:user-id="userId"
+      :people-count="peopleQuery.data.value?.pagination?.total ?? null"
+      :projects-count="projectsQuery.data.value?.pagination?.total ?? null"
     />
 
     <DashboardBlockState
@@ -140,12 +150,12 @@ function errorOf(query: { isError: Ref<boolean>, errorMessage: Ref<string> }): s
       @retry="kpisQuery.refetch()"
     >
       <template #loading>
-        <USkeleton class="h-20 w-full rounded-xl" />
+        <USkeleton class="h-44 w-full rounded-2xl" />
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
           <USkeleton
             v-for="n in 5"
             :key="n"
-            class="h-28 rounded-xl"
+            class="h-44 rounded-[14px]"
           />
         </div>
       </template>
@@ -154,7 +164,11 @@ function errorOf(query: { isError: Ref<boolean>, errorMessage: Ref<string> }): s
         v-if="kpiSet"
         class="space-y-4"
       >
-        <DashboardKpiHero :kpi="kpiSet.hero" />
+        <DashboardKpiHero
+          :kpi="kpiSet.hero"
+          :compare-label="heroCompareLabel"
+          :period="customActive ? null : period"
+        />
 
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
           <DashboardKpiCard
@@ -166,15 +180,24 @@ function errorOf(query: { isError: Ref<boolean>, errorMessage: Ref<string> }): s
       </div>
     </DashboardBlockState>
 
-    <DashboardLoadDistribution
-      :load="loadQuery.data.value"
-      :loading="loadQuery.isPending.value"
-      :refreshing="loadQuery.isPlaceholderData.value"
-      :error="errorOf(loadQuery)"
-      @retry="loadQuery.refetch()"
-    />
+    <!-- Distribución de carga (2/3) y «Requiere atención» (1/3). -->
+    <div class="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <DashboardLoadDistribution
+        :load="loadQuery.data.value"
+        :loading="loadQuery.isPending.value"
+        :refreshing="loadQuery.isPlaceholderData.value"
+        :error="errorOf(loadQuery)"
+        @retry="loadQuery.refetch()"
+      />
+      <DashboardAttention
+        :kpis="kpisQuery.data.value?.kpis"
+        :load="loadQuery.data.value"
+      />
+    </div>
 
     <DashboardCollaboratorsTable
+      id="dashboard-people"
+      class="scroll-mt-4"
       v-model:search="peopleSearch"
       v-model:ordering="peopleOrdering"
       v-model:page="peoplePage"
@@ -200,10 +223,5 @@ function errorOf(query: { isError: Ref<boolean>, errorMessage: Ref<string> }): s
     <!-- Sin backend todavía: maqueta marcada como trabajo en proceso. -->
     <DashboardNexxtepActivity />
 
-    <TaskNewTaskSlideover
-      v-model:open="taskDetailOpen"
-      v-model:task-id="taskDetailId"
-      outside-interactive-selector="[data-dashboard-task-list]"
-    />
   </div>
 </template>

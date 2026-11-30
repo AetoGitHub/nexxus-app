@@ -58,6 +58,23 @@ const rows = computed(() =>
   })),
 )
 
+const { locale } = useI18n()
+
+/** «Hecha por Ana · 12 nov 14:30» (o solo uno de los dos si falta el otro). */
+function doneByLabel(row: SubTaskDetail) {
+  const when = row.completed_at
+    ? new Intl.DateTimeFormat(locale.value, {
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: 'America/Mexico_City',
+      }).format(new Date(row.completed_at)).replace(/\./g, '')
+    : ''
+  const who = row.completed_by_name ? t('tasks.detail.subtaskDoneBy', { name: row.completed_by_name }) : t('tasks.detail.subtaskDone')
+  return when ? `${who} · ${when}` : who
+}
+
 const total = computed(() => rows.value.length)
 const completedCount = computed(() => rows.value.filter(row => row.completed).length)
 /** Alta y edición de filas: solo en modo edición de la tarea. */
@@ -302,12 +319,22 @@ async function removeSubtask(subtaskId: number) {
             :aria-label="row.short_description"
             @update:model-value="(value) => toggleCompleted(row.id, value)"
           />
-          <span
-            class="min-w-0 flex-1 whitespace-pre-wrap break-words text-sm transition-colors"
-            :class="row.completed
-              ? 'text-muted-foreground line-through'
-              : 'text-foreground'"
-          >{{ row.short_description }}</span>
+          <div class="min-w-0 flex-1">
+            <span
+              class="block whitespace-pre-wrap break-words text-sm transition-colors"
+              :class="row.completed
+                ? 'text-muted-foreground line-through'
+                : 'text-foreground'"
+            >{{ row.short_description }}</span>
+            <!-- Quién la palomeó y cuándo (viene del backend al revalidar el detalle). -->
+            <span
+              v-if="row.completed && (row.completed_by_name || row.completed_at)"
+              class="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground"
+            >
+              <UIcon name="i-lucide-check-check" class="size-3 shrink-0 text-success" />
+              <span class="truncate">{{ doneByLabel(row) }}</span>
+            </span>
+          </div>
           <UTooltip :text="row.assigned_to_name || t('tasks.form.subtasks.unassigned')">
             <UserAvatar
               v-if="row.assigned_to_name"

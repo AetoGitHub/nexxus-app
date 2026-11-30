@@ -50,10 +50,6 @@ const props = withDefaults(
   },
 )
 
-// «Crear tarea» de la sección: además del prop, pide permiso `task.can_create`.
-const { can } = usePermissions()
-const canShowCreate = computed(() => props.showCreate && can('task', 'create'))
-
 const emit = defineEmits<{
   select: [taskId: number]
   approve: [taskId: number]
@@ -66,6 +62,7 @@ const { t } = useI18n()
 // Una tarea que exige evidencia no se puede cerrar de un clic: se abre su detalle para subirla al chat.
 const quickAdvance = useQuickAdvanceTask({ onNeedsEvidence: taskId => emit('select', taskId) })
 const loadMoreSentinel = useTemplateRef<HTMLElement>('loadMoreSentinel')
+const open = ref(props.defaultOpen)
 
 useIntersectionObserver(loadMoreSentinel, ([entry]) => {
   if (entry?.isIntersecting && props.hasNextPage && !props.isFetchingNextPage) {
@@ -75,69 +72,61 @@ useIntersectionObserver(loadMoreSentinel, ([entry]) => {
 </script>
 
 <template>
-  <UCollapsible :default-open="defaultOpen">
-    <template #default="{ open }">
-      <div
-        v-if="minimal"
-        class="pt-4 border-t border-border"
-      >
-        <button
-          type="button"
-          class="mb-2 flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <UIcon
-            name="i-lucide-chevron-down"
-            class="h-3.5 w-3.5 transition-transform"
-            :class="{ '-rotate-90': !open }"
-          />
-          {{ title }} ({{ count ?? 0 }})
-        </button>
-      </div>
-
+  <!-- Subdivisión de la tabla única (TaskTable): renglón colapsable con su nombre y conteo, y sus filas debajo. -->
+  <section>
+    <div
+      class="flex h-10 items-center gap-2 bg-card px-3 sm:px-4"
+      :class="open ? 'border-b border-border' : ''"
+    >
       <button
-        v-else
         type="button"
-        class="mb-2 w-full flex items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-[#EDEDED] transition-colors dark:hover:bg-muted/50"
+        class="flex min-w-0 flex-1 items-center gap-2 self-stretch text-left text-[13px] font-semibold transition-colors"
+        :class="minimal ? 'text-muted-foreground hover:text-foreground' : 'text-foreground'"
+        :aria-expanded="open"
+        @click="open = !open"
       >
         <UIcon
-          name="i-lucide-chevron-down"
-          class="h-3.5 w-3.5 text-muted-foreground transition-transform"
-          :class="{ '-rotate-90': !open }"
+          :name="open ? 'i-lucide-chevron-down' : 'i-lucide-chevron-right'"
+          class="size-4 shrink-0 text-muted-foreground"
         />
-        <UBadge
-          v-if="count !== undefined"
-          :label="count.toString()"
-          size="md"
-          class="text-white ring-0 shrink-0"
+        <span
+          class="size-2 shrink-0 rounded-full"
           :style="{ backgroundColor: dotColor }"
+          aria-hidden="true"
         />
+        <span class="truncate">{{ title }}</span>
+        <span
+          v-if="count !== undefined"
+          class="shrink-0 font-mono font-medium text-muted-foreground"
+        >{{ count }}</span>
         <TaskSectionBadgeFallback v-else />
-        <span class="text-xs font-semibold uppercase tracking-wider text-foreground">
-          {{ title }}
-        </span>
       </button>
-    </template>
-
-    <template #content>
       <div
         v-if="$slots.toolbar"
-        class="mb-2 flex justify-end"
+        class="flex shrink-0 items-center"
+        @click.stop
       >
         <slot name="toolbar" />
       </div>
+    </div>
 
-      <div v-if="loading" class="space-y-1.5">
-        <USkeleton v-for="n in 3" :key="n" class="h-11 w-full rounded-lg" />
+    <div v-show="open">
+      <div v-if="loading" class="divide-y divide-border">
+        <div v-for="n in 3" :key="n" class="flex h-11 items-center gap-3 px-3">
+          <USkeleton class="size-4 rounded-full" />
+          <USkeleton class="h-3.5 flex-1 rounded" />
+          <USkeleton class="hidden h-3.5 w-28 rounded md:block" />
+        </div>
       </div>
 
-      <p v-else-if="error" class="rounded-lg border border-border bg-card px-4 py-4 text-sm text-error">
+      <p v-else-if="error" class="px-4 py-3 text-sm text-error">
         {{ t('tasks.loadError') }}
       </p>
 
       <template v-else>
         <p
           v-if="!tasks.length"
-          class="rounded-lg border border-border bg-card px-4 py-4 text-sm text-muted-foreground"
+          class="px-4 py-3 text-sm text-muted-foreground"
         >
           {{ t('tasks.empty') }}
         </p>
@@ -146,7 +135,7 @@ useIntersectionObserver(loadMoreSentinel, ([entry]) => {
           v-else
           name="list-task"
           tag="div"
-          class="space-y-1.5"
+          class="divide-y divide-border"
         >
           <TaskItem
             v-for="task in tasks"
@@ -166,37 +155,26 @@ useIntersectionObserver(loadMoreSentinel, ([entry]) => {
           />
         </TransitionGroup>
 
+        <!-- Scroll infinito: al verse este punto se pide la siguiente página (sin contador ni barra). -->
         <div
-          v-if="hasNextPage || isFetchingNextPage"
+          v-if="hasNextPage && !isFetchingNextPage"
           ref="loadMoreSentinel"
-          class="flex justify-center py-2"
+          class="h-px"
+          aria-hidden="true"
+        />
+        <div
+          v-if="isFetchingNextPage"
+          class="flex justify-center border-t border-border py-2"
         >
           <UIcon
-            v-if="isFetchingNextPage"
             name="i-lucide-loader-circle"
-            class="h-4 w-4 animate-spin text-muted-foreground"
+            class="size-4 animate-spin text-muted-foreground"
             :aria-label="t('tasks.loadingMore')"
           />
         </div>
-
-        <div
-          v-if="canShowCreate"
-          class="mt-1.5 rounded-lg border border-border bg-card"
-        >
-          <UButton
-            icon="i-lucide-plus"
-            :label="t('tasks.kanban.createTask')"
-            color="neutral"
-            variant="ghost"
-            block
-            size="sm"
-            class="justify-start pointer-coarse:py-3 text-muted-foreground hover:bg-muted/50"
-            @click="emit('create')"
-          />
-        </div>
       </template>
-    </template>
-  </UCollapsible>
+    </div>
+  </section>
 </template>
 
 <style scoped>

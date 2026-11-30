@@ -5,26 +5,32 @@ import TaskMentionBadge from '~/features/tasks/components/shared/TaskMentionBadg
 import TaskTokenButton from '~/features/tasks/components/shared/TaskTokenButton.vue'
 import TaskReviewButton from '~/features/tasks/components/shared/TaskReviewButton.vue'
 import TaskReviewChip from '~/features/tasks/components/shared/TaskReviewChip.vue'
+import TaskQuickDuePopover from '~/features/tasks/components/shared/TaskQuickDuePopover.vue'
 import { useTaskMentions } from '~/features/tasks/composables/shared/useTaskMentions'
 import { useTaskReviewState } from '~/features/tasks/composables/shared/useTaskReviewState'
 import type { Task } from '~/features/tasks/types/task.types'
+import { taskStatusPillClass } from '~/features/tasks/utils/task-format.util'
 import { isQuickAdvanceBlocked, resolveQuickAdvance } from '~/features/tasks/utils/task-quick-advance.util'
-import TaskQuickDuePopover from '~/features/tasks/components/shared/TaskQuickDuePopover.vue'
+import { TASK_TABLE_GRID } from '~/features/tasks/utils/task-table.util'
+import { pushTaskDetail } from '~/features/tasks/utils/task-detail-nav.util'
 
+/**
+ * Fila de las tablas de lista (maqueta UX-02): ○ · Tarea (+ chips) · Proyecto · Estado · Resp. · Fecha límite · ⋯.
+ * En el teléfono la misma fila va en dos renglones (círculo + título / proyecto · estado · fecha · responsables).
+ */
 const props = withDefaults(
   defineProps<{
     task: Task
     selected?: boolean
-    /** Badge de status de la tarea. */
+    /** Pill de estado (columna Estado). Sin él la columna queda vacía. */
     showStatus?: boolean
-    /** Botón de eliminar (hover), p. ej. en la vista de archivadas. */
+    /** «Eliminar» en el menú ⋯, p. ej. en la vista de archivadas. */
     deletable?: boolean
-    /** Fila de la vista de archivadas: sin atajos de "Revisada" ni token. */
+    /** Fila de la vista de archivadas: sin token ni «Revisada». */
     archivedView?: boolean
     /**
      * Qué hace el círculo: avanzar la tarea al siguiente estado con un clic, sin modal (default; si la tarea no se
-     * puede avanzar es solo el indicador de su estado) o autorizarla directamente, sin modal ni slideover
-     * (Pendiente de aprobación).
+     * puede avanzar es solo el indicador de su estado) o autorizarla directamente (Pendiente de aprobación).
      */
     checkAction?: 'advance' | 'approve'
     /** Spinner en el check mientras se autoriza (solo checkAction="approve"). */
@@ -54,10 +60,7 @@ const { t } = useI18n()
 const { user } = useAuth()
 const {
   typeMeta,
-  priorityMeta,
   statusMeta,
-  barColor,
-  // requiresAttention, // oculto de momento: genera confusión
   closeApprovalsProgress,
   assignees,
   projectName,
@@ -71,7 +74,6 @@ const reviewed = computed(() => isReviewed(props.task))
 const isArchivedTask = computed(() => props.archivedView || props.task.archived === true)
 const reviewReadonly = computed(() => props.task.status === 'backlog' || props.task.backlog === true || isArchivedTask.value)
 
-/** Eliminar (vista de archivadas) es una modificación: solo para quien participa en la tarea. */
 const { can } = usePermissions()
 // Sin `task.can_update` el círculo solo muestra el estatus: no avanza la tarea ni confirma el cierre.
 const canMove = computed(() => can('task', 'update'))
@@ -89,6 +91,34 @@ const canDelete = computed(() => props.deletable && can('task', 'delete') && can
  */
 const canEditDue = computed(() => can('task', 'update_date') && canQuickEditDueDate(props.task, user.value?.id))
 
+const priorityFlag = computed(() => {
+  if (props.task.priority === 'urgent') {
+    return { class: 'text-danger', label: t('tasks.table.urgent') }
+  }
+  if (props.task.priority === 'high') {
+    return { class: 'text-warning-text', label: t('tasks.table.high') }
+  }
+  return null
+})
+
+/** Nombre largo → primera palabra + «…» (el tooltip trae el completo). */
+const PROJECT_NAME_MAX = 14
+const shortProjectName = computed(() => {
+  const name = projectName.value
+  if (name.length <= PROJECT_NAME_MAX) {
+    return name
+  }
+  const firstWord = name.split(/\s+/)[0] ?? name
+  return `${firstWord.length > PROJECT_NAME_MAX ? firstWord.slice(0, PROJECT_NAME_MAX) : firstWord}…`
+})
+
+/** 📎 / 💬: abre la página de la tarea directo en Documentos o en Mensajes. */
+const router = useRouter()
+const route = useRoute()
+function openAt(section: 'documents' | 'messages') {
+  void pushTaskDetail(router, route, props.task.id, section === 'documents' ? { tab: 'documents' } : { panel: 'messages' })
+}
+
 function onSelect() {
   emit('select', props.task.id)
 }
@@ -102,174 +132,227 @@ function onApproveClick() {
   <div
     role="button"
     tabindex="0"
-    class="group relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 rounded-lg border border-border bg-card pl-4 pr-3 py-2.5 hover:border-muted-foreground/50 hover:brightness-110 transition-[filter,border-color] cursor-pointer md:flex md:gap-3"
-    :class="[mentionsMe ? 'task-mention-me' : '', selected ? 'border-aeto-teal/50' : '', reviewed ? 'opacity-75' : '']"
+    class="group relative grid grid-cols-[28px_minmax(0,1fr)_auto] items-center h-16 content-center gap-x-2 gap-y-1 overflow-hidden px-2 md:h-11 md:gap-y-0 cursor-pointer transition-colors hover:bg-input/60 focus-visible:outline-none focus-visible:bg-input/60"
+    :class="[TASK_TABLE_GRID, mentionsMe ? 'task-mention-me' : '', selected ? 'bg-aeto-teal-light/60' : '', reviewed ? 'opacity-75' : '']"
     @click="onSelect"
-    @keydown.enter.prevent="onSelect"
-    @keydown.space.prevent="onSelect"
+    @keydown.enter.self.prevent="onSelect"
+    @keydown.space.self.prevent="onSelect"
   >
-    <span
-      class="absolute left-0 top-0 bottom-0 w-[3px] rounded-l-lg"
-      :style="{ backgroundColor: barColor }"
-    />
-
-    <button
-      v-if="checkAction === 'approve' && canMove"
-      type="button"
-      class="h-5 w-5 rounded-full border-2 shrink-0 transition-colors flex items-center justify-center border-muted-foreground/40 hover:border-aeto-teal"
-      :disabled="approveLoading"
-      :aria-label="t('tasks.toUpdate.authorize.submit')"
-      @click.stop="onApproveClick"
-    >
-      <UIcon
-        v-if="approveLoading"
-        name="i-lucide-loader-circle"
-        class="h-3 w-3 animate-spin text-muted-foreground"
+    <!-- ○ Avanzar a la siguiente fase (o aprobar directo en «Por aprobar»). -->
+    <div class="row-span-2 flex items-center justify-center self-center md:row-span-1">
+      <button
+        v-if="checkAction === 'approve' && canMove"
+        type="button"
+        class="flex size-5 shrink-0 items-center justify-center rounded-full border-2 border-muted-foreground/40 transition-colors hover:border-aeto-teal"
+        :disabled="approveLoading"
+        :aria-label="t('tasks.toUpdate.authorize.submit')"
+        @click.stop="onApproveClick"
+      >
+        <UIcon
+          v-if="approveLoading"
+          name="i-lucide-loader-circle"
+          class="size-3 animate-spin text-muted-foreground"
+        />
+      </button>
+      <TaskStatusCircle
+        v-else
+        :status="task.status"
+        :step="advanceStep"
+        :blocked="advanceBlocked"
+        :loading="advancing"
+        @advance="emit('advance', task.id)"
       />
-    </button>
-    <TaskStatusCircle
-      v-else
-      :status="task.status"
-      :step="advanceStep"
-      :blocked="advanceBlocked"
-      :loading="advancing"
-      @advance="emit('advance', task.id)"
-    />
+    </div>
 
-    <div class="contents md:flex md:min-w-0 md:flex-1 md:items-center md:gap-2">
+    <!-- Tarea: título + chips chicos (prioridad, menciones, tipo, aprobaciones, revisada, tokens). -->
+    <div class="flex min-w-0 items-center gap-1.5 max-md:row-start-1 max-md:col-start-2">
       <span
-        class="col-start-2 row-start-1 min-w-0 text-sm break-words max-md:line-clamp-2 md:truncate transition-colors"
-        :class="task.status === 'complete'
-          ? 'text-muted-foreground line-through'
-          : 'text-foreground'"
+        class="min-w-0 text-[13px] font-medium leading-[18px] truncate"
+        :class="task.status === 'complete' ? 'text-muted-foreground line-through' : 'text-foreground'"
       >
         <MentionText :text="task.short_description" />
       </span>
-
-      <div class="col-start-2 row-start-2 flex min-w-0 flex-wrap items-center gap-1.5 md:shrink-0 md:flex-nowrap">
+      <!-- 📎 archivos / 💬 mensajes (has_files / has_messages del backend): abren la tarea en esa sección. -->
+      <span
+        v-if="task.has_files || task.has_messages"
+        class="flex shrink-0 items-center gap-0.5"
+      >
+        <UTooltip
+          v-if="task.has_files"
+          :text="t('tasks.table.hasFiles')"
+        >
+          <button
+            type="button"
+            class="inline-flex size-6 items-center justify-center rounded-md bg-aeto-teal/15 text-aeto-teal-dark transition-colors hover:bg-aeto-teal/25 pointer-coarse:size-8"
+            :aria-label="t('tasks.table.hasFiles')"
+            @click.stop="openAt('documents')"
+          >
+            <UIcon name="i-lucide-file-text" class="size-3.5" />
+          </button>
+        </UTooltip>
+        <UTooltip
+          v-if="task.has_messages"
+          :text="t('tasks.table.hasMessages')"
+        >
+          <button
+            type="button"
+            class="inline-flex size-6 items-center justify-center rounded-md bg-aeto-teal/15 text-aeto-teal-dark transition-colors hover:bg-aeto-teal/25 pointer-coarse:size-8"
+            :aria-label="t('tasks.table.hasMessages')"
+            @click.stop="openAt('messages')"
+          >
+            <UIcon name="i-lucide-message-circle" class="size-3.5" />
+          </button>
+        </UTooltip>
+      </span>
+      <span class="flex shrink-0 items-center gap-1 [&>*]:shrink-0">
+        <UIcon
+          v-if="priorityFlag"
+          name="i-lucide-flag"
+          class="size-3.5"
+          :class="priorityFlag.class"
+          role="img"
+          :aria-label="priorityFlag.label"
+          :title="priorityFlag.label"
+        />
         <TaskMentionBadge :mentions="task.mentions" />
-        <UBadge
-          v-if="projectName"
-          :icon="task.is_personal ? 'i-lucide-lock' : 'i-lucide-folder-kanban'"
-          :label="projectName"
-          color="primary"
-          variant="soft"
-          size="sm"
-          :title="task.is_personal ? t('privateProjects.lockTooltip') : undefined"
-          :aria-label="task.is_personal ? `${t('tasks.projectName', { name: projectName })} · ${t('privateProjects.lockAria')}` : t('tasks.projectName', { name: projectName })"
-        />
-        <UBadge
-          v-if="showStatus"
-          :label="t(statusMeta.labelKey)"
-          :color="statusMeta.color"
-          variant="soft"
-          size="sm"
-        />
-        <UBadge
-          :icon="typeMeta.icon"
-          :label="t(typeMeta.labelKey)"
-          :color="typeMeta.color"
-          variant="soft"
-          size="sm"
-        />
-        <UBadge
-          v-if="priorityMeta"
-          :label="t(priorityMeta.labelKey)"
-          :color="priorityMeta.color"
-          variant="soft"
-          size="sm"
-        />
-        <UBadge
+        <span
+          v-if="task.type !== 'manual'"
+          class="inline-flex size-[18px] items-center justify-center rounded-full bg-muted text-muted-foreground"
+          :title="t(typeMeta.labelKey)"
+          :aria-label="t(typeMeta.labelKey)"
+        >
+          <UIcon :name="typeMeta.icon" class="size-3" />
+        </span>
+        <span
           v-if="closeApprovalsProgress"
-          :label="`${closeApprovalsProgress.closed}/${closeApprovalsProgress.total}`"
-          color="warning"
-          variant="soft"
-          size="sm"
+          class="inline-flex h-[18px] items-center gap-0.5 rounded-full bg-warning/15 px-1.5 font-mono text-[11px] font-medium text-warning-text"
           :aria-label="t('tasks.toUpdate.closeApprovalsProgress', {
             closed: closeApprovalsProgress.closed,
             total: closeApprovalsProgress.total,
           })"
-        />
-        <!-- Marca «Revisada»: chip con la hora; con ✕ la quita (en backlog y archivadas solo se muestra). -->
+        >
+          <UIcon name="i-lucide-check-check" class="size-3" />
+          {{ closeApprovalsProgress.closed }}/{{ closeApprovalsProgress.total }}
+        </span>
         <TaskReviewChip
           :task-id="task.id"
           :reviewed-at="task.reviewed_at"
           :removable="!reviewReadonly"
         />
-        <TaskTokenButton
-          v-if="!isArchivedTask"
-          :task-id="task.id"
-          :count="task.tokens_count"
-        />
-        <TaskReviewButton
-          v-if="!reviewReadonly"
-          :task-id="task.id"
-          :reviewed-at="task.reviewed_at"
-        />
-        <!-- Oculto de momento: genera confusión
-        <UBadge
-          v-if="requiresAttention"
-          icon="i-lucide-triangle-alert"
-          :label="t('tasks.requiresAttention')"
-          color="error"
-          variant="soft"
-          size="sm"
-          class="hidden lg:inline-flex"
-        />
-        -->
-      </div>
+      </span>
     </div>
 
-    <TaskAssigneeAvatars
-      class="col-start-3 row-start-2 justify-self-end"
-      :assignees="assignees"
-    />
+    <!-- Segundo renglón en el teléfono; columnas propias desde md (display: contents). -->
+    <div class="col-start-2 col-span-2 flex min-w-0 flex-nowrap items-center gap-x-2 overflow-hidden md:contents">
+      <!-- Proyecto: alineado a la izquierda; si el nombre es largo se abrevia a su primera palabra y el cursor muestra
+           el nombre completo. -->
+      <span class="flex min-w-0 items-center md:px-2">
+        <UTooltip
+          :text="projectName ? (task.is_personal ? `${projectName} · ${t('privateProjects.lockTooltip')}` : projectName) : undefined"
+          :disabled="!projectName"
+          :content="{ side: 'top' }"
+        >
+          <span class="flex min-w-0 max-w-full items-center gap-1.5 text-xs text-muted-foreground md:text-[13px]">
+            <UIcon
+              :name="task.is_personal ? 'i-lucide-lock' : 'i-lucide-folder'"
+              class="size-3.5 shrink-0 md:size-4"
+            />
+            <span class="truncate">{{ projectName ? shortProjectName : t('tasks.table.noProject') }}</span>
+          </span>
+        </UTooltip>
+      </span>
 
-    <!-- Atajo: cambiar la fecha límite sin abrir la tarea (solo quien puede editarla). -->
-    <TaskQuickDuePopover
-      v-if="dueLabel && canEditDue"
-      :task-id="task.id"
-      :current-limit-day="limitDayOf(task)"
-    >
-      <button
-        type="button"
-        class="col-start-3 row-start-1 inline-flex min-w-16 shrink-0 items-center justify-end gap-1 rounded-md px-1.5 py-0.5 text-xs font-mono tabular-nums transition-colors hover:bg-muted"
-        :class="isOverdue ? 'text-error font-medium' : 'text-muted-foreground hover:text-foreground'"
-        :title="t('tasks.quickDue.title')"
-        :aria-label="t('tasks.quickDue.title')"
-        @click.stop
-        @keydown.enter.stop
-        @keydown.space.stop
-      >
-        <UIcon
-          name="i-lucide-calendar"
-          class="h-3 w-3"
+      <!-- Estado (columna fija de la tabla en todas las listas) -->
+      <span class="shrink-0 md:min-w-0">
+        <span
+          class="inline-flex h-[22px] max-w-full items-center rounded-full px-2 text-xs font-medium"
+          :class="taskStatusPillClass(task.status)"
+        >
+          <span class="truncate">{{ t(statusMeta.labelKey) }}</span>
+        </span>
+      </span>
+
+      <!-- Responsable: avatares centrados (uno o varios); hover con todos los asignados. En el teléfono, a la derecha. -->
+      <span class="flex shrink-0 items-center max-md:order-last max-md:ml-auto md:justify-center">
+        <TaskAssigneeAvatars
+          popover
+          :assignees="assignees"
+          :max="2"
         />
-        {{ dueLabel }}
-      </button>
-    </TaskQuickDuePopover>
-    <span
-      v-else
-      class="col-start-3 row-start-1 w-16 text-right text-xs font-mono tabular-nums shrink-0"
-      :class="isOverdue ? 'text-error font-medium' : 'text-muted-foreground'"
-    >
-      {{ dueLabel }}
-    </span>
+      </span>
 
-    <UTooltip
-      v-if="canDelete"
-      :text="t('tasks.processDelete.submit')"
+      <!-- Fecha límite (con el atajo para cambiarla) -->
+      <span class="flex shrink-0 items-center whitespace-nowrap md:justify-center">
+        <TaskQuickDuePopover
+          v-if="dueLabel && canEditDue"
+          :task-id="task.id"
+          :current-limit-day="limitDayOf(task)"
+        >
+          <button
+            type="button"
+            class="touch-target rounded-md px-1.5 py-0.5 font-mono text-xs tabular-nums transition-colors hover:bg-muted"
+            :class="isOverdue ? 'text-danger font-medium' : 'text-muted-foreground hover:text-foreground'"
+            :title="t('tasks.quickDue.title')"
+            :aria-label="`${t('tasks.quickDue.title')}: ${dueLabel}`"
+            @click.stop
+            @keydown.enter.stop
+            @keydown.space.stop
+          >
+            {{ dueLabel }}
+          </button>
+        </TaskQuickDuePopover>
+        <span
+          v-else-if="dueLabel"
+          class="px-1.5 font-mono text-xs tabular-nums"
+          :class="isOverdue ? 'text-danger font-medium' : 'text-muted-foreground'"
+        >
+          {{ dueLabel }}
+        </span>
+      </span>
+    </div>
+
+    <!-- Acciones (pegaditas): 👆 dar token · 👁 marcar revisada · ↗ ver la tarea (· 🗑 eliminar en archivadas). -->
+    <div
+      class="row-start-1 col-start-3 flex items-center justify-end gap-0.5 md:row-auto md:col-auto md:justify-center"
+      @click.stop
     >
-      <UButton
-        icon="i-lucide-trash-2"
-        color="neutral"
-        variant="ghost"
-        size="xs"
-        square
-        class="shrink-0 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
-        :aria-label="t('tasks.processDelete.submit')"
-        @click.stop="emit('delete', task.id)"
+      <TaskTokenButton
+        v-if="!isArchivedTask"
+        :task-id="task.id"
+        :count="task.tokens_count"
       />
-    </UTooltip>
+      <TaskReviewButton
+        v-if="!reviewReadonly"
+        :task-id="task.id"
+        :reviewed-at="task.reviewed_at"
+      />
+      <UTooltip :text="t('tasks.rowMenu.open')">
+        <UButton
+          icon="i-lucide-square-arrow-out-up-right"
+          color="neutral"
+          variant="ghost"
+          size="xs"
+          square
+          class="size-7 rounded-lg text-muted-foreground hover:text-foreground pointer-coarse:size-9"
+          :aria-label="t('tasks.rowMenu.open')"
+          @click="onSelect"
+        />
+      </UTooltip>
+      <UTooltip
+        v-if="canDelete"
+        :text="t('tasks.rowMenu.delete')"
+      >
+        <UButton
+          icon="i-lucide-trash-2"
+          color="error"
+          variant="ghost"
+          size="xs"
+          square
+          class="size-7 rounded-lg pointer-coarse:size-9"
+          :aria-label="t('tasks.rowMenu.delete')"
+          @click="emit('delete', task.id)"
+        />
+      </UTooltip>
+    </div>
   </div>
 </template>

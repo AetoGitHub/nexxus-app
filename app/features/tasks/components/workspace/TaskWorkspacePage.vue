@@ -40,6 +40,12 @@ const TaskUserKanbanView = defineAsyncComponent(
 const TaskGroupKanbanView = defineAsyncComponent(
   () => import('~/features/tasks/components/kanban/TaskGroupKanbanView.vue'),
 )
+const TaskCalendarWeekView = defineAsyncComponent(
+  () => import('~/features/tasks/components/calendar/TaskCalendarWeekView.vue'),
+)
+const TaskCalendarModeSwitch = defineAsyncComponent(
+  () => import('~/features/tasks/components/calendar/TaskCalendarModeSwitch.vue'),
+)
 const TaskCalendarView = defineAsyncComponent(
   () => import('~/features/tasks/components/calendar/TaskCalendarView.client.vue'),
 )
@@ -74,6 +80,12 @@ function onSectionCreate(
       setCalendarMonth,
       setCalendarPhase,
       showArchivedOnly,
+      calendarMode,
+      calendarWeekStart,
+      calendarShowBy,
+      setCalendarMode,
+      setCalendarWeek,
+      setCalendarShowBy,
     }">
       <TaskArchivedListView
         v-if="showArchivedOnly"
@@ -164,17 +176,40 @@ function onSectionCreate(
         @select="openTask"
         @create="onSectionCreate(groupBy, $event, openNewTask)"
       />
-      <TaskCalendarView
-        v-else-if="view === 'calendar'"
+      <!-- Calendario · Semana (principal, maqueta UX-08) -->
+      <TaskCalendarWeekView
+        v-else-if="view === 'calendar' && calendarMode === 'week'"
         :filters="filters"
-        :phase="calendarPhase"
-        :period="calendarMonth"
-        :group-by="groupBy"
-        :selected-task-id="selectedTaskId"
+        :week-start="calendarWeekStart"
+        :show-by="calendarShowBy"
+        :mode="calendarMode"
         @select="openTask"
-        @update:period="setCalendarMonth"
-        @update:phase="setCalendarPhase"
+        @update:week-start="setCalendarWeek"
+        @update:show-by="setCalendarShowBy"
+        @update:mode="setCalendarMode"
       />
+      <!-- Calendario · Mes: el de siempre (Inicio / Proceso / Cierre), con el selector para volver a Semana. -->
+      <div
+        v-else-if="view === 'calendar'"
+        class="flex min-h-0 flex-col gap-3"
+      >
+        <div class="flex justify-end">
+          <TaskCalendarModeSwitch
+            :model-value="calendarMode"
+            @update:model-value="setCalendarMode"
+          />
+        </div>
+        <TaskCalendarView
+          :filters="filters"
+          :phase="calendarPhase"
+          :period="calendarMonth"
+          :group-by="groupBy"
+          :selected-task-id="selectedTaskId"
+          @select="openTask"
+          @update:period="setCalendarMonth"
+          @update:phase="setCalendarPhase"
+        />
+      </div>
 
       <div
         v-else

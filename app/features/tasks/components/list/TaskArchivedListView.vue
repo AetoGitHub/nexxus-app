@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import TaskSection from '~/features/tasks/components/list/TaskSection.vue'
+import TaskTable from '~/features/tasks/components/list/TaskTable.vue'
 import TaskDeleteProcessModal from '~/features/tasks/components/form/TaskDeleteProcessModal.vue'
 import { useArchivedTasks } from '~/features/tasks/composables/shared/useArchivedTasks'
 import type { TaskListFilters } from '~/features/tasks/types/task.types'
@@ -36,23 +37,25 @@ function onDeleteTask(taskId: number) {
 
 <template>
   <div>
-    <TaskSection
-      :title="t('tasks.sections.archived')"
-      dot-color="#9ca3af"
-      :count="counts.data.value?.total"
-      :tasks="tasks"
-      :loading="archived.isPending.value"
-      :error="archived.isError.value"
-      :has-next-page="archived.hasNextPage.value"
-      :is-fetching-next-page="archived.isFetchingNextPage.value"
-      :selected-task-id="selectedTaskId"
-      show-status
-      deletable
-      archived-view
-      @select="emit('select', $event)"
-      @delete="onDeleteTask"
-      @load-more="loadMore"
-    />
+    <TaskTable>
+      <TaskSection
+        :title="t('tasks.sections.archived')"
+        dot-color="#9ca3af"
+        :count="counts.data.value?.total"
+        :tasks="tasks"
+        :loading="archived.isPending.value"
+        :error="archived.isError.value"
+        :has-next-page="archived.hasNextPage.value"
+        :is-fetching-next-page="archived.isFetchingNextPage.value"
+        :selected-task-id="selectedTaskId"
+        show-status
+        deletable
+        archived-view
+        @select="emit('select', $event)"
+        @delete="onDeleteTask"
+        @load-more="loadMore"
+      />
+    </TaskTable>
 
     <TaskDeleteProcessModal
       v-if="deletingTaskId != null"

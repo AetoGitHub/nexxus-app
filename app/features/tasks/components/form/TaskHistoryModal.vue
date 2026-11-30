@@ -30,14 +30,22 @@ import TaskHistoryRecordEditor from '~/features/tasks/components/form/TaskHistor
  */
 const open = defineModel<boolean>('open', { default: false })
 
-const props = defineProps<{
-  taskId: number
-}>()
+const props = withDefaults(
+  defineProps<{
+    taskId: number
+    /** Dentro de la página de la tarea (pestaña «Historial»): sin ventana, siempre cargado. */
+    inline?: boolean
+  }>(),
+  { inline: false },
+)
 
 const { t, locale } = useI18n()
 useBackToClose(open)
 
-const historyQuery = useTaskHistory(() => props.taskId, open)
+const historyQuery = useTaskHistory(() => props.taskId, computed(() => props.inline || open.value))
+
+/** El mismo contenido va en la ventana o directo en la página (prop inline). */
+const [DefineHistoryBody, ReuseHistoryBody] = createReusableTemplate()
 
 const timeline = computed(() => historyQuery.data.value?.timeline ?? [])
 const phases = computed(() => groupTimelineByPhase(timeline.value))
@@ -199,39 +207,7 @@ function fileName(url: string): string {
 </script>
 
 <template>
-  <UModal
-    v-model:open="open"
-    :ui="{ content: 'sm:max-w-2xl', body: 'p-0 sm:p-0' }"
-  >
-    <template #header>
-      <div class="flex w-full items-start gap-3">
-        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/25">
-          <UIcon
-            name="i-lucide-history"
-            class="h-5 w-5"
-          />
-        </div>
-        <div class="min-w-0 flex-1">
-          <h2 class="text-base font-semibold leading-tight">
-            {{ t('tasks.history.modalTitle') }}
-          </h2>
-          <p class="truncate text-sm text-muted-foreground">
-            {{ historyQuery.data.value?.short_description || t('tasks.history.modalDescription') }}
-          </p>
-        </div>
-        <UButton
-          icon="i-lucide-x"
-          color="neutral"
-          variant="ghost"
-          size="sm"
-          square
-          :aria-label="t('tasks.form.close')"
-          @click="close"
-        />
-      </div>
-    </template>
-
-    <template #body>
+  <DefineHistoryBody>
       <!-- Cargando -->
       <div
         v-if="historyQuery.isPending.value"
@@ -751,6 +727,50 @@ function fileName(url: string): string {
           </li>
         </ol>
       </div>
+  </DefineHistoryBody>
+
+  <div
+    v-if="inline"
+    class="overflow-hidden rounded-[14px] border border-border bg-card"
+  >
+    <ReuseHistoryBody />
+  </div>
+
+  <UModal
+    v-else
+    v-model:open="open"
+    :ui="{ content: 'sm:max-w-2xl', body: 'p-0 sm:p-0' }"
+  >
+    <template #header>
+      <div class="flex w-full items-start gap-3">
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/25">
+          <UIcon
+            name="i-lucide-history"
+            class="h-5 w-5"
+          />
+        </div>
+        <div class="min-w-0 flex-1">
+          <h2 class="text-base font-semibold leading-tight">
+            {{ t('tasks.history.modalTitle') }}
+          </h2>
+          <p class="truncate text-sm text-muted-foreground">
+            {{ historyQuery.data.value?.short_description || t('tasks.history.modalDescription') }}
+          </p>
+        </div>
+        <UButton
+          icon="i-lucide-x"
+          color="neutral"
+          variant="ghost"
+          size="sm"
+          square
+          :aria-label="t('tasks.form.close')"
+          @click="close"
+        />
+      </div>
+    </template>
+
+    <template #body>
+      <ReuseHistoryBody />
     </template>
   </UModal>
 </template>
