@@ -39,6 +39,9 @@ const {
   groupBy,
   calendarPhase,
   calendarMonth,
+  calendarMode,
+  calendarWeekStart,
+  calendarShowBy,
   newTaskOpen,
   selectedTaskId,
   newTaskDefaults,
@@ -47,6 +50,9 @@ const {
   promotingBacklogTaskId,
   listFilters,
   setCalendarMonth,
+  setCalendarMode,
+  setCalendarWeek,
+  setCalendarShowBy,
   openNewTask,
   openTask,
   openTaskFromBacklog,
@@ -242,7 +248,7 @@ function goToStatusList() {
     >
       <!-- Fase del calendario en el teléfono (en escritorio está dentro de la cabecera del calendario). -->
       <TaskFilterButton
-        v-if="view === 'calendar' && !isDesktopLayout"
+        v-if="view === 'calendar' && calendarMode === 'month' && !isDesktopLayout"
         :label="t(`tasks.calendarPhases.${calendarPhase}`)"
         :active="calendarPhase !== 'start'"
         icon="i-lucide-calendar-range"
@@ -276,6 +282,12 @@ function goToStatusList() {
         :calendar-phase="calendarPhase"
         :calendar-month="calendarMonth"
         :set-calendar-month="setCalendarMonth"
+        :calendar-mode="calendarMode"
+        :calendar-week-start="calendarWeekStart"
+        :calendar-show-by="calendarShowBy"
+        :set-calendar-mode="setCalendarMode"
+        :set-calendar-week="setCalendarWeek"
+        :set-calendar-show-by="setCalendarShowBy"
         :set-calendar-phase="(value: TaskCalendarPhase) => { calendarPhase = value }"
         :selected-task-id="selectedTaskId"
         :open-task="openTask"

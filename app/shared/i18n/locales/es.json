@@ -1253,6 +1253,21 @@
       "editing": "Editando tarea",
       "noSubtasks": "Sin subtareas",
       "viewAllDocuments": "Ver todos ({n})"
+    },
+    "calendarWeek": {
+      "modeLabel": "Vista del calendario",
+      "modeWeek": "Semana",
+      "modeMonth": "Mes",
+      "prev": "Semana anterior",
+      "next": "Semana siguiente",
+      "today": "Hoy",
+      "showBy": "Mostrar por",
+      "showByLimit": "Fecha límite",
+      "showByStart": "Fecha de inicio",
+      "overdue": "Vencida",
+      "empty": "Sin tareas esta semana",
+      "dayEmpty": "Sin tareas",
+      "retry": "Reintentar"
     }
   },
   "settings": {

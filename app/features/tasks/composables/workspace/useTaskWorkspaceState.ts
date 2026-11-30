@@ -2,7 +2,9 @@ import { pushTaskDetail } from '~/features/tasks/utils/task-detail-nav.util'
 import type { MaybeRefOrGetter } from 'vue'
 import type { LocationQuery, LocationQueryRaw } from 'vue-router'
 import type {
+  CalendarMode,
   CalendarMonth,
+  CalendarShowBy,
   TaskCalendarPhase,
   TaskGroupBy,
   TaskListFilters,
@@ -70,6 +72,16 @@ function currentCalendarMonth(): CalendarMonth {
   }
 }
 
+/** Lunes (día CDMX, YYYY-MM-DD) de la semana que contiene `dayKey`. */
+export function mondayOf(dayKey: string): string {
+  const weekday = new Date(`${dayKey}T00:00:00Z`).getUTCDay()
+  return addDaysToDayKey(dayKey, -((weekday + 6) % 7))
+}
+
+function parseWeekStart(value: unknown): string | null {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? mondayOf(value) : null
+}
+
 function parseTaskId(value: unknown): number | null {
   if (typeof value !== 'string' && typeof value !== 'number') {
     return null
@@ -88,6 +100,9 @@ function buildWorkspaceQuery(
     groupBy: TaskGroupBy
     calendarPhase: TaskCalendarPhase
     calendarMonth: CalendarMonth
+    calendarMode: CalendarMode
+    calendarWeekStart: string
+    calendarShowBy: CalendarShowBy
     /** Filtros de la lista en la URL; `null` = esta pantalla no los sincroniza. */
     filters: TaskListFilters | null
   },
@@ -114,11 +129,36 @@ function buildWorkspaceQuery(
     delete next.phase
     delete next.year
     delete next.month
+    delete next.cal
+    delete next.week
+    delete next.showBy
   }
-  else {
+  else if (state.calendarMode === 'month') {
+    next.cal = 'month'
     next.phase = state.calendarPhase
     next.year = String(state.calendarMonth.year)
     next.month = String(state.calendarMonth.month)
+    delete next.week
+    delete next.showBy
+  }
+  else {
+    // Semana (la principal): sin parámetros si es la semana actual y por fecha límite.
+    delete next.cal
+    delete next.phase
+    delete next.year
+    delete next.month
+    if (state.calendarWeekStart === mondayOf(businessToday())) {
+      delete next.week
+    }
+    else {
+      next.week = state.calendarWeekStart
+    }
+    if (state.calendarShowBy === 'start') {
+      next.showBy = 'start'
+    }
+    else {
+      delete next.showBy
+    }
   }
 
   return next
@@ -171,6 +211,9 @@ export function useTaskWorkspaceState(options: {
   const initialGroupBy = parseGroupBy(pickQueryString(route.query, 'groupBy')) ?? 'all'
   const initialPhase = parsePhase(pickQueryString(route.query, 'phase')) ?? 'start'
   const initialCalendarMonth = parseCalendarMonth(route.query) ?? currentCalendarMonth()
+  const initialCalendarMode: CalendarMode = pickQueryString(route.query, 'cal') === 'month' ? 'month' : 'week'
+  const initialWeekStart = parseWeekStart(pickQueryString(route.query, 'week')) ?? mondayOf(businessToday())
+  const initialShowBy: CalendarShowBy = pickQueryString(route.query, 'showBy') === 'start' ? 'start' : 'limit'
 
   /** Enlaces viejos con ?task=123 (notificaciones, push, favoritos): ahora la tarea es su propia página. */
   const initialTaskId = parseTaskId(pickQueryString(route.query, 'task'))
@@ -183,6 +226,11 @@ export function useTaskWorkspaceState(options: {
   const groupBy = ref<TaskGroupBy>(initialGroupBy)
   const calendarPhase = ref<TaskCalendarPhase>(initialPhase)
   const calendarMonth = ref<CalendarMonth>(initialCalendarMonth)
+  /** Calendario: «Semana» (principal) o «Mes». */
+  const calendarMode = ref<CalendarMode>(initialCalendarMode)
+  /** Lunes de la semana visible (día CDMX). */
+  const calendarWeekStart = ref<string>(initialWeekStart)
+  const calendarShowBy = ref<CalendarShowBy>(initialShowBy)
   const newTaskOpen = ref(false)
   /** El panel solo crea tareas: el detalle se abre en /tasks/:id. */
   const selectedTaskId = ref<number | null>(null)
@@ -308,7 +356,7 @@ export function useTaskWorkspaceState(options: {
 
   // Estado → URL (vista, agrupación, calendario y filtros en una sola navegación)
   watch(
-    [view, groupBy, calendarPhase, calendarMonth, listFilters],
+    [view, groupBy, calendarPhase, calendarMonth, calendarMode, calendarWeekStart, calendarShowBy, listFilters],
     () => {
       if (syncingFromRoute || import.meta.server) {
         return
@@ -319,6 +367,9 @@ export function useTaskWorkspaceState(options: {
         groupBy: groupBy.value,
         calendarPhase: calendarPhase.value,
         calendarMonth: calendarMonth.value,
+        calendarMode: calendarMode.value,
+        calendarWeekStart: calendarWeekStart.value,
+        calendarShowBy: calendarShowBy.value,
         filters: syncFilters ? listFilters.value : null,
       })
 
@@ -339,6 +390,9 @@ export function useTaskWorkspaceState(options: {
       route.query.phase,
       route.query.year,
       route.query.month,
+      route.query.cal,
+      route.query.week,
+      route.query.showBy,
     ] as const,
     () => {
       // Sin param = configuración del perfil (o lista como fallback).
@@ -349,6 +403,9 @@ export function useTaskWorkspaceState(options: {
       const nextGroupBy = parseGroupBy(pickQueryString(route.query, 'groupBy')) ?? 'all'
       const nextPhase = parsePhase(pickQueryString(route.query, 'phase')) ?? 'start'
       const nextCalendarMonth = parseCalendarMonth(route.query) ?? currentCalendarMonth()
+      const nextMode: CalendarMode = pickQueryString(route.query, 'cal') === 'month' ? 'month' : 'week'
+      const nextWeekStart = parseWeekStart(pickQueryString(route.query, 'week')) ?? mondayOf(businessToday())
+      const nextShowBy: CalendarShowBy = pickQueryString(route.query, 'showBy') === 'start' ? 'start' : 'limit'
 
       if (
         nextView === view.value
@@ -356,6 +413,9 @@ export function useTaskWorkspaceState(options: {
         && nextPhase === calendarPhase.value
         && nextCalendarMonth.year === calendarMonth.value.year
         && nextCalendarMonth.month === calendarMonth.value.month
+        && nextMode === calendarMode.value
+        && nextWeekStart === calendarWeekStart.value
+        && nextShowBy === calendarShowBy.value
       ) {
         return
       }
@@ -365,6 +425,9 @@ export function useTaskWorkspaceState(options: {
       groupBy.value = nextGroupBy
       calendarPhase.value = nextPhase
       calendarMonth.value = nextCalendarMonth
+      calendarMode.value = nextMode
+      calendarWeekStart.value = nextWeekStart
+      calendarShowBy.value = nextShowBy
       nextTick(() => {
         syncingFromRoute = false
       })
@@ -395,12 +458,28 @@ export function useTaskWorkspaceState(options: {
     calendarMonth.value = value
   }
 
+  function setCalendarMode(value: CalendarMode) {
+    calendarMode.value = value
+  }
+
+  /** Cualquier día de la semana a mostrar (se ajusta a su lunes). */
+  function setCalendarWeek(dayKey: string) {
+    calendarWeekStart.value = mondayOf(dayKey)
+  }
+
+  function setCalendarShowBy(value: CalendarShowBy) {
+    calendarShowBy.value = value
+  }
+
   return {
     view,
     search,
     groupBy,
     calendarPhase,
     calendarMonth,
+    calendarMode,
+    calendarWeekStart,
+    calendarShowBy,
     newTaskOpen,
     selectedTaskId,
     newTaskDefaults,
@@ -411,6 +490,9 @@ export function useTaskWorkspaceState(options: {
     applyFilters,
     activeGroupByLabel,
     setCalendarMonth,
+    setCalendarMode,
+    setCalendarWeek,
+    setCalendarShowBy,
     openNewTask,
     openTask,
     openTaskFromBacklog,

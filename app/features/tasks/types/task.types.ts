@@ -224,6 +224,12 @@ export type TaskGroupBy = 'all' | 'due' | 'project' | 'user' | 'group' | 'status
 /** Fase temporal del calendario: inicio, proceso o cierre. */
 export type TaskCalendarPhase = 'start' | 'process' | 'close'
 
+/** Calendario: «Semana» (principal, maqueta UX-08) o «Mes» (el calendario de siempre con Inicio / Proceso / Cierre). */
+export type CalendarMode = 'week' | 'month'
+
+/** Vista por semana: en qué día cae cada tarea (fecha límite o fecha de inicio). */
+export type CalendarShowBy = 'limit' | 'start'
+
 export interface CalendarMonth {
   year: number
   month: number

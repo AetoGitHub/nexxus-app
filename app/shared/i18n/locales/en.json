@@ -1253,6 +1253,21 @@
       "editing": "Editing task",
       "noSubtasks": "No subtasks",
       "viewAllDocuments": "View all ({n})"
+    },
+    "calendarWeek": {
+      "modeLabel": "Calendar view",
+      "modeWeek": "Week",
+      "modeMonth": "Month",
+      "prev": "Previous week",
+      "next": "Next week",
+      "today": "Today",
+      "showBy": "Show by",
+      "showByLimit": "Due date",
+      "showByStart": "Start date",
+      "overdue": "Overdue",
+      "empty": "No tasks this week",
+      "dayEmpty": "No tasks",
+      "retry": "Retry"
     }
   },
   "settings": {
