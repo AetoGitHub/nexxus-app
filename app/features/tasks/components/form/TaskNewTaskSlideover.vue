@@ -2898,7 +2898,9 @@ const [DefineStatusActions, ReuseStatusActions] = createReusableTemplate()
               </h1>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2">
+            <!-- En el teléfono las acciones van primero (arriba del nombre), alineadas a la derecha. -->
+            <div class="flex flex-wrap items-center gap-2 max-sm:order-first max-sm:w-full max-sm:justify-end">
+
               <TaskReviewButton
                 v-if="!isBacklogMode"
                 :task-id="pageDetail.id"
