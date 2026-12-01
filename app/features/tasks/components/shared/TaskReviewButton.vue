@@ -13,26 +13,40 @@ const props = withDefaults(
     taskId: number
     /** `reviewed_at` que trae la tarea (lista, Kanban o detalle). */
     reviewedAt?: string | null
+    /**
+     * Interruptor (tarjeta del tablero): una sola ✓✓ que marca y, si ya está revisada (verde), otro clic quita la marca.
+     * Sin él, cada toque vuelve a marcar con la hora actual (comportamiento de siempre).
+     */
+    toggle?: boolean
   }>(),
   {
     reviewedAt: null,
+    toggle: false,
   },
 )
 
 const { t } = useI18n()
 const { reviewedAtOf, timeLabelOf } = useTaskReviewState()
-const { markReviewed, isPending } = useTaskReview()
+const { markReviewed, unmarkReviewed, isPending } = useTaskReview()
 
 const current = computed(() => reviewedAtOf(props.taskId, props.reviewedAt))
 const pending = computed(() => isPending(props.taskId))
 
-const tooltip = computed(() => current.value
-  ? t('tasks.review.activeTooltip', { time: timeLabelOf(current.value) })
-  : t('tasks.review.mark'),
-)
+const tooltip = computed(() => {
+  if (!current.value) {
+    return t('tasks.review.mark')
+  }
+  return props.toggle
+    ? t('tasks.review.removeTooltip', { time: timeLabelOf(current.value) })
+    : t('tasks.review.activeTooltip', { time: timeLabelOf(current.value) })
+})
 
 function onMark() {
   if (pending.value) {
+    return
+  }
+  if (props.toggle && current.value) {
+    void unmarkReviewed(props.taskId)
     return
   }
   void markReviewed(props.taskId, props.reviewedAt)

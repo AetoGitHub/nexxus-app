@@ -1269,7 +1269,8 @@
       "empty": "No tasks this week",
       "dayEmpty": "No tasks",
       "retry": "Retry"
-    }
+    },
+    "responsibleLockedMine": "In My tasks the assignee is you. To pick other people use Overview, Groups or Projects."
   },
   "settings": {
     "title": "Settings",

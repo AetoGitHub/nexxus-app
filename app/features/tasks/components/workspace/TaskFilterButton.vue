@@ -35,12 +35,16 @@ const open = defineModel<boolean>('open', { default: false })
     <button
       type="button"
       disabled
-      class="inline-flex h-9 shrink-0 cursor-default items-center gap-1.5 rounded-[10px] border border-border-strong bg-card pl-3 pr-2.5 text-[13px] font-medium text-foreground opacity-50 pointer-coarse:h-10"
+      class="inline-flex h-9 shrink-0 cursor-default items-center gap-1.5 rounded-[10px] border pl-3 pr-2.5 text-[13px] font-medium pointer-coarse:h-10"
+      :class="active
+        ? 'border-primary/60 bg-aeto-teal-light text-aeto-teal-dark'
+        : 'border-border-strong bg-card text-foreground opacity-50'"
       :aria-label="disabledReason ? `${label}. ${disabledReason}` : label"
     >
       <UIcon v-if="icon" :name="icon" class="size-4 shrink-0" />
       {{ label }}
-      <UIcon name="i-lucide-chevron-down" class="size-4 shrink-0" />
+      <!-- Bloqueado y activo (p. ej. «Responsable: Yo» en Mis tareas): sin flecha, no se despliega. -->
+      <UIcon v-if="!active" name="i-lucide-chevron-down" class="size-4 shrink-0" />
     </button>
   </UTooltip>
 

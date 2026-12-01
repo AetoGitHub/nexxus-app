@@ -168,6 +168,13 @@ const responsibleLabel = computed(() => {
   return t('tasks.responsibleLabel', { name })
 })
 const responsibleActive = computed(() => isMineScope.value || selectedUsers.value.length > 0)
+
+// Mis tareas: el responsable queda fijo en mí. Si llega un `users` (enlace o filtro guardado de otra vista), se quita.
+watch([isMineScope, () => filters.value.users?.length ?? 0], ([mine, count]) => {
+  if (mine && count > 0) {
+    patch({ users: undefined })
+  }
+}, { immediate: true })
 function toggleUser(id: number) {
   const current = selectedUsers.value
   const next = current.includes(id) ? current.filter(value => value !== id) : [...current, id]
@@ -325,10 +332,14 @@ function toggleType(type: VisibleTaskType) {
       </TaskFilterButton>
 
       <!-- Responsable: mismo campo `users` de filtros avanzados. -->
+      <!-- En Mis tareas queda fijo en «Yo» (bloqueado); en Vista total / Grupos / Proyectos se elige. -->
       <TaskFilterButton
         v-model:open="responsibleOpen"
         :label="responsibleLabel"
         :active="responsibleActive"
+        :disabled="isMineScope"
+        :disabled-reason="isMineScope ? t('tasks.responsibleLockedMine') : undefined"
+        :icon="isMineScope ? 'i-lucide-lock' : undefined"
         content-class="w-72"
       >
         <div
