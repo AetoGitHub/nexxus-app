@@ -165,7 +165,7 @@ function onApproveClick() {
     </div>
 
     <!-- Tarea: título + chips chicos (prioridad, menciones, tipo, aprobaciones, revisada, tokens). -->
-    <div class="flex min-w-0 items-center gap-1.5 max-md:row-start-1 max-md:col-start-2">
+    <div class="flex min-w-0 items-center gap-1.5 max-md:col-span-2 max-md:row-start-1 max-md:col-start-2">
       <span
         class="min-w-0 text-[13px] font-medium leading-[18px] truncate"
         :class="task.status === 'complete' ? 'text-muted-foreground line-through' : 'text-foreground'"
@@ -183,7 +183,7 @@ function onApproveClick() {
         >
           <button
             type="button"
-            class="inline-flex size-6 items-center justify-center rounded-md bg-aeto-teal/15 text-aeto-teal-dark transition-colors hover:bg-aeto-teal/25 pointer-coarse:size-8"
+            class="inline-flex size-6 items-center justify-center rounded-md bg-aeto-teal/15 text-aeto-teal-dark transition-colors hover:bg-aeto-teal/25"
             :aria-label="t('tasks.table.hasFiles')"
             @click.stop="openAt('documents')"
           >
@@ -196,7 +196,7 @@ function onApproveClick() {
         >
           <button
             type="button"
-            class="inline-flex size-6 items-center justify-center rounded-md bg-aeto-teal/15 text-aeto-teal-dark transition-colors hover:bg-aeto-teal/25 pointer-coarse:size-8"
+            class="inline-flex size-6 items-center justify-center rounded-md bg-aeto-teal/15 text-aeto-teal-dark transition-colors hover:bg-aeto-teal/25"
             :aria-label="t('tasks.table.hasMessages')"
             @click.stop="openAt('messages')"
           >
@@ -217,7 +217,7 @@ function onApproveClick() {
         <TaskMentionBadge :mentions="task.mentions" />
         <span
           v-if="task.type !== 'manual'"
-          class="inline-flex size-[18px] items-center justify-center rounded-full bg-muted text-muted-foreground"
+          class="inline-flex size-[18px] items-center justify-center rounded-full bg-muted text-muted-foreground max-md:hidden"
           :title="t(typeMeta.labelKey)"
           :aria-label="t(typeMeta.labelKey)"
         >
@@ -225,7 +225,7 @@ function onApproveClick() {
         </span>
         <span
           v-if="closeApprovalsProgress"
-          class="inline-flex h-[18px] items-center gap-0.5 rounded-full bg-warning/15 px-1.5 font-mono text-[11px] font-medium text-warning-text"
+          class="inline-flex h-[18px] items-center gap-0.5 rounded-full bg-warning/15 px-1.5 font-mono text-[11px] font-medium text-warning-text max-md:hidden"
           :aria-label="t('tasks.toUpdate.closeApprovalsProgress', {
             closed: closeApprovalsProgress.closed,
             total: closeApprovalsProgress.total,
@@ -242,7 +242,8 @@ function onApproveClick() {
       </span>
     </div>
 
-    <!-- Segundo renglón en el teléfono; columnas propias desde md (display: contents). -->
+    <!-- Segundo renglón en el teléfono (proyecto · estado · fecha … responsables); columnas propias desde md
+         (display: contents). -->
     <div class="col-start-2 col-span-2 flex min-w-0 flex-nowrap items-center gap-x-2 overflow-hidden md:contents">
       <!-- Proyecto: alineado a la izquierda; si el nombre es largo se abrevia a su primera palabra y el cursor muestra
            el nombre completo. -->
@@ -313,7 +314,7 @@ function onApproveClick() {
 
     <!-- Acciones (pegaditas): 👆 dar token · 👁 marcar revisada · ↗ ver la tarea (· 🗑 eliminar en archivadas). -->
     <div
-      class="row-start-1 col-start-3 flex items-center justify-end gap-0.5 md:row-auto md:col-auto md:justify-center"
+      class="hidden items-center justify-center gap-0.5 md:flex"
       @click.stop
     >
       <TaskTokenButton
