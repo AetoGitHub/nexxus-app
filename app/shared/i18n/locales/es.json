@@ -1252,7 +1252,8 @@
       "unassigned": "Sin responsable",
       "editing": "Editando tarea",
       "noSubtasks": "Sin subtareas",
-      "viewAllDocuments": "Ver todos ({n})"
+      "viewAllDocuments": "Ver todos ({n})",
+      "options": "Opciones"
     },
     "calendarWeek": {
       "modeLabel": "Vista del calendario",
