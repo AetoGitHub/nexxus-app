@@ -16,7 +16,7 @@ export interface TaskTokenState {
 }
 
 export function useTaskTokenState() {
-  const { isReviewed } = useTaskReviewState()
+  const { reviewedAtOf } = useTaskReviewState()
   const states = useState<Record<number, TaskTokenState>>('task-tokens', () => ({}))
 
   function patch(taskId: number, change: (current: TaskTokenState) => TaskTokenState) {
@@ -36,21 +36,32 @@ export function useTaskTokenState() {
   }
 
   /**
-   * Orden de las listas, al instante y sin refrescar (igual que el backend):
-   * 1. más tokens primero (con los clics en vuelo);
-   * 2. con los mismos tokens, las no revisadas antes que las que marqué «Revisada»;
-   * 3. dentro de eso, el orden que ya traía la lista (la fecha que ordena el backend).
+   * Orden de las listas, al instante y sin refrescar (igual que el backend, `_review_penalty`):
+   * 1. las que marqué «Revisada» van SIEMPRE al final, sin importar sus tokens;
+   * 2. las no revisadas: más tokens primero (con los clics en vuelo) y luego el orden que ya traía la lista;
+   * 3. las revisadas entre sí: por hora de la marca, la más reciente hasta abajo.
    * Solo para listas que el backend ordena por tokens (no backlog, archivadas ni calendario).
    */
   function sortByTokens<T extends { id: number, tokens_count?: number, reviewed_at?: string | null }>(tasks: T[]): T[] {
     return tasks
-      .map((task, index) => ({
-        task,
-        index,
-        count: displayCount(task.id, task.tokens_count),
-        reviewed: isReviewed(task) ? 1 : 0,
-      }))
-      .sort((a, b) => b.count - a.count || a.reviewed - b.reviewed || a.index - b.index)
+      .map((task, index) => {
+        const reviewedAt = reviewedAtOf(task.id, task.reviewed_at)
+        return {
+          task,
+          index,
+          count: displayCount(task.id, task.tokens_count),
+          reviewedTime: reviewedAt ? new Date(reviewedAt).getTime() || 0 : null,
+        }
+      })
+      .sort((a, b) => {
+        if ((a.reviewedTime == null) !== (b.reviewedTime == null)) {
+          return a.reviewedTime == null ? -1 : 1
+        }
+        if (a.reviewedTime != null && b.reviewedTime != null) {
+          return a.reviewedTime - b.reviewedTime || a.index - b.index
+        }
+        return b.count - a.count || a.index - b.index
+      })
       .map(entry => entry.task)
   }
 

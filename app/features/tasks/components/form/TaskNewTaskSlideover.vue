@@ -47,6 +47,10 @@ import TaskArchiveRepeatModal from '~/features/tasks/components/form/TaskArchive
 import TaskUnarchiveProcessModal from '~/features/tasks/components/form/TaskUnarchiveProcessModal.vue'
 import TaskMessenger from '~/features/tasks/components/form/TaskMessenger.vue'
 import TaskAssigneeAvatars from '~/features/tasks/components/shared/TaskAssigneeAvatars.vue'
+import { useTaskReview } from '~/features/tasks/composables/shared/useTaskReview'
+import { useTaskReviewState } from '~/features/tasks/composables/shared/useTaskReviewState'
+import { useTaskTokens } from '~/features/tasks/composables/shared/useTaskTokens'
+import { useTaskTokenCooldown } from '~/features/tasks/composables/shared/useTaskTokenCooldown'
 import TaskReopenProcessModal from '~/features/tasks/components/form/TaskReopenProcessModal.vue'
 import TaskHistoryModal from '~/features/tasks/components/form/TaskHistoryModal.vue'
 import TaskReturnProcessModal from '~/features/tasks/components/form/TaskReturnProcessModal.vue'
@@ -2032,11 +2036,45 @@ const pageMenuItems = computed<DropdownMenuItem[][]>(() => {
   return main.length ? [main] : []
 })
 
+/** Revisada y toques de la página (para el menú ⋮ del teléfono). */
+const { reviewedAtOf, timeLabelOf } = useTaskReviewState()
+const { markReviewed, unmarkReviewed } = useTaskReview()
+const { displayCount, giveToken } = useTaskTokens()
+const { isCoolingDown: isTokenCoolingDown } = useTaskTokenCooldown()
+
 /**
- * Menú ⋯ «Opciones» del teléfono: ahí los íconos no caben junto al toque y la revisada, así que historial, editar,
- * archivar/desarchivar y regresar van juntos aquí (cada uno con su permiso de siempre).
+ * Menú ⋮ «Opciones» del teléfono: revisada, dar toque, historial, editar, regresar y archivar/desarchivar van juntos
+ * aquí (cada uno con su permiso de siempre).
  */
 const pageMobileMenuItems = computed<DropdownMenuItem[][]>(() => {
+  const quick: DropdownMenuItem[] = []
+  const detail = pageDetail.value
+  if (detail && !isBacklogMode.value) {
+    const reviewedAt = reviewedAtOf(detail.id, detail.reviewed_at)
+    // Igual que la ✓✓: marcar siempre vuelve a marcar; ya revisada, además sale la hora con la ✕ para quitarla.
+    quick.push({
+      label: t('tasks.review.mark'),
+      icon: 'i-lucide-check-check',
+      onSelect: () => { void markReviewed(detail.id, detail.reviewed_at) },
+    })
+    if (reviewedAt) {
+      quick.push({
+        label: t('tasks.detail.unmarkReviewed', { time: timeLabelOf(reviewedAt) }),
+        icon: 'i-lucide-x',
+        color: 'primary',
+        onSelect: () => { void unmarkReviewed(detail.id) },
+      })
+    }
+  }
+  if (detail) {
+    const tokens = displayCount(detail.id, detail.tokens_count)
+    quick.push({
+      label: t('tasks.detail.giveToken', { n: tokens }),
+      icon: 'i-lucide-pointer',
+      disabled: isTokenCoolingDown(detail.id),
+      onSelect: () => { void giveToken(detail.id) },
+    })
+  }
   const main: DropdownMenuItem[] = []
   if (canViewHistory.value) {
     main.push({ label: t('tasks.history.button'), icon: 'i-lucide-history', onSelect: openHistoryModal })
@@ -2045,6 +2083,9 @@ const pageMobileMenuItems = computed<DropdownMenuItem[][]>(() => {
     main.push({ label: t('tasks.form.edit'), icon: 'i-lucide-pencil', onSelect: startEditing })
   }
   const groups: DropdownMenuItem[][] = []
+  if (quick.length) {
+    groups.push(quick)
+  }
   if (main.length) {
     groups.push(main)
   }
@@ -2893,9 +2934,9 @@ const [DefineStatusActions, ReuseStatusActions] = createReusableTemplate()
 
         <template v-else-if="pageDetail">
           <!-- Encabezado: chips · nombre · acciones -->
-          <div class="flex flex-wrap items-start gap-3">
+          <div class="relative flex flex-wrap items-start gap-3">
             <div class="flex min-w-0 flex-[1_1_420px] flex-col gap-2">
-              <div class="flex flex-wrap items-center gap-1.5 text-xs">
+              <div class="flex flex-wrap items-center gap-1.5 text-xs max-sm:pr-11">
                 <span class="font-mono text-[13px] text-muted-foreground">TSK-{{ pageDetail.id }}</span>
                 <span
                   v-if="statusMeta"
@@ -2921,31 +2962,41 @@ const [DefineStatusActions, ReuseStatusActions] = createReusableTemplate()
                   v-if="props.authorizeMode"
                   class="inline-flex h-[22px] items-center rounded-full bg-warning/15 px-2 font-medium text-warning-text"
                 >{{ t('tasks.toUpdate.authorize.label') }}</span>
-                <TaskReviewChip
-                  :task-id="pageDetail.id"
-                  :reviewed-at="pageDetail.reviewed_at"
-                  :removable="!isBacklogMode"
-                />
+                <!-- Desde sm la única ✓✓ es el botón de acciones; aquí solo se ve en el teléfono (ahí el botón va en ⋮)
+                     o en backlog (no se puede marcar). -->
+                <span
+                  class="contents"
+                  :class="isBacklogMode ? '' : 'sm:hidden'"
+                >
+                  <TaskReviewChip
+                    :task-id="pageDetail.id"
+                    :reviewed-at="pageDetail.reviewed_at"
+                    :removable="!isBacklogMode"
+                  />
+                </span>
               </div>
               <h1 class="text-lg font-semibold leading-[26px] text-foreground [text-wrap:balance] sm:text-xl">
                 <MentionText :text="pageDetail.short_description" />
               </h1>
             </div>
 
-            <!-- En el teléfono las acciones van primero (arriba del nombre), alineadas a la derecha. -->
-            <div class="flex flex-wrap items-center gap-2 max-sm:order-first max-sm:w-full max-sm:justify-end">
+            <!-- En el teléfono el ⋮ va en el mismo renglón que el estado, a la derecha (sin renglón vacío arriba). -->
+            <div class="flex flex-wrap items-center gap-2 max-sm:absolute max-sm:-top-1.5 max-sm:right-0">
 
-              <TaskReviewButton
-                v-if="!isBacklogMode"
-                :task-id="pageDetail.id"
-                :reviewed-at="pageDetail.reviewed_at"
-              />
-              <TaskTokenButton
-                labeled
-                :task-id="pageDetail.id"
-                :count="pageDetail.tokens_count"
-                :givers="pageDetail.tokens_by_user ?? []"
-              />
+              <!-- Revisada y Dar toque: a la vista desde sm; en el teléfono van dentro de ⋮ «Opciones». -->
+              <span class="contents max-sm:hidden">
+                <TaskReviewButton
+                  v-if="!isBacklogMode"
+                  :task-id="pageDetail.id"
+                  :reviewed-at="pageDetail.reviewed_at"
+                />
+                <TaskTokenButton
+                  labeled
+                  :task-id="pageDetail.id"
+                  :count="pageDetail.tokens_count"
+                  :givers="pageDetail.tokens_by_user ?? []"
+                />
+              </span>
               <!-- Acción principal según estatus (en el teléfono va en la barra de abajo). -->
               <div
                 v-if="hasPageStatusActions || isEditing"

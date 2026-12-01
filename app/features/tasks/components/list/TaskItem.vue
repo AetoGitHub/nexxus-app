@@ -119,6 +119,10 @@ function openAt(section: 'documents' | 'messages') {
   void pushTaskDetail(router, route, props.task.id, section === 'documents' ? { tab: 'documents' } : { panel: 'messages' })
 }
 
+/** Bloques que comparten la tarjeta del teléfono y la fila de la tabla. */
+const [DefineCircle, ReuseCircle] = createReusableTemplate()
+const [DefineDue, ReuseDue] = createReusableTemplate()
+
 function onSelect() {
   emit('select', props.task.id)
 }
@@ -129,43 +133,79 @@ function onApproveClick() {
 </script>
 
 <template>
+  <DefineCircle>
+    <button
+      v-if="checkAction === 'approve' && canMove"
+      type="button"
+      class="flex size-5 shrink-0 items-center justify-center rounded-full border-2 border-muted-foreground/40 transition-colors hover:border-aeto-teal"
+      :disabled="approveLoading"
+      :aria-label="t('tasks.toUpdate.authorize.submit')"
+      @click.stop="onApproveClick"
+    >
+      <UIcon
+        v-if="approveLoading"
+        name="i-lucide-loader-circle"
+        class="size-3 animate-spin text-muted-foreground"
+      />
+    </button>
+    <TaskStatusCircle
+      v-else
+      :status="task.status"
+      :step="advanceStep"
+      :blocked="advanceBlocked"
+      :loading="advancing"
+      @advance="emit('advance', task.id)"
+    />
+  </DefineCircle>
+  <DefineDue>
+    <TaskQuickDuePopover
+      v-if="dueLabel && canEditDue"
+      :task-id="task.id"
+      :current-limit-day="limitDayOf(task)"
+    >
+      <button
+        type="button"
+        class="touch-target rounded-md px-1.5 py-0.5 font-mono text-xs tabular-nums transition-colors hover:bg-muted"
+        :class="isOverdue ? 'text-danger font-medium' : 'text-muted-foreground hover:text-foreground'"
+        :title="t('tasks.quickDue.title')"
+        :aria-label="`${t('tasks.quickDue.title')}: ${dueLabel}`"
+        @click.stop
+        @keydown.enter.stop
+        @keydown.space.stop
+      >
+        {{ dueLabel }}
+      </button>
+    </TaskQuickDuePopover>
+    <span
+      v-else-if="dueLabel"
+      class="px-1.5 font-mono text-xs tabular-nums"
+      :class="isOverdue ? 'text-danger font-medium' : 'text-muted-foreground'"
+    >
+      {{ dueLabel }}
+    </span>
+  </DefineDue>
+
   <div
     role="button"
     tabindex="0"
-    class="group relative grid grid-cols-[28px_minmax(0,1fr)_auto] items-center h-16 content-center gap-x-2 gap-y-1 overflow-hidden px-2 md:h-11 md:gap-y-0 cursor-pointer transition-colors hover:bg-input/60 focus-visible:outline-none focus-visible:bg-input/60"
-    :class="[TASK_TABLE_GRID, mentionsMe ? 'task-mention-me' : '', selected ? 'bg-aeto-teal-light/60' : '', reviewed ? 'opacity-75' : '']"
+    class="group relative cursor-pointer transition-colors hover:bg-input/60 focus-visible:outline-none focus-visible:bg-input/60"
+    :class="[mentionsMe ? 'task-mention-me' : '', selected ? 'bg-aeto-teal-light/60' : '', reviewed ? 'opacity-75' : '']"
     @click="onSelect"
     @keydown.enter.self.prevent="onSelect"
     @keydown.space.self.prevent="onSelect"
   >
+    <!-- Fila de la tabla (mismas columnas del encabezado en todas las pantallas; en el teléfono se desliza de lado). -->
+    <div
+      class="h-11 items-center gap-x-2 px-2 md:overflow-hidden"
+      :class="TASK_TABLE_GRID"
+    >
     <!-- ○ Avanzar a la siguiente fase (o aprobar directo en «Por aprobar»). -->
-    <div class="row-span-2 flex items-center justify-center self-center md:row-span-1">
-      <button
-        v-if="checkAction === 'approve' && canMove"
-        type="button"
-        class="flex size-5 shrink-0 items-center justify-center rounded-full border-2 border-muted-foreground/40 transition-colors hover:border-aeto-teal"
-        :disabled="approveLoading"
-        :aria-label="t('tasks.toUpdate.authorize.submit')"
-        @click.stop="onApproveClick"
-      >
-        <UIcon
-          v-if="approveLoading"
-          name="i-lucide-loader-circle"
-          class="size-3 animate-spin text-muted-foreground"
-        />
-      </button>
-      <TaskStatusCircle
-        v-else
-        :status="task.status"
-        :step="advanceStep"
-        :blocked="advanceBlocked"
-        :loading="advancing"
-        @advance="emit('advance', task.id)"
-      />
+    <div class="flex items-center justify-center">
+      <ReuseCircle />
     </div>
 
     <!-- Tarea: título + chips chicos (prioridad, menciones, tipo, aprobaciones, revisada, tokens). -->
-    <div class="flex min-w-0 items-center gap-1.5 max-md:col-span-2 max-md:row-start-1 max-md:col-start-2">
+    <div class="flex min-w-0 items-center gap-1.5">
       <span
         class="min-w-0 text-[13px] font-medium leading-[18px] truncate"
         :class="task.status === 'complete' ? 'text-muted-foreground line-through' : 'text-foreground'"
@@ -217,7 +257,7 @@ function onApproveClick() {
         <TaskMentionBadge :mentions="task.mentions" />
         <span
           v-if="task.type !== 'manual'"
-          class="inline-flex size-[18px] items-center justify-center rounded-full bg-muted text-muted-foreground max-md:hidden"
+          class="inline-flex size-[18px] items-center justify-center rounded-full bg-muted text-muted-foreground"
           :title="t(typeMeta.labelKey)"
           :aria-label="t(typeMeta.labelKey)"
         >
@@ -225,7 +265,7 @@ function onApproveClick() {
         </span>
         <span
           v-if="closeApprovalsProgress"
-          class="inline-flex h-[18px] items-center gap-0.5 rounded-full bg-warning/15 px-1.5 font-mono text-[11px] font-medium text-warning-text max-md:hidden"
+          class="inline-flex h-[18px] items-center gap-0.5 rounded-full bg-warning/15 px-1.5 font-mono text-[11px] font-medium text-warning-text"
           :aria-label="t('tasks.toUpdate.closeApprovalsProgress', {
             closed: closeApprovalsProgress.closed,
             total: closeApprovalsProgress.total,
@@ -234,29 +274,30 @@ function onApproveClick() {
           <UIcon name="i-lucide-check-check" class="size-3" />
           {{ closeApprovalsProgress.closed }}/{{ closeApprovalsProgress.total }}
         </span>
+        <!-- Solo informativa donde no se puede marcar (backlog); si se puede, la única ✓✓ es la de Acciones. -->
         <TaskReviewChip
+          v-if="reviewReadonly"
           :task-id="task.id"
           :reviewed-at="task.reviewed_at"
-          :removable="!reviewReadonly"
         />
       </span>
     </div>
 
     <!-- Segundo renglón en el teléfono (proyecto · estado · fecha … responsables); columnas propias desde md
          (display: contents). -->
-    <div class="col-start-2 col-span-2 flex min-w-0 flex-nowrap items-center gap-x-2 overflow-hidden md:contents">
+    <div class="contents">
       <!-- Proyecto: alineado a la izquierda; si el nombre es largo se abrevia a su primera palabra y el cursor muestra
            el nombre completo. -->
-      <span class="flex min-w-0 items-center md:px-2">
+      <span class="flex min-w-0 items-center px-2">
         <UTooltip
           :text="projectName ? (task.is_personal ? `${projectName} · ${t('privateProjects.lockTooltip')}` : projectName) : undefined"
           :disabled="!projectName"
           :content="{ side: 'top' }"
         >
-          <span class="flex min-w-0 max-w-full items-center gap-1.5 text-xs text-muted-foreground md:text-[13px]">
+          <span class="flex min-w-0 max-w-full items-center gap-1.5 text-[13px] text-muted-foreground">
             <UIcon
               :name="task.is_personal ? 'i-lucide-lock' : 'i-lucide-folder'"
-              class="size-3.5 shrink-0 md:size-4"
+              class="size-4 shrink-0"
             />
             <span class="truncate">{{ projectName ? shortProjectName : t('tasks.table.noProject') }}</span>
           </span>
@@ -264,7 +305,7 @@ function onApproveClick() {
       </span>
 
       <!-- Estado (columna fija de la tabla en todas las listas) -->
-      <span class="shrink-0 md:min-w-0">
+      <span class="min-w-0">
         <span
           class="inline-flex h-[22px] max-w-full items-center rounded-full px-2 text-xs font-medium"
           :class="taskStatusPillClass(task.status)"
@@ -274,7 +315,7 @@ function onApproveClick() {
       </span>
 
       <!-- Responsable: avatares centrados (uno o varios); hover con todos los asignados. En el teléfono, a la derecha. -->
-      <span class="flex shrink-0 items-center max-md:order-last max-md:ml-auto md:justify-center">
+      <span class="flex shrink-0 items-center justify-center">
         <TaskAssigneeAvatars
           popover
           :assignees="assignees"
@@ -283,38 +324,14 @@ function onApproveClick() {
       </span>
 
       <!-- Fecha límite (con el atajo para cambiarla) -->
-      <span class="flex shrink-0 items-center whitespace-nowrap md:justify-center">
-        <TaskQuickDuePopover
-          v-if="dueLabel && canEditDue"
-          :task-id="task.id"
-          :current-limit-day="limitDayOf(task)"
-        >
-          <button
-            type="button"
-            class="touch-target rounded-md px-1.5 py-0.5 font-mono text-xs tabular-nums transition-colors hover:bg-muted"
-            :class="isOverdue ? 'text-danger font-medium' : 'text-muted-foreground hover:text-foreground'"
-            :title="t('tasks.quickDue.title')"
-            :aria-label="`${t('tasks.quickDue.title')}: ${dueLabel}`"
-            @click.stop
-            @keydown.enter.stop
-            @keydown.space.stop
-          >
-            {{ dueLabel }}
-          </button>
-        </TaskQuickDuePopover>
-        <span
-          v-else-if="dueLabel"
-          class="px-1.5 font-mono text-xs tabular-nums"
-          :class="isOverdue ? 'text-danger font-medium' : 'text-muted-foreground'"
-        >
-          {{ dueLabel }}
-        </span>
+      <span class="flex shrink-0 items-center justify-center whitespace-nowrap">
+        <ReuseDue />
       </span>
     </div>
 
     <!-- Acciones (pegaditas): 👆 dar token · 👁 marcar revisada · ↗ ver la tarea (· 🗑 eliminar en archivadas). -->
     <div
-      class="hidden items-center justify-center gap-0.5 md:flex"
+      class="flex items-center justify-center gap-0.5"
       @click.stop
     >
       <TaskTokenButton
@@ -354,6 +371,7 @@ function onApproveClick() {
           @click="emit('delete', task.id)"
         />
       </UTooltip>
+    </div>
     </div>
   </div>
 </template>

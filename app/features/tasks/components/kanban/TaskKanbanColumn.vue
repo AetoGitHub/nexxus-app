@@ -134,7 +134,7 @@ function onDrop(event: DragEvent) {
        bajan con scroll infinito y sin barra visible. -->
   <section
     v-else
-    class="flex h-full min-h-0 w-[min(280px,82vw)] sm:w-[280px] shrink-0 snap-start flex-col rounded-[14px] border border-border bg-kanban-column p-2 transition-colors"
+    class="flex h-full min-h-0 w-[min(280px,82vw)] sm:w-[320px] shrink-0 snap-start flex-col rounded-[14px] border border-border bg-kanban-column p-2 transition-colors"
     :class="isDropTarget ? 'ring-2 ring-aeto-teal/40' : ''"
     @dragover="onDragOver"
     @drop="onDrop"
