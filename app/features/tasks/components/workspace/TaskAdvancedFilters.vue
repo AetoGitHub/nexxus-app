@@ -99,11 +99,17 @@ const {
 const showPrivateField = computed(() => privateProjects.value.length > 0 || filters.value.private !== undefined)
 
 /**
- * «Responsable» (`users`) se ofrece en todas las vistas: en las de equipo elige de quién ver tareas; en Mis tareas acota
- * mis tareas a las que comparto con esas personas (asignadas o revisoras del cierre).
+ * «Responsable» (`users`): en Mis tareas queda fijo en mí (no se ofrece); en Vista total, Grupos y Proyectos sí se puede
+ * elegir de quién ver tareas.
  */
+const { isAdminActive, isGroupActive, isProjectActive } = useTaskAdminView()
+const isMineScope = computed(() => !isAdminActive.value && !isGroupActive.value && !isProjectActive.value)
+
 const availableFields = computed(() =>
-  FIELDS.filter(field => field.id !== 'private' || showPrivateField.value),
+  FIELDS.filter(field =>
+    (field.id !== 'private' || showPrivateField.value)
+    && (field.id !== 'users' || !isMineScope.value),
+  ),
 )
 
 // ───────────────────────── Constructor ─────────────────────────

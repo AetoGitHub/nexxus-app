@@ -178,10 +178,14 @@ function onDragEnd() {
         <span class="truncate">{{ projectName || t('tasks.table.noProject') }}</span>
       </span>
 
-      <!-- 3. Uno tras otro: renglón de pills (si hay) y abajo el renglón de token · fecha · revisar · responsables.
-           El estado no va: lo dice la columna. Las pills nunca se parten en dos líneas. -->
+      <!-- 3. Uno tras otro: renglón de pills (estatus primero) y abajo el renglón de token · fecha · revisar · responsables.
+           Las pills nunca se parten en dos líneas. -->
       <div class="flex flex-col gap-2 text-xs">
         <div class="flex h-[22px] flex-nowrap items-center gap-1 overflow-hidden [&>*]:shrink-0 [&>*]:whitespace-nowrap">
+          <span
+            class="inline-flex h-[22px] items-center rounded-full px-2 font-medium"
+            :class="taskStatusPillClass(task.status)"
+          >{{ t(taskStatusMeta(task.status).labelKey) }}</span>
           <span
             v-if="priorityMeta"
             class="inline-flex h-[22px] items-center gap-1 rounded-full px-2 font-medium"
@@ -238,11 +242,6 @@ function onDragEnd() {
           >
             <UIcon name="i-lucide-message-circle" class="size-3" />
           </button>
-          <TaskReviewChip
-            :task-id="task.id"
-            :reviewed-at="task.reviewed_at"
-            :removable="!reviewReadonly"
-          />
         </div>
 
         <div class="flex h-6 items-center gap-1.5">
@@ -279,9 +278,15 @@ function onDragEnd() {
           >
             {{ dueLabel }}
           </span>
-          <!-- En backlog solo se muestra el chip «Revisada» (ahí no se reordena). -->
+          <!-- Una sola ✓✓: gris = sin revisar; verde = revisada (otro clic la quita). En backlog solo se muestra. -->
           <TaskReviewButton
             v-if="!reviewReadonly"
+            toggle
+            :task-id="task.id"
+            :reviewed-at="task.reviewed_at"
+          />
+          <TaskReviewChip
+            v-else
             :task-id="task.id"
             :reviewed-at="task.reviewed_at"
           />

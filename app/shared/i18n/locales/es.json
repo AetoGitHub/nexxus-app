@@ -1269,7 +1269,8 @@
       "empty": "Sin tareas esta semana",
       "dayEmpty": "Sin tareas",
       "retry": "Reintentar"
-    }
+    },
+    "responsibleLockedMine": "En Mis tareas el responsable eres tú. Para elegir a otras personas usa Vista total, Grupos o Proyectos."
   },
   "settings": {
     "title": "Configuración",
