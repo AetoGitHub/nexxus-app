@@ -1253,7 +1253,9 @@
       "editing": "Editing task",
       "noSubtasks": "No subtasks",
       "viewAllDocuments": "View all ({n})",
-      "options": "Options"
+      "options": "Options",
+      "unmarkReviewed": "Reviewed at {time} · remove",
+      "giveToken": "Give nudge ({n})"
     },
     "calendarWeek": {
       "modeLabel": "Calendar view",

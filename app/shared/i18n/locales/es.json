@@ -1253,7 +1253,9 @@
       "editing": "Editando tarea",
       "noSubtasks": "Sin subtareas",
       "viewAllDocuments": "Ver todos ({n})",
-      "options": "Opciones"
+      "options": "Opciones",
+      "unmarkReviewed": "Revisada a las {time} · quitar",
+      "giveToken": "Dar toque ({n})"
     },
     "calendarWeek": {
       "modeLabel": "Vista del calendario",
