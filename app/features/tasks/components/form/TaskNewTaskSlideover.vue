@@ -1992,7 +1992,8 @@ const pageReadOnlyNotice = computed(() => {
 
 /** Pestañas de la página: Info general · Subtareas N · Documentos N · Historial (con su permiso). */
 type PageTab = 'info' | 'subtasks' | 'documents' | 'history'
-const pageTab = ref<PageTab>(props.initialTab ?? 'info')
+// «history» ya no es pestaña (se abre en su ventana): un enlace viejo con ella cae en Info general.
+const pageTab = ref<PageTab>(props.initialTab && props.initialTab !== 'history' ? props.initialTab : 'info')
 if (props.initialPanel === 'messages') {
   mobilePanel.value = 'messages'
 }
@@ -2004,9 +2005,7 @@ const pageTabs = computed(() => {
     tabs.push({ id: 'subtasks', label: t('tasks.detail.tabs.subtasks'), count: pageDetail.value?.subtasks?.length ?? 0 })
   }
   tabs.push({ id: 'documents', label: t('tasks.detail.tabs.documents'), count: pageFiles.value.length })
-  if (canViewHistory.value) {
-    tabs.push({ id: 'history', label: t('tasks.detail.tabs.history') })
-  }
+  // Historial ya no es pestaña: se abre con su ícono 🕘 (o desde ⋯ en el teléfono).
   return tabs
 })
 
@@ -2031,6 +2030,41 @@ const pageMenuItems = computed<DropdownMenuItem[][]>(() => {
   }
   // Historial, editar y archivar/desarchivar van como íconos en el encabezado; aquí solo lo de regresar.
   return main.length ? [main] : []
+})
+
+/**
+ * Menú ⋯ «Opciones» del teléfono: ahí los íconos no caben junto al toque y la revisada, así que historial, editar,
+ * archivar/desarchivar y regresar van juntos aquí (cada uno con su permiso de siempre).
+ */
+const pageMobileMenuItems = computed<DropdownMenuItem[][]>(() => {
+  const main: DropdownMenuItem[] = []
+  if (canViewHistory.value) {
+    main.push({ label: t('tasks.history.button'), icon: 'i-lucide-history', onSelect: openHistoryModal })
+  }
+  if (canEditTask.value) {
+    main.push({ label: t('tasks.form.edit'), icon: 'i-lucide-pencil', onSelect: startEditing })
+  }
+  const groups: DropdownMenuItem[][] = []
+  if (main.length) {
+    groups.push(main)
+  }
+  groups.push(...pageMenuItems.value)
+  const danger: DropdownMenuItem[] = []
+  if (showArchiveProcess.value) {
+    danger.push({
+      label: isRepeatTask.value ? t('tasks.repeatArchive.submit') : t('tasks.processArchive.submit'),
+      icon: 'i-lucide-trash-2',
+      color: 'error',
+      onSelect: openArchiveProcessModal,
+    })
+  }
+  if (showUnarchiveProcess.value) {
+    danger.push({ label: t('tasks.processUnarchive.submit'), icon: 'i-lucide-archive-restore', onSelect: openUnarchiveProcessModal })
+  }
+  if (danger.length) {
+    groups.push(danger)
+  }
+  return groups
 })
 
 /** Botones de estatus compartidos entre el encabezado (escritorio) y la barra de abajo (teléfono). */
@@ -2919,7 +2953,8 @@ const [DefineStatusActions, ReuseStatusActions] = createReusableTemplate()
               >
                 <ReuseStatusActions />
               </div>
-              <!-- Acciones a la vista (como en el panel de antes): historial · archivar/desarchivar · editar. -->
+              <!-- Acciones a la vista (como en el panel de antes): historial · archivar/desarchivar · editar.
+                   En el teléfono van dentro de ⋯ «Opciones». -->
               <template v-if="!isEditing">
                 <UTooltip
                   v-if="canViewHistory"
@@ -2928,11 +2963,11 @@ const [DefineStatusActions, ReuseStatusActions] = createReusableTemplate()
                   <UButton
                     icon="i-lucide-history"
                     color="neutral"
-                    :variant="pageTab === 'history' ? 'soft' : 'ghost'"
+                    variant="ghost"
                     square
-                    class="size-9 rounded-[10px] text-muted-foreground"
+                    class="size-9 rounded-[10px] text-muted-foreground max-sm:hidden"
                     :aria-label="t('tasks.history.button')"
-                    @click="pageTab = 'history'"
+                    @click="openHistoryModal"
                   />
                 </UTooltip>
                 <UTooltip
@@ -2944,7 +2979,7 @@ const [DefineStatusActions, ReuseStatusActions] = createReusableTemplate()
                     color="error"
                     variant="soft"
                     square
-                    class="size-9 rounded-[10px]"
+                    class="size-9 rounded-[10px] max-sm:hidden"
                     :aria-label="isRepeatTask ? t('tasks.repeatArchive.submit') : t('tasks.processArchive.submit')"
                     @click="openArchiveProcessModal"
                   />
@@ -2958,7 +2993,7 @@ const [DefineStatusActions, ReuseStatusActions] = createReusableTemplate()
                     color="primary"
                     variant="ghost"
                     square
-                    class="size-9 rounded-[10px]"
+                    class="size-9 rounded-[10px] max-sm:hidden"
                     :aria-label="t('tasks.processUnarchive.submit')"
                     @click="openUnarchiveProcessModal"
                   />
@@ -2972,13 +3007,14 @@ const [DefineStatusActions, ReuseStatusActions] = createReusableTemplate()
                     color="neutral"
                     variant="ghost"
                     square
-                    class="size-9 rounded-[10px] text-muted-foreground"
+                    class="size-9 rounded-[10px] text-muted-foreground max-sm:hidden"
                     :aria-label="t('tasks.form.edit')"
                     :disabled="taskDetailQuery.isPending.value || taskDetailQuery.isError.value"
                     @click="startEditing"
                   />
                 </UTooltip>
               </template>
+              <!-- ⋯ en computadora: solo «Regresar a pendiente / backlog». -->
               <UDropdownMenu
                 v-if="pageMenuItems.length && !isEditing"
                 :items="pageMenuItems"
@@ -2989,8 +3025,23 @@ const [DefineStatusActions, ReuseStatusActions] = createReusableTemplate()
                   color="neutral"
                   variant="ghost"
                   square
-                  class="size-9 rounded-[10px] text-muted-foreground"
+                  class="size-9 rounded-[10px] text-muted-foreground max-sm:hidden"
                   :aria-label="t('tasks.detail.moreActions')"
+                />
+              </UDropdownMenu>
+              <!-- ⋯ «Opciones» en el teléfono: historial, editar, regresar y archivar. -->
+              <UDropdownMenu
+                v-if="pageMobileMenuItems.length && !isEditing"
+                :items="pageMobileMenuItems"
+                :content="{ align: 'end' }"
+              >
+                <UButton
+                  icon="i-lucide-ellipsis-vertical"
+                  color="neutral"
+                  variant="ghost"
+                  square
+                  class="size-9 rounded-[10px] text-muted-foreground sm:hidden"
+                  :aria-label="t('tasks.detail.options')"
                 />
               </UDropdownMenu>
             </div>
@@ -3678,12 +3729,6 @@ const [DefineStatusActions, ReuseStatusActions] = createReusableTemplate()
             </section>
             </template>
 
-            <!-- Historial (el mismo del botón de antes, dentro de la página) -->
-            <TaskHistoryModal
-              v-else-if="pageTab === 'history' && taskId != null && canViewHistory"
-              inline
-              :task-id="taskId"
-            />
           </template>
         </template>
       </div>

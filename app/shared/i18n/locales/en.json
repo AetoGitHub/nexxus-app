@@ -1252,7 +1252,8 @@
       "unassigned": "Unassigned",
       "editing": "Editing task",
       "noSubtasks": "No subtasks",
-      "viewAllDocuments": "View all ({n})"
+      "viewAllDocuments": "View all ({n})",
+      "options": "Options"
     },
     "calendarWeek": {
       "modeLabel": "Calendar view",
