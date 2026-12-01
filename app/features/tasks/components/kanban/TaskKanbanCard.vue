@@ -140,7 +140,7 @@ function onDragEnd() {
     <div
       role="button"
       tabindex="0"
-      class="relative w-full cursor-pointer text-left h-[150px] overflow-hidden rounded-[10px] border border-border bg-card p-3 flex flex-col gap-2.5 text-foreground hover:border-border-strong transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+      class="relative w-full cursor-pointer text-left max-h-[168px] overflow-hidden rounded-[10px] border border-border bg-card p-3 flex flex-col gap-2.5 text-foreground hover:border-border-strong transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
       :class="[selected ? 'ring-2 ring-aeto-teal/50' : '', mentionsMe ? 'task-mention-me' : '', reviewed ? 'opacity-75' : '']"
       @click="onSelect"
       @keydown.enter.self.prevent="onSelect"
@@ -158,11 +158,42 @@ function onDragEnd() {
           @advance="quickAdvance.advance(task)"
         />
         <p
-          class="min-w-0 flex-1 h-9 text-[13px] font-medium leading-[18px] line-clamp-2"
+          class="min-w-0 flex-1 text-[13px] font-medium leading-[18px] line-clamp-3"
           :title="task.short_description"
         >
           <MentionText :text="task.short_description" />
         </p>
+        <!-- 📎 archivos / 💬 mensajes (has_files / has_messages), al final del nombre: abren la tarea en esa sección. -->
+        <span
+          v-if="task.has_files || task.has_messages"
+          class="flex shrink-0 flex-col items-center gap-0.5"
+        >
+          <!-- Uno abajo del otro: archivo primero y mensaje abajo (si no hay archivo, mensaje va arriba). -->
+          <button
+            v-if="task.has_files"
+            type="button"
+            draggable="false"
+            data-no-drag
+            class="inline-flex size-[18px] items-center justify-center rounded-md bg-aeto-teal/15 text-aeto-teal-dark transition-colors hover:bg-aeto-teal/25"
+            :title="t('tasks.table.hasFiles')"
+            :aria-label="t('tasks.table.hasFiles')"
+            @click.stop="openAt('documents')"
+          >
+            <UIcon name="i-lucide-file-text" class="size-3" />
+          </button>
+          <button
+            v-if="task.has_messages"
+            type="button"
+            draggable="false"
+            data-no-drag
+            class="inline-flex size-[18px] items-center justify-center rounded-md bg-aeto-teal/15 text-aeto-teal-dark transition-colors hover:bg-aeto-teal/25"
+            :title="t('tasks.table.hasMessages')"
+            :aria-label="t('tasks.table.hasMessages')"
+            @click.stop="openAt('messages')"
+          >
+            <UIcon name="i-lucide-message-circle" class="size-3" />
+          </button>
+        </span>
       </div>
 
       <!-- 2. Proyecto: carpeta (o candado si es privado) + nombre, en texto tenue. -->
@@ -175,7 +206,18 @@ function onDragEnd() {
           :name="task.is_personal ? 'i-lucide-lock' : 'i-lucide-folder'"
           class="size-3.5 shrink-0"
         />
-        <span class="truncate">{{ projectName || t('tasks.table.noProject') }}</span>
+        <span class="min-w-0 flex-1 truncate">{{ projectName || t('tasks.table.noProject') }}</span>
+        <!-- @ menciones: a la derecha del proyecto (no le quita espacio a la fecha de abajo). -->
+        <span
+          v-if="task.mentions?.length"
+          class="flex shrink-0 items-center"
+          data-no-drag
+        >
+          <TaskMentionBadge
+            :mentions="task.mentions"
+            size="xs"
+          />
+        </span>
       </span>
 
       <!-- 3. Uno tras otro: renglón de pills (estatus primero) y abajo el renglón de token · fecha · revisar · responsables.
@@ -216,32 +258,6 @@ function onDragEnd() {
             <UIcon name="i-lucide-check-check" class="size-3 shrink-0" />
             {{ closeApprovalsProgress.closed }}/{{ closeApprovalsProgress.total }}
           </span>
-          <TaskMentionBadge :mentions="task.mentions" />
-          <!-- 📎 archivos / 💬 mensajes (has_files / has_messages): abren la tarea en esa sección. -->
-          <button
-            v-if="task.has_files"
-            type="button"
-            draggable="false"
-            data-no-drag
-            class="inline-flex h-[22px] items-center rounded-full bg-aeto-teal/15 px-1.5 text-aeto-teal-dark transition-colors hover:bg-aeto-teal/25"
-            :title="t('tasks.table.hasFiles')"
-            :aria-label="t('tasks.table.hasFiles')"
-            @click.stop="openAt('documents')"
-          >
-            <UIcon name="i-lucide-file-text" class="size-3" />
-          </button>
-          <button
-            v-if="task.has_messages"
-            type="button"
-            draggable="false"
-            data-no-drag
-            class="inline-flex h-[22px] items-center rounded-full bg-aeto-teal/15 px-1.5 text-aeto-teal-dark transition-colors hover:bg-aeto-teal/25"
-            :title="t('tasks.table.hasMessages')"
-            :aria-label="t('tasks.table.hasMessages')"
-            @click.stop="openAt('messages')"
-          >
-            <UIcon name="i-lucide-message-circle" class="size-3" />
-          </button>
         </div>
 
         <div class="flex h-6 items-center gap-1.5">
@@ -278,10 +294,10 @@ function onDragEnd() {
           >
             {{ dueLabel }}
           </span>
-          <!-- Una sola ✓✓: gris = sin revisar; verde = revisada (otro clic la quita). En backlog solo se muestra. -->
+          <!-- Una sola ✓✓: clic = marcar (siempre vuelve a marcar); revisada, el cursor muestra la hora y la ✕ para
+               quitarla. En backlog solo se muestra. -->
           <TaskReviewButton
             v-if="!reviewReadonly"
-            toggle
             :task-id="task.id"
             :reviewed-at="task.reviewed_at"
           />

@@ -2051,18 +2051,20 @@ const pageMobileMenuItems = computed<DropdownMenuItem[][]>(() => {
   const detail = pageDetail.value
   if (detail && !isBacklogMode.value) {
     const reviewedAt = reviewedAtOf(detail.id, detail.reviewed_at)
-    quick.push(reviewedAt
-      ? {
-          label: t('tasks.detail.unmarkReviewed', { time: timeLabelOf(reviewedAt) }),
-          icon: 'i-lucide-check-check',
-          color: 'primary',
-          onSelect: () => { void unmarkReviewed(detail.id) },
-        }
-      : {
-          label: t('tasks.review.mark'),
-          icon: 'i-lucide-check-check',
-          onSelect: () => { void markReviewed(detail.id, detail.reviewed_at) },
-        })
+    // Igual que la ✓✓: marcar siempre vuelve a marcar; ya revisada, además sale la hora con la ✕ para quitarla.
+    quick.push({
+      label: t('tasks.review.mark'),
+      icon: 'i-lucide-check-check',
+      onSelect: () => { void markReviewed(detail.id, detail.reviewed_at) },
+    })
+    if (reviewedAt) {
+      quick.push({
+        label: t('tasks.detail.unmarkReviewed', { time: timeLabelOf(reviewedAt) }),
+        icon: 'i-lucide-x',
+        color: 'primary',
+        onSelect: () => { void unmarkReviewed(detail.id) },
+      })
+    }
   }
   if (detail) {
     const tokens = displayCount(detail.id, detail.tokens_count)
@@ -2960,11 +2962,18 @@ const [DefineStatusActions, ReuseStatusActions] = createReusableTemplate()
                   v-if="props.authorizeMode"
                   class="inline-flex h-[22px] items-center rounded-full bg-warning/15 px-2 font-medium text-warning-text"
                 >{{ t('tasks.toUpdate.authorize.label') }}</span>
-                <TaskReviewChip
-                  :task-id="pageDetail.id"
-                  :reviewed-at="pageDetail.reviewed_at"
-                  :removable="!isBacklogMode"
-                />
+                <!-- Desde sm la única ✓✓ es el botón de acciones; aquí solo se ve en el teléfono (ahí el botón va en ⋮)
+                     o en backlog (no se puede marcar). -->
+                <span
+                  class="contents"
+                  :class="isBacklogMode ? '' : 'sm:hidden'"
+                >
+                  <TaskReviewChip
+                    :task-id="pageDetail.id"
+                    :reviewed-at="pageDetail.reviewed_at"
+                    :removable="!isBacklogMode"
+                  />
+                </span>
               </div>
               <h1 class="text-lg font-semibold leading-[26px] text-foreground [text-wrap:balance] sm:text-xl">
                 <MentionText :text="pageDetail.short_description" />

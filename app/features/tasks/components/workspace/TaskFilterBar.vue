@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import TaskAdvancedFilters from '~/features/tasks/components/workspace/TaskAdvancedFilters.vue'
 import TaskFilterButton from '~/features/tasks/components/workspace/TaskFilterButton.vue'
+import TaskFilterSearch from '~/features/tasks/components/workspace/TaskFilterSearch.vue'
 import TaskPrivacyFilter from '~/features/tasks/components/workspace/TaskPrivacyFilter.vue'
 import { useProfiles } from '~/features/auth/composables/useProfiles'
 import { profileFullName } from '~/features/auth/utils/profile-appearance.util'
@@ -43,6 +44,13 @@ const { projects: privateProjects } = usePrivateProjects()
 function patch(next: Partial<TaskListFilters>) {
   filters.value = { ...filters.value, ...next }
 }
+
+/** Filtros en el teléfono: van dentro de un panel que abre «Filtros». */
+const [DefineFilters, ReuseFilters] = createReusableTemplate()
+const [DefineGroupBy, ReuseGroupBy] = createReusableTemplate()
+const mobileFiltersOpen = ref(false)
+/** Solo se monta una versión (franja o panel): si las dos existían, compartían el «abierto» y salían dos listas. */
+const isDesktopFilters = useMediaQuery('(min-width: 768px)')
 
 // ───────────── Privacidad ─────────────
 /** Solo con proyectos privados (o con un valor ya aplicado, para poder quitarlo). */
@@ -208,13 +216,9 @@ function toggleType(type: VisibleTaskType) {
 </script>
 
 <template>
-  <div class="flex items-center gap-2 max-md:flex-nowrap max-md:overflow-x-auto max-md:-mx-3 max-md:px-3 max-md:pb-1 md:flex-wrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-    <TaskPrivacyFilter
-      v-if="showPrivacy"
-      :model-value="filters.private"
-      @update:model-value="patch({ private: $event })"
-    />
-
+  <div>
+  <!-- Agrupar: en la franja (computadora) y, en el teléfono, afuera junto a «Filtros». -->
+  <DefineGroupBy>
     <!-- Agrupar (antes «Ver por»). -->
     <TaskFilterButton
       v-if="!hideGroupBy"
@@ -237,6 +241,17 @@ function toggleType(type: VisibleTaskType) {
         </button>
       </template>
     </TaskFilterButton>
+  </DefineGroupBy>
+
+  <!-- Los mismos filtros en la franja (computadora) y dentro de «Filtros» (teléfono). -->
+  <DefineFilters>
+    <TaskPrivacyFilter
+      v-if="showPrivacy"
+      :model-value="filters.private"
+      @update:model-value="patch({ private: $event })"
+    />
+
+    <span class="contents max-md:hidden"><ReuseGroupBy /></span>
 
     <template v-if="!authorizeMode">
       <!-- Estado: pendiente, en progreso, en revisión, rechazada. -->
@@ -281,14 +296,10 @@ function toggleType(type: VisibleTaskType) {
         :active="selectedProjects.length > 0"
         content-class="w-72"
       >
-        <UInput
+        <TaskFilterSearch
           v-model="projectSearchTerm"
-          icon="i-lucide-search"
-          size="sm"
-          class="mb-1 w-full"
           :placeholder="t('tasks.filterSelectSearch')"
           :loading="isSearchingProjects"
-          autofocus
         />
         <div class="max-h-64 overflow-y-auto">
           <p
@@ -349,13 +360,9 @@ function toggleType(type: VisibleTaskType) {
           <UIcon name="i-lucide-user-check" class="mt-px size-4 shrink-0 text-primary" />
           <span>{{ t('tasks.responsibleHintMine') }}</span>
         </div>
-        <UInput
+        <TaskFilterSearch
           v-model="peopleSearch"
-          icon="i-lucide-search"
-          size="sm"
-          class="mb-1 w-full"
           :placeholder="t('tasks.filterSelectSearch')"
-          autofocus
         />
         <div class="max-h-64 overflow-y-auto">
           <p
@@ -448,5 +455,49 @@ function toggleType(type: VisibleTaskType) {
     </span>
 
     <slot />
+  </DefineFilters>
+
+  <!-- Computadora / tablet: la franja de siempre. -->
+  <div
+    v-if="isDesktopFilters"
+    class="flex flex-wrap items-center gap-2"
+  >
+    <ReuseFilters />
+  </div>
+
+  <!-- Teléfono: «Agrupar» a la vista y «Filtros (n)», que abre el resto en un panel desde abajo. -->
+  <div
+    v-else
+    class="flex items-center gap-2"
+  >
+    <ReuseGroupBy />
+    <UDrawer
+      v-model:open="mobileFiltersOpen"
+      direction="bottom"
+      :title="t('tasks.filters')"
+      :ui="{ content: 'max-h-[85dvh]', body: 'overflow-y-auto scrollbar-none pb-[calc(1rem+env(safe-area-inset-bottom))]' }"
+    >
+      <button
+        type="button"
+        class="inline-flex h-10 items-center gap-2 rounded-[10px] border px-3 text-[13px] font-medium transition-colors"
+        :class="activeFilterCount > 0
+          ? 'border-primary bg-aeto-teal-light text-aeto-teal-dark'
+          : 'border-border-strong bg-card text-foreground'"
+      >
+        <UIcon name="i-lucide-sliders-horizontal" class="size-4" />
+        {{ t('tasks.filters') }}
+        <span
+          v-if="activeFilterCount > 0"
+          class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 font-mono text-[11px] font-semibold text-on-teal"
+        >{{ activeFilterCount }}</span>
+      </button>
+
+      <template #body>
+        <div class="flex flex-wrap items-center gap-2">
+          <ReuseFilters />
+        </div>
+      </template>
+    </UDrawer>
+  </div>
   </div>
 </template>

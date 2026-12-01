@@ -73,6 +73,8 @@ defineProps<{
 }>()
 
 const { t } = useI18n()
+/** En pantallas táctiles el buscador de los selectores no se enfoca solo: primero se ve la lista (el teclado la tapaba). */
+const isTouchInput = useMediaQuery('(pointer: coarse)')
 const toast = useToast()
 const { projects, items: projectItems } = useProjectsDropdown()
 const { projects: privateProjects } = usePrivateProjects()
@@ -658,7 +660,7 @@ const modalDescription = computed(() => {
                 value-key="value"
                 :items="listItems(fieldId)"
                 :placeholder="t('tasks.advancedFilters.listPlaceholder')"
-                :search-input="fieldId === 'type' || fieldId === 'status' ? false : { placeholder: t('tasks.filterSelectSearch') }"
+                :search-input="fieldId === 'type' || fieldId === 'status' ? false : { placeholder: t('tasks.filterSelectSearch'), autofocus: !isTouchInput }"
                 size="sm"
                 class="w-full"
                 @update:model-value="setListValue(fieldId, $event as (number | string)[])"

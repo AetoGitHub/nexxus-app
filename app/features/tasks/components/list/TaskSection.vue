@@ -75,7 +75,7 @@ useIntersectionObserver(loadMoreSentinel, ([entry]) => {
   <!-- Subdivisión de la tabla única (TaskTable): renglón colapsable con su nombre y conteo, y sus filas debajo. -->
   <section>
     <div
-      class="flex h-10 items-center gap-2 bg-card px-3 sm:px-4"
+      class="flex h-10 items-center gap-2 bg-card px-3 sm:px-4 max-md:sticky max-md:left-0 max-md:w-[calc(100vw-2.75rem)]"
       :class="open ? 'border-b border-border' : ''"
     >
       <button

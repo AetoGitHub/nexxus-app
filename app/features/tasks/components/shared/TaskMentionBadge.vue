@@ -97,8 +97,9 @@ const ariaLabel = computed(() =>
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  border-radius: 0.375rem;
-  padding: 0.125rem 0.375rem;
+  height: 22px;
+  border-radius: 9999px;
+  padding: 0 0.5rem;
   font-size: 0.75rem;
   line-height: 1rem;
   font-weight: 500;
@@ -107,6 +108,8 @@ const ariaLabel = computed(() =>
 }
 
 .task-mention-badge--xs {
+  height: auto;
+  border-radius: 0.375rem;
   font-size: 0.6875rem;
   line-height: 0.875rem;
   padding: 0.0625rem 0.3125rem;

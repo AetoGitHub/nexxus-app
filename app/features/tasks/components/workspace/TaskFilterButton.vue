@@ -24,6 +24,23 @@ const props = withDefaults(
 )
 
 const open = defineModel<boolean>('open', { default: false })
+
+/**
+ * En pantallas táctiles el popover no enfoca nada al abrirse: si lo hacía, enfocaba el buscador (Proyecto,
+ * Responsable…) y salía el teclado tapando la lista. El buscador solo se activa si la persona lo toca.
+ */
+const isTouchInput = useMediaQuery('(pointer: coarse)')
+const popoverContent = computed(() => ({
+  side: 'bottom' as const,
+  align: 'start' as const,
+  sideOffset: 6,
+  collisionPadding: 8,
+  onOpenAutoFocus: (event: Event) => {
+    if (isTouchInput.value) {
+      event.preventDefault()
+    }
+  },
+}))
 </script>
 
 <template>
@@ -51,7 +68,7 @@ const open = defineModel<boolean>('open', { default: false })
   <UPopover
     v-else
     v-model:open="open"
-    :content="{ side: 'bottom', align: 'start', sideOffset: 6, collisionPadding: 8 }"
+    :content="popoverContent"
     :ui="{ content: `${props.contentClass} max-w-[calc(100vw-1rem)] p-1.5` }"
   >
     <button

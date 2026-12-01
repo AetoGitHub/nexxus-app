@@ -103,7 +103,7 @@ function canCreateInColumn(columnId: string | number) {
     class="h-full min-h-0 w-full overflow-x-auto overflow-y-hidden overscroll-x-contain touch-pan-x max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-px-3"
   >
     <div v-if="loading && !localColumns.length" class="flex h-full items-stretch gap-3 px-0.5 pb-1.5">
-      <USkeleton v-for="n in 3" :key="n" class="h-full w-[min(280px,82vw)] sm:w-[280px] shrink-0 rounded-[14px]" />
+      <USkeleton v-for="n in 3" :key="n" class="h-full w-[min(280px,82vw)] sm:w-[320px] shrink-0 rounded-[14px]" />
     </div>
 
     <p v-else-if="error" class="px-2 py-6 text-sm text-error">
