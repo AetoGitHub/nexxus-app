@@ -2101,6 +2101,48 @@
       "people": "{n} person | {n} people",
       "projects": "{n} project | {n} projects"
     },
+    "activeOnly": {
+      "label": "Only with activity",
+      "hiddenPeople": "{count} person with no activity in the period hidden | {count} people with no activity in the period hidden",
+      "hiddenProjects": "{count} project with no activity in the period hidden | {count} projects with no activity in the period hidden"
+    },
+    "pdf": {
+      "reportTitle": "Dashboard report",
+      "period": "Period",
+      "compared": "Compared with",
+      "generatedAt": "Generated on",
+      "filterScope": "Scope",
+      "filterPeriod": "Period",
+      "index": "Contents",
+      "page": "Page {page} of {total}",
+      "noData": "No data for this period.",
+      "unattended": "{count} unattended",
+      "distributionLegend": "Priority distribution: R = quick, N = normal, A = high, U = urgent.",
+      "error": "The report could not be generated",
+      "filters": "Applied filters",
+      "continued": "continued",
+      "vsPrevious": "vs previous period",
+      "noTrend": "No trend",
+      "attentionHints": {
+        "urgent": "Urgent tasks in the period nobody has handled"
+      },
+      "sections": {
+        "kpis": "Key indicators"
+      },
+      "columns": {
+        "indicator": "Indicator",
+        "value": "Value",
+        "goal": "Goal",
+        "previous": "Previous",
+        "delta": "Change",
+        "detail": "Detail",
+        "load": "Load",
+        "range": "Range",
+        "status": "Status",
+        "count": "Count",
+        "concept": "Item"
+      }
+    },
     "attention": {
       "title": "Needs attention",
       "urgent": "unattended urgency | unattended urgencies",

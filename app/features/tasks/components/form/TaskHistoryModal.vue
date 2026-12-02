@@ -434,7 +434,7 @@ function fileName(url: string): string {
                   v-else-if="historyDetailString(phase.process, 'comment').trim()"
                   class="whitespace-pre-line break-words text-sm"
                 >
-                  {{ historyDetailString(phase.process, 'comment') }}
+                  <MentionText :text="historyDetailString(phase.process, 'comment')" />
                 </p>
                 <p
                   v-else
@@ -697,7 +697,7 @@ function fileName(url: string): string {
                       v-if="historyDetailString(event, 'comment')"
                       class="whitespace-pre-line rounded-lg bg-muted/40 px-3 py-2 text-xs text-muted-foreground"
                     >
-                      {{ historyDetailString(event, 'comment') }}
+                      <MentionText :text="historyDetailString(event, 'comment')" />
                     </p>
                   </div>
 

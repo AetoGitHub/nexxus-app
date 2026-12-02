@@ -166,6 +166,8 @@ export interface ApiPagination {
 export interface ApiPeopleResponse extends ApiPeriodInfo {
   people: ApiPersonRow[]
   pagination: ApiPagination | null
+  /** Con `active_only=true`: filas sin actividad en el periodo que se quitaron (0 sin el filtro). */
+  inactive_hidden?: number
 }
 
 /** Fila de `people/?export=true`: sin `trend.series` (el Excel solo usa `delta` y `direction`). */
@@ -174,6 +176,7 @@ export type ApiPersonExportRow = Omit<ApiPersonRow, 'trend'> & { trend: Pick<Api
 export interface ApiPeopleExportResponse extends ApiPeriodInfo {
   people: ApiPersonExportRow[]
   pagination: null
+  inactive_hidden?: number
 }
 
 export interface ApiProjectRow {
@@ -201,4 +204,6 @@ export interface ApiProjectRow {
 export interface ApiProjectsResponse extends ApiPeriodInfo {
   projects: ApiProjectRow[]
   pagination: ApiPagination | null
+  /** Con `active_only=true`: proyectos sin actividad en el periodo que se quitaron (0 sin el filtro). */
+  inactive_hidden?: number
 }

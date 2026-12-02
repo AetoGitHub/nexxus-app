@@ -23,6 +23,8 @@
     "@vueuse/nuxt": "^14.3.0",
     "docx-preview": "^0.4.1",
     "html-to-image": "^1.11.13",
+    "jspdf": "2.5.2",
+    "jspdf-autotable": "3.8.4",
     "jszip": "3.10.1",
     "nuxt": "^4.4.8",
     "pdfjs-dist": "4.10.38",

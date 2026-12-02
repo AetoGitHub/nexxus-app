@@ -8,7 +8,7 @@ import { formatPercent } from '~/features/dashboard/utils/dashboard.util'
  * - Urgencias sin atender (KPI IUR).
  * - Personas en el rango más bajo de carga productiva (0–9 %), de la distribución de carga.
  * - Cierres por aprobar (mismo conteo del menú «Por aprobar»; solo con su permiso).
- * Lo que aún no tiene datos (o backend, como Nexxtep) se muestra difuminado con «En proceso».
+ * Lo que aún no tiene datos se muestra difuminado con «En proceso».
  */
 const props = defineProps<{
   kpis: ApiKpis | null | undefined
@@ -136,26 +136,5 @@ function onItemClick(item: AttentionItem) {
         </span>
       </span>
     </button>
-
-    <!-- Nexxtep: aún sin backend → difuminado con «En proceso». -->
-    <div class="relative mt-auto overflow-hidden rounded-[10px] border border-dashed border-border-strong p-2.5">
-      <div
-        class="flex select-none flex-wrap items-center gap-2.5 blur-[2px]"
-        aria-hidden="true"
-      >
-        <span class="min-w-0 flex-1 text-xs leading-4 text-muted-foreground">
-          {{ t('dashboard.attention.nexxtepHint') }}
-        </span>
-        <span class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[10px] border border-border-strong bg-card px-3 text-[13px] font-medium text-foreground">
-          <UIcon name="i-lucide-sparkles" class="size-[18px] text-aeto-teal" />
-          {{ t('dashboard.attention.nexxtepButton') }}
-        </span>
-      </div>
-      <span class="absolute inset-0 grid place-items-center">
-        <span class="rounded-full border border-border bg-card/90 px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">
-          {{ t('dashboard.attention.inProgress') }}
-        </span>
-      </span>
-    </div>
   </section>
 </template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DashboardActiveOnlySwitch from '~/features/dashboard/components/shared/DashboardActiveOnlySwitch.vue'
 import DashboardBlockState from '~/features/dashboard/components/shared/DashboardBlockState.vue'
 import DashboardPriorityDistribution from '~/features/dashboard/components/shared/DashboardPriorityDistribution.vue'
 import DashboardSortButton from '~/features/dashboard/components/shared/DashboardSortButton.vue'
@@ -41,6 +42,8 @@ const search = defineModel<string>('search', { required: true })
 /** `campo` ascendente o `-campo` descendente (`ordering` del backend). */
 const ordering = defineModel<string>('ordering', { required: true })
 const page = defineModel<number>('page', { required: true })
+/** «Solo con actividad»: oculta a las personas sin tareas en el periodo (lo filtra el backend). */
+const activeOnly = defineModel<boolean>('activeOnly', { required: true })
 
 defineEmits<{
   retry: []
@@ -148,6 +151,10 @@ async function exportExcel() {
       </h2>
 
       <div class="flex flex-wrap items-center gap-2">
+        <DashboardActiveOnlySwitch
+          v-model="activeOnly"
+          class="mr-1"
+        />
         <DashboardTableSearch
           v-model="search"
           :placeholder="t('dashboard.individual.searchPlaceholder')"
@@ -237,7 +244,8 @@ async function exportExcel() {
                     :size="28"
                     :font-size="11"
                   />
-                  <span class="font-semibold text-foreground">{{ row.name }}</span>
+                  <!-- Nombre en una sola línea (en el teléfono la tabla se desliza a los lados). -->
+                  <span class="whitespace-nowrap font-semibold text-foreground">{{ row.name }}</span>
                 </div>
               </td>
 
@@ -394,6 +402,15 @@ async function exportExcel() {
         </table>
       </div>
     </DashboardBlockState>
+
+    <!-- Cuántas personas sin actividad quitó «Solo con actividad». -->
+    <p
+      v-if="activeOnly && (data?.inactive_hidden ?? 0) > 0"
+      class="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground"
+    >
+      <UIcon name="i-lucide-eye-off" class="size-3.5 shrink-0" />
+      {{ t('dashboard.activeOnly.hiddenPeople', data!.inactive_hidden!) }}
+    </p>
 
     <DashboardTablePagination
       v-model:page="page"
