@@ -89,6 +89,7 @@ import {
   buildTaskUploadFileName,
 } from '~/features/tasks/utils/form/task-file-upload.util'
 import { taskAssigneeName, taskStatusMeta, taskStatusPillClass } from '~/features/tasks/utils/task-format.util'
+import { personInitials } from '~/features/tasks/utils/task-initials.util'
 import type { ToUpdateSectionId } from '~/features/to-update/types/to-update.types'
 
 interface NewTaskFormState extends NewTaskFormInput {
@@ -778,8 +779,36 @@ const userItems = computed(() =>
   ),
 )
 
+/**
+ * Lo seleccionado va arriba (en el orden en que se eligió) y el resto debajo en su orden normal: al deseleccionar,
+ * la opción vuelve a bajar a su lugar.
+ */
+function selectedFirst<T extends { value: string | number }>(
+  items: T[],
+  selected: Array<string | number | undefined | null>,
+): T[] {
+  const chosen = selected.filter((value): value is string | number => value != null)
+  if (!chosen.length) {
+    return items
+  }
+  const byValue = new Map(items.map(item => [item.value, item]))
+  const top = chosen.map(value => byValue.get(value)).filter((item): item is T => item != null)
+  const topValues = new Set(top.map(item => item.value))
+  return [...top, ...items.filter(item => !topValues.has(item.value))]
+}
+
 const userSelectItems = computed(() =>
   withEmptySelectItems(userItems.value, t('common.noUsers'), {
+    pending: usersQuery.isPending.value || isSearchingUsers.value,
+  }),
+)
+
+/** Responsable(s): los elegidos arriba. */
+const assigneeSelectItems = computed(() => selectedFirst(userItems.value, state.assignedTo))
+
+/** Revisores del cierre múltiple: los elegidos arriba. */
+const reviewerSelectItems = computed(() =>
+  withEmptySelectItems(selectedFirst(userItems.value, state.taskReviewer), t('common.noUsers'), {
     pending: usersQuery.isPending.value || isSearchingUsers.value,
   }),
 )
@@ -817,12 +846,13 @@ const privateProjectItems = computed(() => {
 })
 
 const projectItems = computed(() => {
-  const items = withSelectedItems(
+  // El proyecto elegido va arriba de su grupo.
+  const items = selectedFirst(withSelectedItems(
     fetchedProjectItems.value,
     [state.project],
     [...allProjectItems.value, ...detailProjectFallbackItems.value],
-  )
-  const privateItems = privateProjectItems.value
+  ), [state.project])
+  const privateItems = selectedFirst(privateProjectItems.value, [state.project])
   if (!projectsQuery.isPending.value && !isSearchingProjects.value && fetchedProjectItems.value.length === 0 && !privateItems.length) {
     return [{
       label: t('tasks.form.createProject'),
@@ -834,10 +864,13 @@ const projectItems = computed(() => {
     return items
   }
   // Dos grupos: primero «Mis proyectos privados» (suelen ser pocos y los más usados) y luego los de la compañía.
-  return [
-    [{ type: 'label' as const, label: t('privateProjects.form.privateGroup') }, ...privateItems],
-    [...(items.length ? [{ type: 'label' as const, label: t('privateProjects.form.companyGroup') }] : []), ...items],
-  ]
+  // Si el elegido es de la compañía, su grupo va primero: así el seleccionado queda hasta arriba de toda la lista.
+  const privateGroup = [{ type: 'label' as const, label: t('privateProjects.form.privateGroup') }, ...privateItems]
+  const companyGroup = [...(items.length ? [{ type: 'label' as const, label: t('privateProjects.form.companyGroup') }] : []), ...items]
+  const selectedIsCompany = state.project != null
+    && !privateItems.some(item => item.value === state.project)
+    && items.some(item => item.value === state.project)
+  return selectedIsCompany ? [companyGroup, privateGroup] : [privateGroup, companyGroup]
 })
 
 /** Al elegir un proyecto privado la tarea queda solo para mí: sin otros asignados, sin revisores ni cierre múltiple. */
@@ -907,7 +940,12 @@ onBeforeUnmount(() => clearTimeout(autoReviewerTimer))
 
 /** Selector de responsables del backlog: en un proyecto privado solo el dueño. */
 const backlogAssigneeItems = computed(() =>
-  isPersonalProject.value ? currentUserFallbackItems.value : userSelectItems.value,
+  isPersonalProject.value
+    ? currentUserFallbackItems.value
+    // Los elegidos arriba.
+    : withEmptySelectItems(selectedFirst(userItems.value, backlogAssigneesModel.value), t('common.noUsers'), {
+        pending: usersQuery.isPending.value || isSearchingUsers.value,
+      }),
 )
 
 /** Crear un backlog permite elegirlos; en el detalle de un backlog que ya los tiene se muestran de solo lectura. */
@@ -1159,6 +1197,14 @@ function startEditing() {
   }
   submitError.value = ''
   mobilePanel.value = 'detail'
+  // Al entrar a editar, el formulario arranca con lo que ya tiene la tarea (nombre, descripción, proyecto,
+  // responsables, fechas, prioridad, tipo…), aunque el detalle haya llegado antes de montar el formulario.
+  const detail = taskDetailQuery.data.value
+  if (detail) {
+    applyFormInput(taskDetailToFormInput(detail))
+    existingAttachments.value = [...(detail.files ?? [])]
+    hasHydratedDetail.value = true
+  }
   state.setAsMaster = false
   state.applyToAll = false
   isEditing.value = true
@@ -1201,8 +1247,11 @@ const showSetAsMaster = computed(() =>
   isRepeatSeriesEdit.value && generatedFromId.value != null,
 )
 
-/** apply_to_all en instancias o en la maestra (generated_from null). */
-const showApplyToAll = computed(() => isRepeatSeriesEdit.value)
+/**
+ * apply_to_all solo en ocurrencias generadas: el backend lo rechaza en la maestra (en la maestra los cambios ya
+ * son los de la serie).
+ */
+const showApplyToAll = computed(() => isRepeatSeriesEdit.value && generatedFromId.value != null)
 
 function cancelEditing() {
   submitError.value = ''
@@ -1675,6 +1724,8 @@ watch(
     }
     hasHydratedDetail.value = true
   },
+  // Inmediato: en la página de la tarea el detalle puede venir ya de caché al montar.
+  { immediate: true },
 )
 
 
@@ -1939,6 +1990,12 @@ const pageDue = computed(() => {
   return { label: `${formatPageDay(day)} · ${relative}`, overdue }
 })
 
+/** Quién creó la tarea (nombre y apellidos), para el encabezado. */
+const pageCreatorName = computed(() => {
+  const creator = pageDetail.value?.created_by
+  return creator ? `${creator.first_name ?? ''} ${creator.last_name ?? ''}`.trim() : ''
+})
+
 const pageCreated = computed(() => {
   const detail = pageDetail.value
   if (!detail) {
@@ -2126,12 +2183,15 @@ const [DefineStatusActions, ReuseStatusActions] = createReusableTemplate()
       />
       <UButton
         :label="isPromotingBacklog ? t('tasks.form.promoteToPending') : t('tasks.form.save')"
-        color="primary"
+        :color="canSubmit ? 'primary' : 'neutral'"
+        :variant="canSubmit ? 'solid' : 'soft'"
         type="submit"
         :form="formId"
         :loading="isSaving"
         :disabled="isSaving || !canSubmit"
-        class="h-9 rounded-[10px] font-semibold text-on-teal max-sm:flex-1 max-sm:justify-center disabled:opacity-50"
+        :icon="canSubmit ? undefined : 'i-lucide-lock'"
+        class="h-9 rounded-[10px] font-semibold max-sm:flex-1 max-sm:justify-center"
+        :class="canSubmit ? 'text-on-teal' : 'cursor-not-allowed text-muted-foreground disabled:opacity-100'"
       />
     </template>
     <template v-else>
@@ -2370,7 +2430,7 @@ const [DefineStatusActions, ReuseStatusActions] = createReusableTemplate()
               v-model="state.taskReviewer"
               multiple
               size="sm"
-              :items="userSelectItems"
+              :items="reviewerSelectItems"
               :placeholder="t('tasks.form.multipleClose.searchPlaceholder')"
               :loading="usersQuery.isPending.value"
               :disabled="isReadOnly"
@@ -2587,7 +2647,7 @@ const [DefineStatusActions, ReuseStatusActions] = createReusableTemplate()
               v-model:search-term="userSearchTerm"
               multiple
               value-key="value"
-              :items="userItems"
+              :items="assigneeSelectItems"
               :placeholder="t('tasks.form.assignedToPlaceholder')"
               :loading="usersQuery.isPending.value"
               icon="i-lucide-user-search"
@@ -2858,14 +2918,16 @@ const [DefineStatusActions, ReuseStatusActions] = createReusableTemplate()
         />
         <UButton
           :label="t('tasks.form.create')"
-          color="primary"
+          :color="canSubmit ? 'primary' : 'neutral'"
+          :variant="canSubmit ? 'solid' : 'soft'"
           type="submit"
           :form="formId"
           :loading="isSaving"
           :disabled="isSaving"
           :aria-disabled="!canSubmit"
-          class="h-10 justify-center rounded-[10px] px-4 font-semibold text-on-teal max-sm:flex-1 sm:h-9"
-          :class="canSubmit ? 'shadow-[0_4px_20px_rgba(40,205,168,0.35)]' : 'opacity-50'"
+          :icon="canSubmit ? undefined : 'i-lucide-lock'"
+          class="h-10 justify-center rounded-[10px] px-4 font-semibold max-sm:flex-1 sm:h-9"
+          :class="canSubmit ? 'text-on-teal shadow-[0_4px_20px_rgba(40,205,168,0.35)]' : 'cursor-not-allowed text-muted-foreground'"
           @click="onCreateClick"
         />
       </div>
@@ -2933,6 +2995,17 @@ const [DefineStatusActions, ReuseStatusActions] = createReusableTemplate()
         />
 
         <template v-else-if="pageDetail">
+          <!-- Editando (computadora): solo los botones Cancelar / Guardar, arriba a la derecha donde van las acciones, y
+               fijos al bajar por el formulario (sin barra: alto 0, flotan sobre el contenido). -->
+          <div
+            v-if="isEditing || isPromotingBacklog"
+            class="pointer-events-none sticky top-2 z-20 -mb-3.5 hidden h-0 justify-end sm:flex"
+          >
+            <div class="pointer-events-auto flex items-center gap-2 rounded-xl bg-background/90 p-1 shadow-sm backdrop-blur">
+              <ReuseStatusActions />
+            </div>
+          </div>
+
           <!-- Encabezado: chips · nombre · acciones -->
           <div class="relative flex flex-wrap items-start gap-3">
             <div class="flex min-w-0 flex-[1_1_420px] flex-col gap-2">
@@ -2953,6 +3026,23 @@ const [DefineStatusActions, ReuseStatusActions] = createReusableTemplate()
                 </span>
                 <span class="inline-flex h-[22px] items-center rounded-md border border-border px-2 text-muted-foreground">
                   {{ t(`tasks.types.${state.type}`) }}
+                </span>
+                <!-- Quién la creó. -->
+                <span
+                  v-if="pageCreatorName"
+                  class="inline-flex h-[22px] min-w-0 max-w-full items-center gap-1 rounded-md border border-border pl-0.5 pr-2 text-muted-foreground"
+                  :title="pageCreated"
+                >
+                  <!-- Círculo de quien la creó (como en la tabla de datos). -->
+                  <UserAvatar
+                    :user-id="pageDetail.created_by!.id"
+                    :initials="personInitials(pageCreatorName)"
+                    :name="pageCreatorName"
+                    :size="18"
+                    :font-size="8"
+                    class="shrink-0"
+                  />
+                  <span class="truncate">{{ t('tasks.detail.createdByLabel', { name: pageCreatorName }) }}</span>
                 </span>
                 <span
                   v-if="isArchived"
@@ -2983,8 +3073,12 @@ const [DefineStatusActions, ReuseStatusActions] = createReusableTemplate()
             <!-- En el teléfono el ⋮ va en el mismo renglón que el estado, a la derecha (sin renglón vacío arriba). -->
             <div class="flex flex-wrap items-center gap-2 max-sm:absolute max-sm:-top-1.5 max-sm:right-0">
 
-              <!-- Revisada y Dar toque: a la vista desde sm; en el teléfono van dentro de ⋮ «Opciones». -->
-              <span class="contents max-sm:hidden">
+              <!-- Revisada y Dar toque: a la vista desde sm; en el teléfono van dentro de ⋮ «Opciones». Al editar
+                   se ocultan: ahí va Cancelar / Guardar, fijo arriba. -->
+              <span
+                v-if="!isEditing && !isPromotingBacklog"
+                class="contents max-sm:hidden"
+              >
                 <TaskReviewButton
                   v-if="!isBacklogMode"
                   :task-id="pageDetail.id"
@@ -2997,9 +3091,10 @@ const [DefineStatusActions, ReuseStatusActions] = createReusableTemplate()
                   :givers="pageDetail.tokens_by_user ?? []"
                 />
               </span>
-              <!-- Acción principal según estatus (en el teléfono va en la barra de abajo). -->
+              <!-- Acción principal según estatus (en el teléfono va en la barra de abajo). Editando, Cancelar / Guardar
+                   van en el bloque fijo de arriba (mismo lugar, pero se queda a la vista al bajar). -->
               <div
-                v-if="hasPageStatusActions || isEditing"
+                v-if="hasPageStatusActions && !isEditing && !isPromotingBacklog"
                 class="hidden items-center gap-2 sm:flex"
               >
                 <ReuseStatusActions />
@@ -3384,7 +3479,7 @@ const [DefineStatusActions, ReuseStatusActions] = createReusableTemplate()
                 v-model:search-term="userSearchTerm"
                 multiple
                 value-key="value"
-                :items="userItems"
+                :items="assigneeSelectItems"
                 :placeholder="t('tasks.form.assignedToPlaceholder')"
                 :loading="usersQuery.isPending.value"
                 :disabled="isReadOnly"
@@ -3623,7 +3718,21 @@ const [DefineStatusActions, ReuseStatusActions] = createReusableTemplate()
               <div class="flex min-w-0 flex-col gap-0.5 bg-card px-3.5 py-2.5">
                 <span class="text-xs font-medium text-muted-foreground">{{ t('tasks.detail.facts.created') }}</span>
                 <UTooltip :text="pageCreated">
-                  <span class="truncate font-mono text-[13px] text-muted-foreground">{{ pageCreated }}</span>
+                  <!-- «1 dic 2026 · 15:39 · por (CS)»: el nombre completo va en el tooltip. -->
+                  <span class="flex min-w-0 items-center gap-1.5 font-mono text-[13px] text-muted-foreground">
+                    <span class="truncate">{{ formatPageDateTime(pageDetail.created_at) }}</span>
+                    <template v-if="pageDetail.created_by">
+                      <span class="shrink-0">· {{ t('tasks.detail.createdBy', { name: '' }).trim() }}</span>
+                      <UserAvatar
+                        :user-id="pageDetail.created_by.id"
+                        :initials="personInitials(pageCreatorName)"
+                        :name="pageCreatorName"
+                        :size="20"
+                        :font-size="9"
+                        class="shrink-0"
+                      />
+                    </template>
+                  </span>
                 </UTooltip>
               </div>
               <div class="flex min-w-0 flex-col gap-0.5 bg-card px-3.5 py-2.5">

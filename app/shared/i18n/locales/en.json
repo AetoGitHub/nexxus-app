@@ -1241,6 +1241,7 @@
       },
       "moreActions": "More actions",
       "createdBy": "by {name}",
+      "createdByLabel": "Created by {name}",
       "closeByAssignee": "Closed by the assignee",
       "closeReviewers": "Approved by: {names}",
       "today": "today",

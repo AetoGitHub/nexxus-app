@@ -108,7 +108,8 @@ export function taskDetailToFormInput(detail: TaskDetail): NewTaskFormInput {
     urgent,
     requiresCloseFile: detail.requires_close_file === true,
     effort: urgent ? undefined : priorityToEffort(detail.priority),
-    repeatConfig: parseRepeatConfig(detail.repeat_config),
+    // El detalle la manda como `recurrence_config` (maestra u ocurrencia); `repeat_config` por compatibilidad.
+    repeatConfig: parseRepeatConfig(detail.recurrence_config ?? detail.repeat_config),
   }
 }
 

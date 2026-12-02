@@ -100,10 +100,10 @@ function canCreateInColumn(columnId: string | number) {
     scroll X en el board (touch-pan-x en mobile), scroll Y independiente por columna.
   -->
   <div
-    class="h-full min-h-0 w-full overflow-x-auto overflow-y-hidden overscroll-x-contain touch-pan-x max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-px-3"
+    class="h-full min-h-0 w-full overflow-x-auto overflow-y-hidden overscroll-x-contain touch-pan-x scrollbar-none max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-px-3"
   >
     <div v-if="loading && !localColumns.length" class="flex h-full items-stretch gap-3 px-0.5 pb-1.5">
-      <USkeleton v-for="n in 3" :key="n" class="h-full w-[min(280px,82vw)] sm:w-[320px] shrink-0 rounded-[14px]" />
+      <USkeleton v-for="n in 3" :key="n" class="h-full w-[min(280px,82vw)] sm:w-auto sm:min-w-[300px] sm:flex-1 shrink-0 rounded-[14px]" />
     </div>
 
     <p v-else-if="error" class="px-2 py-6 text-sm text-error">
@@ -116,7 +116,9 @@ function canCreateInColumn(columnId: string | number) {
 
     <!-- Todas las columnas al mismo nivel (alto completo del tablero); cada una baja con scroll infinito y sin
          barra visible. En el teléfono se acomodan una por una al deslizar (snap). -->
-    <div v-else class="flex h-full min-h-0 items-stretch gap-3 min-w-max pb-1.5 px-0.5">
+    <!-- Computadora: el tablero ocupa todo el ancho y las columnas se reparten el espacio (mín. 300 px cada una; si no
+         caben, scroll horizontal). -->
+    <div v-else class="flex h-full min-h-0 items-stretch gap-3 max-sm:min-w-max sm:w-full pb-1.5 px-0.5">
       <TaskKanbanColumn
         v-for="column in localColumns"
         :key="column.id"

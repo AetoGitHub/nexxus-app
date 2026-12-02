@@ -134,7 +134,7 @@ function onDrop(event: DragEvent) {
        bajan con scroll infinito y sin barra visible. -->
   <section
     v-else
-    class="flex h-full min-h-0 w-[min(280px,82vw)] sm:w-[320px] shrink-0 snap-start flex-col rounded-[14px] border border-border bg-kanban-column p-2 transition-colors"
+    class="flex h-full min-h-0 w-[min(280px,82vw)] sm:w-auto sm:min-w-[300px] sm:flex-1 shrink-0 snap-start flex-col rounded-[14px] border border-border bg-kanban-column p-2 transition-colors"
     :class="isDropTarget ? 'ring-2 ring-aeto-teal/40' : ''"
     @dragover="onDragOver"
     @drop="onDrop"
@@ -156,10 +156,10 @@ function onDrop(event: DragEvent) {
         :style="{ backgroundColor: column.color }"
         aria-hidden="true"
       />
-      <h3 class="min-w-0 flex-1 truncate text-[13px] font-semibold text-foreground">
+      <h3 class="min-w-0 truncate text-[13px] font-semibold text-foreground">
         {{ columnTitle }}
       </h3>
-      <slot name="header-extra" />
+      <!-- Conteo pegado al nombre («Pendiente 23»). -->
       <span
         v-if="column.count !== undefined"
         class="shrink-0 font-mono text-[13px] font-medium text-muted-foreground"
@@ -167,6 +167,8 @@ function onDrop(event: DragEvent) {
         {{ column.count }}
       </span>
       <TaskSectionBadgeFallback v-else />
+      <span class="flex-1" aria-hidden="true" />
+      <slot name="header-extra" />
     </header>
 
     <div class="mt-2 flex min-h-0 flex-1 flex-col">

@@ -19,6 +19,7 @@ const emit = defineEmits<{
   select: [taskId: number, sectionId: ToUpdateSectionId]
 }>()
 
+const { t } = useI18n()
 const { columns, acceptedFilter } = useToUpdateKanban(() => props.filters)
 // Una tarea que exige evidencia no se autoriza al soltarla: se abre su detalle para subirla al chat.
 const { requestMove } = useToUpdateKanbanMove({ onNeedsEvidence: taskId => onSelect(taskId) })
@@ -57,11 +58,30 @@ function onMove(payload: KanbanTaskMove) {
     @move="onMove"
   >
     <template #column-header-extra="{ column }">
-      <TaskKanbanCompleteFilter
-        v-if="column.id === 'accepted'"
-        v-model:mode="acceptedFilter.mode.value"
-        v-model:range="acceptedFilter.range.value"
-      />
+      <template v-if="column.id === 'accepted'">
+        <!-- Teléfono: un solo botón «Ver todas» / «Esta semana» (igual que en la lista). -->
+        <button
+          type="button"
+          class="inline-flex h-6 shrink-0 items-center gap-1 rounded-md border px-2 text-xs font-medium transition-colors sm:hidden"
+          :class="acceptedFilter.mode.value === 'all'
+            ? 'border-primary/60 bg-aeto-teal-light text-aeto-teal-dark'
+            : 'border-border-strong bg-input text-muted-foreground'"
+          :aria-pressed="acceptedFilter.mode.value === 'all'"
+          @click="acceptedFilter.mode.value = acceptedFilter.mode.value === 'all' ? 'week' : 'all'"
+        >
+          <UIcon
+            :name="acceptedFilter.mode.value === 'all' ? 'i-lucide-calendar-days' : 'i-lucide-list'"
+            class="size-3.5 shrink-0"
+          />
+          {{ t(acceptedFilter.mode.value === 'all' ? 'tasks.kanban.completeFilter.week' : 'tasks.kanban.completeFilter.all') }}
+        </button>
+        <!-- Computadora: semana · rango · todas. -->
+        <TaskKanbanCompleteFilter
+          v-model:mode="acceptedFilter.mode.value"
+          v-model:range="acceptedFilter.range.value"
+          class="max-sm:hidden"
+        />
+      </template>
     </template>
   </TaskKanbanBoard>
 </template>

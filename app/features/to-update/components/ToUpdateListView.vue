@@ -5,6 +5,7 @@ import type { TaskListFilters } from '~/features/tasks/types/task.types'
 import type { ToUpdateSectionId } from '~/features/to-update/types/to-update.types'
 import { findPendingCloseApproval } from '~/features/tasks/utils/form/task-form.util'
 import { useAuthorizeCloseApproval } from '~/features/tasks/composables/form/useAuthorizeCloseApproval'
+import { useKanbanCompleteDateFilter } from '~/features/tasks/composables/kanban/useKanbanCompleteDateFilter'
 
 const props = withDefaults(
   defineProps<{
@@ -22,7 +23,13 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const { user } = useAuth()
-const { sections } = useToUpdateTasks(() => props.filters)
+/**
+ * Aceptadas: por default solo las de la semana actual (se manda date_from/date_to de lunes a domingo); «Ver todas»
+ * quita el rango. Solo afecta a esa sección y a su conteo, no al resto.
+ */
+const acceptedFilter = useKanbanCompleteDateFilter()
+const acceptedMode = acceptedFilter.mode
+const { sections } = useToUpdateTasks(() => props.filters, acceptedFilter.query)
 const { mutateAsync: authorizeCloseApproval } = useAuthorizeCloseApproval()
 
 /** Tareas con la autorización en curso, para el spinner del check. */
@@ -70,6 +77,28 @@ async function onApprove(taskId: number) {
       :approving-ids="approvingIds"
       @select="emit('select', $event, section.id)"
       @approve="onApprove"
-    />
+    >
+      <template
+        v-if="section.id === 'accepted'"
+        #afterTitle
+      >
+        <!-- Un solo botón: con la semana actual dice «Ver todas»; con todas, «Esta semana» para regresar. -->
+        <button
+          type="button"
+          class="inline-flex h-6 items-center gap-1 rounded-md border px-2 text-xs font-medium transition-colors"
+          :class="acceptedMode === 'all'
+            ? 'border-primary/60 bg-aeto-teal-light text-aeto-teal-dark'
+            : 'border-border-strong bg-input text-muted-foreground hover:text-foreground'"
+          :aria-pressed="acceptedMode === 'all'"
+          @click="acceptedMode = acceptedMode === 'all' ? 'week' : 'all'"
+        >
+          <UIcon
+            :name="acceptedMode === 'all' ? 'i-lucide-calendar-days' : 'i-lucide-list'"
+            class="size-3.5 shrink-0"
+          />
+          {{ t(acceptedMode === 'all' ? 'tasks.kanban.completeFilter.week' : 'tasks.kanban.completeFilter.all') }}
+        </button>
+      </template>
+    </TaskSection>
   </TaskTable>
 </template>

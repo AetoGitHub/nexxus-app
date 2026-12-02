@@ -79,8 +79,10 @@ function backToHub() {
 </script>
 
 <template>
+  <!-- La barra lateral es oscura en ambos temas (sistema de diseño Nexxus): la clase `dark` le aplica la paleta
+       oscura solo a ella; el resto de la app sigue en el tema elegido. -->
   <aside
-    class="hidden md:flex shrink-0 flex-col bg-sidebar border-r border-sidebar-border transition-[width] duration-200"
+    class="dark hidden md:flex shrink-0 flex-col bg-sidebar text-foreground [color-scheme:dark] border-r border-sidebar-border transition-[width] duration-200"
     :class="collapsed ? 'w-16' : 'w-56'"
   >
     <div
@@ -97,7 +99,7 @@ function backToHub() {
           class="inline-flex items-center rounded-md transition-opacity hover:opacity-80"
           @click="backToHub"
         >
-          <NexxusLogo :collapsed="collapsed" class="h-9" />
+          <NexxusLogo :collapsed="collapsed" force-dark class="h-9" />
         </button>
       </UTooltip>
     </div>

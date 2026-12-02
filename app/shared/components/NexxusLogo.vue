@@ -4,16 +4,19 @@ defineOptions({ inheritAttrs: false })
 const attrs = useAttrs()
 const colorMode = useColorMode()
 
-const isDark = computed(() => colorMode.value === 'dark')
-
 interface Props {
   /** When true, shows only the isotipo (mark) instead of the full wordmark. */
   collapsed?: boolean
+  /** Siempre la versión para fondo oscuro (barra lateral, que es oscura en ambos temas). */
+  forceDark?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   collapsed: false,
+  forceDark: false,
 })
+
+const isDark = computed(() => props.forceDark || colorMode.value === 'dark')
 
 /** Transparent PNG variants for UI (no baked background). */
 const LOGO = {

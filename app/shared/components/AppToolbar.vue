@@ -102,6 +102,8 @@ const isTaskWorkspace = computed(() => {
     || path.startsWith('/tasks/admin')
     || path.startsWith('/tasks/group')
     || path.startsWith('/tasks/project')
+    // Por aprobar también usa el espacio de trabajo (lee los filtros de la URL): busca en esa misma vista.
+    || path.startsWith('/tasks/pending-approval')
 })
 
 const routeSearch = computed(() => {
@@ -159,11 +161,28 @@ function clearSearch() {
   }
 }
 
+/** ⌘K en Mac / Ctrl+K en Windows: enfoca el buscador (también si el cursor está en otro campo) y selecciona lo escrito. */
+const isMac = computed(() => import.meta.client && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent))
+const shortcutHint = computed(() => (isMac.value ? '⌘K' : 'Ctrl K'))
+
+function focusSearch() {
+  if (!searchEnabled) {
+    return
+  }
+  const input = searchInput.value
+  // En el teléfono el campo va oculto: se abre la barra de búsqueda móvil.
+  if (!input || input.offsetParent === null) {
+    mobileSearchOpen.value = true
+    return
+  }
+  input.focus()
+  input.select()
+}
+
 defineShortcuts({
-  meta_k: () => {
-    if (searchEnabled) {
-      searchInput.value?.focus()
-    }
+  meta_k: {
+    usingInput: true,
+    handler: focusSearch,
   },
 })
 
@@ -269,6 +288,12 @@ const profileOpen = ref(false)
         >
           <UIcon name="i-lucide-x" class="size-3.5" />
         </button>
+        <!-- Atajo para llegar al buscador desde cualquier lugar. -->
+        <kbd
+          v-else
+          class="hidden shrink-0 items-center rounded-md border border-border-strong bg-card px-1.5 font-mono text-[11px] leading-5 text-muted-foreground lg:inline-flex"
+          aria-hidden="true"
+        >{{ shortcutHint }}</kbd>
       </label>
       <UChip
         :show="!!search.trim()"

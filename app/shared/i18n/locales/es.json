@@ -1241,6 +1241,7 @@
       },
       "moreActions": "Más acciones",
       "createdBy": "por {name}",
+      "createdByLabel": "Creada por {name}",
       "closeByAssignee": "La cierra el responsable",
       "closeReviewers": "Aprueban: {names}",
       "today": "hoy",
