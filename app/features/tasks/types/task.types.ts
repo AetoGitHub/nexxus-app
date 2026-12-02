@@ -469,6 +469,8 @@ export interface TaskDetail extends Omit<Task, 'assigned_to'> {
   assigned_to: TaskDetailAssignee[]
   recurrence: boolean
   repeat_config?: TaskRepeatConfig | null
+  /** Repetición de la serie: la de la maestra, o de la que salió si es una ocurrencia generada. */
+  recurrence_config?: TaskRepeatConfig | null
   /** Id de la tarea maestra; null si esta es la original. */
   generated_from: number | null
   finish_at: string | null

@@ -80,8 +80,8 @@ useIntersectionObserver(loadMoreSentinel, ([entry]) => {
     >
       <button
         type="button"
-        class="flex min-w-0 flex-1 items-center gap-2 self-stretch text-left text-[13px] font-semibold transition-colors"
-        :class="minimal ? 'text-muted-foreground hover:text-foreground' : 'text-foreground'"
+        class="flex min-w-0 items-center gap-2 self-stretch text-left text-[13px] font-semibold transition-colors"
+        :class="[minimal ? 'text-muted-foreground hover:text-foreground' : 'text-foreground', $slots.afterTitle ? '' : 'flex-1']"
         :aria-expanded="open"
         @click="open = !open"
       >
@@ -101,6 +101,16 @@ useIntersectionObserver(loadMoreSentinel, ([entry]) => {
         >{{ count }}</span>
         <TaskSectionBadgeFallback v-else />
       </button>
+      <!-- Control pegado al título (p. ej. «Ver todas» de Aceptadas). -->
+      <template v-if="$slots.afterTitle">
+        <div
+          class="flex shrink-0 items-center"
+          @click.stop
+        >
+          <slot name="afterTitle" />
+        </div>
+        <span class="flex-1" aria-hidden="true" />
+      </template>
       <div
         v-if="$slots.toolbar"
         class="flex shrink-0 items-center"
