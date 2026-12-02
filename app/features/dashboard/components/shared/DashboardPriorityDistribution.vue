@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import DashboardDonut from '~/features/dashboard/components/shared/DashboardDonut.vue'
 import type { ApiPriorityDistribution } from '~/features/dashboard/types/dashboard-api.types'
 import { TONE_TEXT } from '~/features/dashboard/utils/dashboard.util'
 
@@ -17,14 +16,10 @@ const HIGH_TEXT = 'text-orange-600 dark:text-orange-500'
 </script>
 
 <template>
-  <div class="flex items-center gap-2">
-    <DashboardDonut
-      :quick="distribution.quick"
-      :normal="distribution.normal"
-      :high="distribution.complex"
-      :urgent="distribution.urgent"
-    />
-    <ul class="font-mono text-[10px] leading-tight">
+  <!-- Sin dona: las cuatro letras en un solo renglón (R · N · A · U). -->
+  <div class="flex items-center">
+    <!-- Divididas con una línea vertical entre cada una. -->
+    <ul class="flex items-center divide-x divide-border-strong whitespace-nowrap font-mono text-[11px] leading-tight [&>li]:px-1.5 [&>li:first-child]:pl-0 [&>li:last-child]:pr-0">
       <li :class="TONE_TEXT.good">
         R {{ distribution.quick }}
       </li>

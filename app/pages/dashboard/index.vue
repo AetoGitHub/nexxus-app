@@ -16,7 +16,11 @@ import {
   useDashboardPeople,
   useDashboardPeopleExport,
   useDashboardProjects,
+  useDashboardProjectsExport,
 } from '~/features/dashboard/composables/useDashboardApi'
+import { exportDashboardPdf } from '~/features/dashboard/utils/dashboard-pdf.util'
+import type { DashboardPdfTranslate } from '~/features/dashboard/utils/dashboard-pdf.util'
+import { useToUpdateCounts } from '~/features/to-update/composables/useToUpdateCounts'
 import { useDashboardTableState } from '~/features/dashboard/composables/useDashboardTableState'
 import type {
   DashboardCompare,
@@ -30,7 +34,7 @@ import { buildDashboardKpis } from '~/features/dashboard/utils/dashboard-kpi.uti
 // Protected route: redirects to /login when not authenticated.
 definePageMeta({ middleware: ['auth', 'permission'], permission: ['dashboard', 'view'] })
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 useSeoMeta({
   title: () => t('dashboard.title'),
@@ -76,8 +80,8 @@ watch(scope, (value) => {
 const resetTablePageOn = [userId, scope, period, compare, projectIds, validRange, customActive]
 const peopleTable = useDashboardTableState({ defaultOrdering: '-tc', resetOn: resetTablePageOn })
 const projectsTable = useDashboardTableState({ defaultOrdering: '-tct', resetOn: resetTablePageOn })
-const { search: peopleSearch, ordering: peopleOrdering, page: peoplePage, params: peopleParams } = peopleTable
-const { search: projectsSearch, ordering: projectsOrdering, page: projectsPage, params: projectsParams } = projectsTable
+const { search: peopleSearch, ordering: peopleOrdering, page: peoplePage, activeOnly: peopleActiveOnly, params: peopleParams } = peopleTable
+const { search: projectsSearch, ordering: projectsOrdering, page: projectsPage, activeOnly: projectsActiveOnly, params: projectsParams } = projectsTable
 
 // Otra compañía: el usuario elegido ya no es miembro (403) y la búsqueda de la anterior no aplica.
 const { selectedCompanyId } = useAuth()
@@ -92,6 +96,54 @@ const loadQuery = useDashboardLoadDistribution(globalFilters)
 const peopleQuery = useDashboardPeople({ ...globalFilters, compare }, peopleParams)
 const projectsQuery = useDashboardProjects({ ...globalFilters, compare }, projectsParams)
 const fetchAllPeople = useDashboardPeopleExport({ ...globalFilters, compare }, peopleParams)
+const fetchAllProjects = useDashboardProjectsExport({ ...globalFilters, compare }, projectsParams)
+
+/*
+ * «Exportar reporte»: PDF con lo que está en pantalla. Las tablas van completas (se piden sin paginar con los mismos
+ * filtros y búsqueda); los KPI y la carga, como ya están cargados.
+ */
+const { user, organization } = useAuth()
+const { can } = usePermissions()
+const { counts: approvalCounts, actionableCount } = useToUpdateCounts()
+const exportingPdf = ref(false)
+
+async function exportPdf(filters: string[]) {
+  if (exportingPdf.value) {
+    return
+  }
+  exportingPdf.value = true
+  try {
+    const [people, projects] = await Promise.all([fetchAllPeople(), fetchAllProjects()])
+    const load = loadQuery.data.value
+    await exportDashboardPdf({
+      t: t as DashboardPdfTranslate,
+      locale: locale.value,
+      company: user.value?.selected_company?.name ?? '',
+      organization: organization.value?.name ?? '',
+      title: myTasks.value ? t('dashboard.header.titleMine') : t('dashboard.header.titleTeam'),
+      filters,
+      kpis: kpisQuery.data.value,
+      load,
+      attention: {
+        urgent: kpisQuery.data.value?.kpis.iur.unattended ?? null,
+        lowLoad: load ? load.bars.filter(bar => bar.value != null && Math.round(bar.value) < 10).length : null,
+        approvals: can('task', 'view_approvals') && approvalCounts.data.value ? actionableCount.value : null,
+      },
+      people,
+      projects,
+    })
+  }
+  catch (error) {
+    toast.add({
+      title: t('dashboard.pdf.error'),
+      description: dashboardErrorMessage(error),
+      color: 'error',
+    })
+  }
+  finally {
+    exportingPdf.value = false
+  }
+}
 
 // Un usuario que dejó de ser miembro de la compañía responde 403: se muestra el mensaje del backend y se limpia el selector.
 const toast = useToast()
@@ -141,6 +193,9 @@ function errorOf(query: { isError: Ref<boolean>, errorMessage: Ref<string> }): s
       v-model:user-id="userId"
       :people-count="peopleQuery.data.value?.pagination?.total ?? null"
       :projects-count="projectsQuery.data.value?.pagination?.total ?? null"
+      :exporting="exportingPdf"
+      :export-disabled="!globalEnabled || !kpisQuery.data.value"
+      @export="exportPdf"
     />
 
     <DashboardBlockState
@@ -201,6 +256,7 @@ function errorOf(query: { isError: Ref<boolean>, errorMessage: Ref<string> }): s
       v-model:search="peopleSearch"
       v-model:ordering="peopleOrdering"
       v-model:page="peoplePage"
+      v-model:active-only="peopleActiveOnly"
       :fetch-all="fetchAllPeople"
       :data="peopleQuery.data.value"
       :loading="peopleQuery.isPending.value"
@@ -213,6 +269,7 @@ function errorOf(query: { isError: Ref<boolean>, errorMessage: Ref<string> }): s
       v-model:search="projectsSearch"
       v-model:ordering="projectsOrdering"
       v-model:page="projectsPage"
+      v-model:active-only="projectsActiveOnly"
       :data="projectsQuery.data.value"
       :loading="projectsQuery.isPending.value"
       :refreshing="projectsQuery.isPlaceholderData.value"

@@ -18,7 +18,48 @@ const props = withDefaults(
 
 const { user } = useAuth()
 
-const segments = computed(() => parseMentions(props.text ?? ''))
+type TextPart = { type: 'text', text: string } | { type: 'link', text: string, href: string }
+
+/** URLs (http/https o que empiezan con www.) dentro del texto. */
+const URL_PATTERN = /\b(?:https?:\/\/|www\.)[^\s<>"']+/gi
+
+/**
+ * Parte un texto en pedazos normales y enlaces. Los signos de puntuación pegados al final («…ver https://x.com.»,
+ * «(https://x.com)») no forman parte del enlace.
+ */
+function splitLinks(text: string): TextPart[] {
+  const parts: TextPart[] = []
+  let last = 0
+  for (const match of text.matchAll(URL_PATTERN)) {
+    let url = match[0]
+    // Quita puntuación final; un «)» solo si no abre «(» dentro del enlace.
+    while (/[.,;:!?)\]]$/.test(url)) {
+      if (url.endsWith(')') && (url.match(/\(/g)?.length ?? 0) >= (url.match(/\)/g)?.length ?? 0)) {
+        break
+      }
+      url = url.slice(0, -1)
+    }
+    const start = match.index ?? 0
+    if (start > last) {
+      parts.push({ type: 'text', text: text.slice(last, start) })
+    }
+    parts.push({ type: 'link', text: url, href: url.toLowerCase().startsWith('www.') ? `https://${url}` : url })
+    last = start + url.length
+  }
+  if (last < text.length) {
+    parts.push({ type: 'text', text: text.slice(last) })
+  }
+  return parts
+}
+
+/** Menciones como chips y, en el texto normal, los enlaces como hipervínculos. */
+const segments = computed(() =>
+  parseMentions(props.text ?? '').map(segment => (
+    segment.type === 'mention'
+      ? { ...segment, parts: [] as TextPart[] }
+      : { ...segment, parts: splitLinks(segment.text) }
+  )),
+)
 
 /** La mención es al usuario logueado: su chip usa el color de acento (`--mention-me`) y los demás el normal. */
 function isMe(id: number): boolean {
@@ -32,10 +73,40 @@ function isMe(id: number): boolean {
     class="mention-chip"
     :class="{ 'mention-chip--own': tone === 'own', 'mention-chip--me': isMe(segment.id) }"
     :title="`@${segment.name}`"
-  >@{{ segment.name }}</span><template v-else>{{ segment.text }}</template></template></span>
+  >@{{ segment.name }}</span><template v-else><template v-for="(part, partIndex) in segment.parts" :key="partIndex"><a
+    v-if="part.type === 'link'"
+    :href="part.href"
+    target="_blank"
+    rel="noopener noreferrer"
+    class="mention-link"
+    :class="{ 'mention-link--own': tone === 'own' }"
+    draggable="false"
+    data-no-drag
+    @click.stop
+    @pointerdown.stop
+    @mousedown.stop
+    @keydown.enter.stop
+  >{{ part.text }}</a><template v-else>{{ part.text }}</template></template></template></template></span>
 </template>
 
 <style>
+/* Enlace dentro de una descripción o mensaje: abre en otra pestaña; se parte si es muy largo. */
+.mention-link {
+  color: var(--aeto-teal-dark);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  word-break: break-all;
+}
+
+.mention-link:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* Sobre la burbuja propia (fondo de color): texto claro. */
+.mention-link--own {
+  color: inherit;
+}
+
 /* Chip de una mención: sin padding horizontal, para que el editor (que pinta el mismo resaltado detrás del texto) y
    el texto guardado midan igual. */
 .mention-chip {

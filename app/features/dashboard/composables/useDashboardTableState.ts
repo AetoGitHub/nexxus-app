@@ -24,8 +24,10 @@ export function useDashboardTableState(options: DashboardTableStateOptions) {
   const settledSearch = refDebounced(search, 300)
   const ordering = ref(options.defaultOrdering)
   const page = ref(1)
+  /** «Solo con actividad» (encendido por defecto): no se piden las filas en cero del periodo. */
+  const activeOnly = ref(true)
 
-  watch([settledSearch, ordering, ...options.resetOn], () => {
+  watch([settledSearch, ordering, activeOnly, ...options.resetOn], () => {
     page.value = 1
   }, { flush: 'sync' })
 
@@ -34,6 +36,7 @@ export function useDashboardTableState(options: DashboardTableStateOptions) {
     ordering: ordering.value,
     page: page.value,
     pageSize: DASHBOARD_PAGE_SIZE,
+    activeOnly: activeOnly.value,
   }))
 
   /** Borra búsqueda y orden y vuelve a la primera página (p. ej. al cambiar de compañía). */
@@ -43,7 +46,7 @@ export function useDashboardTableState(options: DashboardTableStateOptions) {
     page.value = 1
   }
 
-  return { search, ordering, page, params, reset }
+  return { search, ordering, page, activeOnly, params, reset }
 }
 
 /**

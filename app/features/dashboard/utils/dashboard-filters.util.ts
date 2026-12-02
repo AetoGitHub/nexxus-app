@@ -29,6 +29,8 @@ export interface DashboardListQuery {
   pageSize?: number
   /** `export=true`: todas las filas filtradas, sin paginar y sin `trend.series` (Excel). */
   exportAll?: boolean
+  /** `active_only=true`: el backend quita las filas sin actividad en el periodo (y dice cuántas en `inactive_hidden`). */
+  activeOnly?: boolean
 }
 
 /**
@@ -67,6 +69,9 @@ export function buildDashboardQuery(filters: DashboardQueryFilters): Record<stri
     }
     if (list.ordering) {
       query.ordering = list.ordering
+    }
+    if (list.activeOnly) {
+      query.active_only = 'true'
     }
     if (list.exportAll) {
       query.export = 'true'

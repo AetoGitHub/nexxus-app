@@ -137,6 +137,21 @@ export function useDashboardProjects(filters: DashboardFilters, table: Dashboard
   }), filters.enabled)
 }
 
+/** Todas las filas de Rendimiento por proyecto con los filtros y la búsqueda actuales (`export=true`), para el PDF. */
+export function useDashboardProjectsExport(filters: DashboardFilters, table: DashboardTableParams) {
+  const { $api } = useNuxtApp()
+
+  return function fetchAllProjects() {
+    const { search, ordering, activeOnly } = toValue(table)
+    return $api<ApiProjectsResponse>('/api/dashboard/projects/', {
+      query: buildDashboardQuery({
+        ...globalQuery(filters, toValue(filters.compare)),
+        list: { search, ordering, activeOnly, exportAll: true },
+      }),
+    })
+  }
+}
+
 /**
  * Todas las filas de Rendimiento individual con los filtros y la búsqueda actuales (`export=true`), para el Excel: sin
  * paginar y sin la serie de tendencia. Si el backend se niega (p. ej. más de 5,000 filas) el error trae su mensaje.
@@ -145,11 +160,11 @@ export function useDashboardPeopleExport(filters: DashboardFilters, table: Dashb
   const { $api } = useNuxtApp()
 
   return function fetchAllPeople() {
-    const { search, ordering } = toValue(table)
+    const { search, ordering, activeOnly } = toValue(table)
     return $api<ApiPeopleExportResponse>('/api/dashboard/people/', {
       query: buildDashboardQuery({
         ...globalQuery(filters, toValue(filters.compare)),
-        list: { search, ordering, exportAll: true },
+        list: { search, ordering, activeOnly, exportAll: true },
       }),
     })
   }

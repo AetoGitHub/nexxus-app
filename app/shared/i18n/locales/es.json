@@ -2101,6 +2101,48 @@
       "people": "{n} persona | {n} personas",
       "projects": "{n} proyecto | {n} proyectos"
     },
+    "activeOnly": {
+      "label": "Solo con actividad",
+      "hiddenPeople": "{count} persona sin actividad en el periodo oculta | {count} personas sin actividad en el periodo ocultas",
+      "hiddenProjects": "{count} proyecto sin actividad en el periodo oculto | {count} proyectos sin actividad en el periodo ocultos"
+    },
+    "pdf": {
+      "reportTitle": "Reporte del Dashboard",
+      "period": "Periodo",
+      "compared": "Comparado con",
+      "generatedAt": "Generado el",
+      "filterScope": "Alcance",
+      "filterPeriod": "Periodo",
+      "index": "Índice",
+      "page": "Página {page} de {total}",
+      "noData": "Sin datos para este periodo.",
+      "unattended": "{count} sin atender",
+      "distributionLegend": "Distribución por prioridad: R = rápidas, N = normales, A = altas, U = urgentes.",
+      "error": "No se pudo generar el reporte",
+      "filters": "Filtros aplicados",
+      "continued": "continuación",
+      "vsPrevious": "vs periodo anterior",
+      "noTrend": "Sin tendencia",
+      "attentionHints": {
+        "urgent": "Urgencias del periodo que nadie ha atendido"
+      },
+      "sections": {
+        "kpis": "Indicadores clave"
+      },
+      "columns": {
+        "indicator": "Indicador",
+        "value": "Valor",
+        "goal": "Meta",
+        "previous": "Anterior",
+        "delta": "Variación",
+        "detail": "Detalle",
+        "load": "Carga",
+        "range": "Rango",
+        "status": "Estado",
+        "count": "Cantidad",
+        "concept": "Concepto"
+      }
+    },
     "attention": {
       "title": "Requiere atención",
       "urgent": "urgencia sin atender | urgencias sin atender",

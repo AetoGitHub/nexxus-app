@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import DashboardPeriodPicker from '~/features/dashboard/components/DashboardPeriodPicker.vue'
 import { useProjectsDropdown } from '~/features/tasks/composables/shared/useProjectsDropdown'
 import { useUsersDropdown } from '~/features/tasks/composables/shared/useUsersDropdown'
 import type {
@@ -31,7 +30,34 @@ const props = defineProps<{
   /** Personas y proyectos del periodo (subtítulo «· 51 personas · 56 proyectos»); `null` mientras cargan. */
   peopleCount?: number | null
   projectsCount?: number | null
+  /** Generando el PDF del reporte. */
+  exporting?: boolean
+  /** Sin datos todavía (o rango inválido): no hay qué exportar. */
+  exportDisabled?: boolean
 }>()
+
+const emit = defineEmits<{
+  /** «Exportar reporte»: el padre arma el PDF con los datos de la pantalla; aquí van los filtros en texto. */
+  export: [filters: string[]]
+}>()
+
+/** Filtros activos en texto para la portada del PDF. */
+function exportFilters(): string[] {
+  const filters = [
+    `${t('dashboard.pdf.filterScope')}: ${t(`dashboard.toolbar.scope.${scope.value}`)}`,
+    `${t('dashboard.pdf.filterPeriod')}: ${customActive.value
+      ? t('dashboard.header.customRange')
+      : t(`dashboard.header.${periodRange.value ? 'pastPeriod' : 'currentPeriod'}.${period.value}`)}`,
+    `${t('dashboard.toolbar.projects.label')}: ${projectIds.value.length
+      ? projectIds.value.map(id => allProjectItems.value.find(item => item.value === id)?.label ?? `#${id}`).join(', ')
+      : t('dashboard.toolbar.projects.all')}`,
+    `${t('dashboard.toolbar.user.label')}: ${userId.value != null ? selectedUserLabel.value : t('dashboard.toolbar.user.allShort')}`,
+  ]
+  if (compare.value !== 'none') {
+    filters.push(compareItems.value.find(item => item.value === compare.value)?.label ?? '')
+  }
+  return filters
+}
 
 const { t } = useI18n()
 
@@ -79,12 +105,6 @@ function clearFilters() {
   userId.value = null
 }
 
-/** Acciones que aún no tienen backend. */
-const wipActions = [
-  { key: 'download', icon: 'i-lucide-download', variant: 'outline' },
-  { key: 'analyze', icon: 'i-lucide-sparkles', variant: 'soft' },
-] as const
-
 const scopes:DashboardScope[] = ['mine', 'team']
 const periods: DashboardPeriod[] = ['week', 'month', 'quarter', 'year']
 
@@ -98,7 +118,24 @@ const compareItems = computed(() =>
   })),
 )
 
-const { allItems: projectItems } = useProjectsDropdown({ enabled: true })
+const { allItems: allProjectItems } = useProjectsDropdown({ enabled: true })
+
+/**
+ * Lo seleccionado arriba (en el orden en que se eligió) y el resto en su orden normal; al deseleccionar, la opción
+ * regresa a su lugar.
+ */
+function selectedFirst<T extends { value: string | number }>(items: T[], selected: Array<string | number>): T[] {
+  if (!selected.length) {
+    return items
+  }
+  const byValue = new Map(items.map(item => [item.value, item]))
+  const top = selected.map(value => byValue.get(value)).filter((item): item is T => item != null)
+  const topValues = new Set(top.map(item => item.value))
+  return [...top, ...items.filter(item => !topValues.has(item.value))]
+}
+
+/** Proyectos: los elegidos arriba. */
+const projectItems = computed(() => selectedFirst(allProjectItems.value, projectIds.value))
 
 const projectsLabel = computed(() => {
   const count = projectIds.value.length
@@ -123,8 +160,12 @@ const { users: usersQuery, items: fetchedUserItems, allItems: knownUserItems, is
 const userItems = computed(() => {
   const items = fetchedUserItems.value
   const selected = userId.value
-  if (selected == null || items.some(item => item.value === selected)) {
+  if (selected == null) {
     return items
+  }
+  // La persona elegida siempre arriba.
+  if (items.some(item => item.value === selected)) {
+    return selectedFirst(items, [selected])
   }
   const known = knownUserItems.value.find(item => item.value === selected)
   return known ? [known, ...items] : items
@@ -176,27 +217,17 @@ function selectCustom() {
         </p>
       </div>
 
-      <!-- Sin backend todavía: botones deshabilitados con la etiqueta WIP; el tooltip explica por qué. -->
-      <UTooltip
-        v-for="action in wipActions"
-        :key="action.key"
-        :text="`${t('common.wip.label')}. ${t('common.wip.description')}`"
-      >
-        <span class="inline-flex">
-          <UButton
-            color="neutral"
-            variant="outline"
-            :icon="action.icon"
-            :label="t(`dashboard.toolbar.${action.key}`)"
-            class="h-9 rounded-[10px] ring-border-strong"
-            disabled
-          >
-            <template #trailing>
-              <WipBadge compact />
-            </template>
-          </UButton>
-        </span>
-      </UTooltip>
+      <!-- Reporte en PDF con lo que está en pantalla (tablas completas, sin paginar). -->
+      <UButton
+        color="neutral"
+        variant="outline"
+        icon="i-lucide-file-down"
+        :label="t('dashboard.toolbar.download')"
+        class="h-9 rounded-[10px] ring-border-strong"
+        :loading="exporting"
+        :disabled="exportDisabled"
+        @click="emit('export', exportFilters())"
+      />
     </div>
 
     <div class="flex flex-wrap items-center gap-2 rounded-[14px] border border-border bg-card p-2">
@@ -252,6 +283,30 @@ function selectCustom() {
         </button>
       </div>
 
+      <!-- Personalizado: el rango va en la misma franja, junto a los periodos (sin una segunda fila). -->
+      <UTooltip
+        v-if="customActive"
+        :text="rangeError"
+        :disabled="!rangeError"
+      >
+        <span
+          class="inline-flex rounded-[10px]"
+          :class="rangeError ? 'ring-2 ring-error/40' : ''"
+        >
+          <AppDateRangePicker
+            v-model="range"
+            size="sm"
+            :week-starts-on="0"
+            :aria-label="t('dashboard.toolbar.dateRange')"
+          />
+        </span>
+      </UTooltip>
+      <span
+        v-if="customActive && rangeError"
+        class="sr-only"
+        role="alert"
+      >{{ rangeError }}</span>
+
       <span
         class="hidden h-6 w-px bg-border sm:block"
         aria-hidden="true"
@@ -266,9 +321,11 @@ function selectCustom() {
         class="h-9 w-auto min-w-0 max-w-full rounded-[10px] bg-background text-[13px] ring-border-strong"
         :aria-label="t('dashboard.toolbar.compareLabel')"
       >
-        <template #leading>
+        <!-- «Comparar: vs semana anterior» en el mismo texto (el slot #leading se encimaba con el valor). -->
+        <span class="truncate">
           <span class="text-muted-foreground">{{ t('dashboard.toolbar.compareShort') }}</span>
-        </template>
+          {{ compareItems.find(item => item.value === compare)?.label }}
+        </span>
       </USelect>
 
       <USelectMenu
@@ -311,12 +368,6 @@ function selectCustom() {
         </span>
       </USelectMenu>
 
-      <DashboardPeriodPicker
-        v-model:range="periodRange"
-        :period="period"
-        :disabled="customActive"
-      />
-
       <button
         v-if="hasCustomFilters"
         type="button"
@@ -325,28 +376,6 @@ function selectCustom() {
       >
         {{ t('dashboard.toolbar.clearFilters') }}
       </button>
-    </div>
-
-    <div
-      v-if="customActive"
-      class="flex flex-wrap items-center gap-2"
-    >
-      <div class="flex items-center gap-2 text-xs text-muted-foreground">
-        {{ t('dashboard.toolbar.dateRange') }}
-        <AppDateRangePicker
-          v-model="range"
-          size="sm"
-          :week-starts-on="0"
-          :aria-label="t('dashboard.toolbar.dateRange')"
-        />
-      </div>
-      <p
-        v-if="rangeError"
-        class="text-xs text-error"
-        role="alert"
-      >
-        {{ rangeError }}
-      </p>
     </div>
   </div>
 </template>

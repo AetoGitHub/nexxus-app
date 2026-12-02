@@ -91,7 +91,13 @@ const showModuleName = computed(() => {
  * useTaskWorkspaceState); desde otra pantalla, Enter lleva a Mis tareas con la búsqueda. Atajo ⌘K / Ctrl+K.
  */
 const router = useRouter()
-const searchEnabled = true
+/** Sin buscador de tareas en Dashboard, Reporte CEO y Configuración (ahí no hay tareas que filtrar). */
+const searchEnabled = computed(() => {
+  const path = route.path
+  return !path.startsWith('/dashboard')
+    && !path.startsWith('/reporte-ceo')
+    && !path.startsWith('/tasks/settings')
+})
 const searchInput = useTemplateRef<HTMLInputElement>('searchInput')
 const mobileSearchOpen = ref(false)
 
@@ -166,7 +172,7 @@ const isMac = computed(() => import.meta.client && /Mac|iPhone|iPad/.test(naviga
 const shortcutHint = computed(() => (isMac.value ? '⌘K' : 'Ctrl K'))
 
 function focusSearch() {
-  if (!searchEnabled) {
+  if (!searchEnabled.value) {
     return
   }
   const input = searchInput.value

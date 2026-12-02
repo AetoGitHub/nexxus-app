@@ -747,7 +747,7 @@ onUnmounted(() => {
             />
             <div class="flex min-w-0 flex-col gap-0.5">
               <p class="whitespace-pre-wrap wrap-break-word text-[13px] font-medium leading-[18px] text-foreground">
-                {{ messageContent(message) }}
+                <MentionText :text="messageContent(message)" />
               </p>
               <p class="text-xs leading-4 text-muted-foreground">
                 {{ formatSystemDate(message.created_at) }}
