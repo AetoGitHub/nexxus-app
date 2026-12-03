@@ -109,6 +109,7 @@ const activeFilterCount = computed(() => {
   if (f.type?.length) count += 1
   if (f.status?.length) count += 1
   if (f.project?.length) count += 1
+  if (f.task_group?.length) count += 1
   if (f.users?.length) count += 1
   if (f.overdue === true) count += 1
   if (f.completed === true) count += 1

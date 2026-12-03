@@ -7,6 +7,7 @@ import { useProfiles } from '~/features/auth/composables/useProfiles'
 import { profileFullName } from '~/features/auth/utils/profile-appearance.util'
 import { usePrivateProjects } from '~/features/projects/composables/usePrivateProjects'
 import { useTaskGroupByAccess } from '~/features/tasks/composables/shared/useTaskGroupByAccess'
+import { useGroupsDropdown } from '~/features/tasks/composables/shared/useGroupsDropdown'
 import { TASK_FILTER_STATUSES } from '~/features/tasks/utils/task-filter-params.util'
 import type { TaskFilterStatus, TaskGroupBy, TaskListFilters, TaskType, TaskView } from '~/features/tasks/types/task.types'
 
@@ -144,6 +145,45 @@ function toggleProject(id: number) {
   const next = current.includes(id) ? current.filter(value => value !== id) : [...current, id]
   patch({ project: next.length ? next : undefined })
 }
+
+// ───────────── Grupo (solo Vista total y Proyecto) ─────────────
+const showGroupFilter = computed(() => isAdminActive.value || isProjectActive.value)
+const groupFilterOpen = ref(false)
+const groupSearch = ref('')
+const { groups: groupsQuery, items: groupItems } = useGroupsDropdown(
+  // Se piden al abrir (o si ya hay grupos elegidos, para mostrar su nombre en el botón).
+  computed(() => showGroupFilter.value && (groupFilterOpen.value || Boolean(filters.value.task_group?.length))),
+)
+const selectedGroups = computed(() => filters.value.task_group ?? [])
+/** Elegidos arriba (en el orden en que se eligieron); al quitarlos regresan a su lugar. */
+const groupOptions2 = computed(() => {
+  const term = groupSearch.value.trim().toLowerCase()
+  const filtered = term ? groupItems.value.filter(item => item.label.toLowerCase().includes(term)) : groupItems.value
+  const selected = selectedGroups.value
+    .map(id => groupItems.value.find(item => item.value === id))
+    .filter((item): item is { label: string, value: number } => item != null)
+  const selectedIds = new Set(selected.map(item => item.value))
+  return [...selected, ...filtered.filter(item => !selectedIds.has(item.value))]
+})
+const groupFilterLabel = computed(() => {
+  const selected = selectedGroups.value
+  if (!selected.length) {
+    return t('tasks.filterGroup')
+  }
+  const first = groupItems.value.find(item => item.value === selected[0])?.label ?? t('tasks.filterGroup')
+  return selected.length > 1 ? t('tasks.responsibleMore', { name: first, n: selected.length - 1 }) : first
+})
+function toggleGroup(id: number) {
+  const current = selectedGroups.value
+  const next = current.includes(id) ? current.filter(value => value !== id) : [...current, id]
+  patch({ task_group: next.length ? next : undefined })
+}
+// Fuera de Vista total / Proyecto el filtro no aplica: si llega en la URL, se quita.
+watch([showGroupFilter, () => filters.value.task_group?.length ?? 0], ([show, count]) => {
+  if (!show && count > 0) {
+    patch({ task_group: undefined })
+  }
+}, { immediate: true })
 
 // ───────────── Responsable ─────────────
 const responsibleOpen = ref(false)
@@ -337,6 +377,59 @@ function toggleType(type: VisibleTaskType) {
           type="button"
           class="mt-1 w-full rounded-md border-t border-border px-2 py-1.5 text-left text-xs text-muted-foreground hover:text-foreground"
           @click="patch({ project: undefined })"
+        >
+          {{ t('tasks.clearFilter') }}
+        </button>
+      </TaskFilterButton>
+
+      <!-- Grupo de la tarea: solo en Vista total y Proyecto. Los elegidos van arriba. -->
+      <TaskFilterButton
+        v-if="showGroupFilter"
+        v-model:open="groupFilterOpen"
+        :label="groupFilterLabel"
+        :active="selectedGroups.length > 0"
+        content-class="w-64"
+      >
+        <TaskFilterSearch
+          v-model="groupSearch"
+          :placeholder="t('tasks.filterSelectSearch')"
+        />
+        <div class="max-h-64 overflow-y-auto">
+          <p
+            v-if="groupsQuery.isPending.value"
+            class="px-2 py-3 text-center text-xs text-muted-foreground"
+          >
+            {{ t('common.loading') }}
+          </p>
+          <p
+            v-else-if="!groupOptions2.length"
+            class="px-2 py-3 text-center text-xs text-muted-foreground"
+          >
+            {{ t('common.noData') }}
+          </p>
+          <button
+            v-for="option in groupOptions2"
+            :key="option.value"
+            type="button"
+            role="menuitemcheckbox"
+            :aria-checked="selectedGroups.includes(option.value)"
+            class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-foreground hover:bg-muted"
+            @click="toggleGroup(option.value)"
+          >
+            <UIcon
+              :name="selectedGroups.includes(option.value) ? 'i-lucide-square-check' : 'i-lucide-square'"
+              class="size-4 shrink-0"
+              :class="selectedGroups.includes(option.value) ? 'text-primary' : 'text-muted-foreground'"
+            />
+            <UIcon name="i-lucide-users" class="size-4 shrink-0 text-muted-foreground" />
+            <span class="min-w-0 flex-1 truncate">{{ option.label }}</span>
+          </button>
+        </div>
+        <button
+          v-if="selectedGroups.length"
+          type="button"
+          class="mt-1 w-full rounded-md border-t border-border px-2 py-1.5 text-left text-xs text-muted-foreground hover:text-foreground"
+          @click="patch({ task_group: undefined })"
         >
           {{ t('tasks.clearFilter') }}
         </button>

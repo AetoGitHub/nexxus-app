@@ -258,6 +258,8 @@ export interface TaskListFilters {
   /** Filtro «Estado». El Kanban no lo usa (ya agrupa por estado). */
   status?: TaskFilterStatus[]
   project?: number[]
+  /** Grupo de la tarea (`task_group`), filtro de Vista total y Proyecto. */
+  task_group?: number[]
   users?: number[]
   overdue?: boolean
   completed?: boolean

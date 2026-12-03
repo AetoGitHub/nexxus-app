@@ -15,10 +15,10 @@ export const TASK_FILTER_DATE_KEYS = [
 ] as const
 
 type DateKey = (typeof TASK_FILTER_DATE_KEYS)[number]
-type ListKey = 'project' | 'users' | 'created_by'
+type ListKey = 'project' | 'task_group' | 'users' | 'created_by'
 type BooleanKey = 'overdue' | 'completed' | 'multiple_close' | 'not_started' | 'private'
 
-const LIST_KEYS: ListKey[] = ['project', 'users', 'created_by']
+const LIST_KEYS: ListKey[] = ['project', 'task_group', 'users', 'created_by']
 const BOOLEAN_KEYS: BooleanKey[] = ['overdue', 'completed', 'multiple_close', 'not_started', 'private']
 
 /** Booleanos donde `false` también filtra (no es «sin filtro»): cierre múltiple y privadas (`private=false` = solo empresa). */

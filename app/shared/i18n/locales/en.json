@@ -220,7 +220,9 @@
   "mentions": {
     "listLabel": "Users to mention",
     "loading": "Loading…",
-    "empty": "No results"
+    "empty": "No results",
+    "all": "Todos",
+    "allHint": "Notifies everyone on the task"
   },
   "auth": {
     "login": {
@@ -379,6 +381,7 @@
     "filterType": "Type",
     "filterTypePlaceholder": "Filter by type",
     "filterProject": "Project",
+    "filterGroup": "Group",
     "filterProjectPlaceholder": "Filter by project",
     "filterUsers": "Users",
     "filterUsersPlaceholder": "Filter by user",
