@@ -2077,21 +2077,15 @@ const hasPageStatusActions = computed(() =>
   || showStartProcess.value
   || showCloseProcess.value
   || showReviewDecision.value
-  || showReopenProcess.value,
+  || showReopenProcess.value
+  || showReturnAction.value,
 )
 
-/** Menú ⋯: solo «Regresar a pendiente / backlog» (historial, editar y archivar van como íconos en el encabezado). */
-const pageMenuItems = computed<DropdownMenuItem[][]>(() => {
-  const main: DropdownMenuItem[] = []
-  if (showReturnToPending.value) {
-    main.push({ label: t('tasks.processReturn.pending.button'), icon: 'i-lucide-undo-2', onSelect: () => openReturnProcessModal('pending') })
-  }
-  if (showReturnToBacklog.value) {
-    main.push({ label: t('tasks.processReturn.backlog.button'), icon: 'i-lucide-undo-2', onSelect: () => openReturnProcessModal('backlog') })
-  }
-  // Historial, editar y archivar/desarchivar van como íconos en el encabezado; aquí solo lo de regresar.
-  return main.length ? [main] : []
-})
+/**
+ * Menú ⋯: ya vacío. «Regresar a pendiente / backlog» volvieron a ser botones a la vista junto a las acciones de
+ * estatus (y en la barra de abajo del teléfono); historial, editar y archivar van como íconos en el encabezado.
+ */
+const pageMenuItems = computed<DropdownMenuItem[][]>(() => [])
 
 /** Revisada y toques de la página (para el menú ⋮ del teléfono). */
 const { reviewedAtOf, timeLabelOf } = useTaskReviewState()
@@ -2195,6 +2189,28 @@ const [DefineStatusActions, ReuseStatusActions] = createReusableTemplate()
       />
     </template>
     <template v-else>
+      <!-- Regresar a un estatus anterior (como antes, a la vista): En progreso → Pendiente y, si nació en backlog,
+           Pendiente → Backlog. Piden confirmación con comentario opcional. -->
+      <UButton
+        v-if="showReturnToPending"
+        :label="t('tasks.processReturn.pending.modalTitle')"
+        icon="i-lucide-undo-2"
+        color="neutral"
+        variant="outline"
+        class="h-9 rounded-[10px] max-sm:flex-1 max-sm:justify-center"
+        :disabled="isAdvancing"
+        @click="openReturnProcessModal('pending')"
+      />
+      <UButton
+        v-if="showReturnToBacklog"
+        :label="t('tasks.processReturn.backlog.modalTitle')"
+        icon="i-lucide-undo-2"
+        color="neutral"
+        variant="outline"
+        class="h-9 rounded-[10px] max-sm:flex-1 max-sm:justify-center"
+        :disabled="isAdvancing"
+        @click="openReturnProcessModal('backlog')"
+      />
       <UButton
         v-if="showPromoteBacklogButton"
         :label="t('tasks.form.promoteToPending')"

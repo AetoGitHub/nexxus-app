@@ -133,9 +133,20 @@ useEventListener(textareaRef, 'scroll', () => {
 useResizeObserver(textareaRef, syncBackdrop)
 
 // --- Autocompletado ---------------------------------------------------------------------------------------------
-const { results, isLoading, search, cancel } = useMentionUsers(() => props.companyId)
+const { results: userResults, isLoading, search, cancel } = useMentionUsers(() => props.companyId)
 const open = ref(false)
 const term = ref('')
+
+/**
+ * @Todos: va primero en la lista (si lo que se escribe coincide con «todos» / «all»). Se guarda como `@[Todos](0)` y
+ * el backend avisa a todos los integrantes de la tarea; una mención a una persona solo le avisa a ella.
+ */
+const ALL_MENTION: MentionProfile = { id: 0, username: 'todos', first_name: 'Todos', last_name: '' }
+const results = computed<MentionProfile[]>(() => {
+  const query = term.value.trim().toLowerCase()
+  const matchesAll = !query || 'todos'.startsWith(query) || 'all'.startsWith(query) || 'everyone'.startsWith(query)
+  return matchesAll ? [ALL_MENTION, ...userResults.value] : userResults.value
+})
 const anchor = ref(0)
 const active = ref(0)
 const menuStyle = ref<Record<string, string>>({})
@@ -375,12 +386,23 @@ useEventListener(window, 'resize', () => {
           @mouseenter="active = index"
           @click="pick(profile)"
         >
-          <p class="truncate text-sm font-medium text-foreground">
-            {{ mentionDisplayName(profile) }}
-          </p>
-          <p class="truncate text-xs text-muted-foreground">
-            @{{ profile.username }}
-          </p>
+          <template v-if="profile.id === ALL_MENTION.id">
+            <p class="flex items-center gap-1.5 truncate text-sm font-semibold text-foreground">
+              <UIcon name="i-lucide-users" class="size-4 shrink-0 text-primary" />
+              @{{ t('mentions.all') }}
+            </p>
+            <p class="truncate text-xs text-muted-foreground">
+              {{ t('mentions.allHint') }}
+            </p>
+          </template>
+          <template v-else>
+            <p class="truncate text-sm font-medium text-foreground">
+              {{ mentionDisplayName(profile) }}
+            </p>
+            <p class="truncate text-xs text-muted-foreground">
+              @{{ profile.username }}
+            </p>
+          </template>
         </li>
       </ul>
     </div>

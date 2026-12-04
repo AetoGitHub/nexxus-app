@@ -22,6 +22,10 @@ export function toTaskListQuery(
   if (filters.project?.length) {
     query.project = filters.project.join(',')
   }
+  // Grupo de la tarea (Vista total / Proyecto): "2,3".
+  if (filters.task_group?.length) {
+    query.task_group = filters.task_group.join(',')
+  }
   if (filters.users?.length) {
     query.users = filters.users.join(',')
   }
