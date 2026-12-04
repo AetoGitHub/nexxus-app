@@ -48,12 +48,20 @@ export function useCalendarWeekTasks(
     queryKey: computed(() => ['tasks', companyId.value, 'calendar', 'week', resolvedShowBy.value, query.value]),
     queryFn: async () => {
       const byId = new Map<number, Task>()
-      let page = await $api<PaginatedResponse<Task>>(path.value, { query: query.value })
-      extractResults(page).forEach(task => byId.set(task.id, task))
-      for (let pages = 1; page?.next && pages < MAX_PAGES; pages += 1) {
-        page = await $api<PaginatedResponse<Task>>(toRelativeApiUrl(page.next))
+      async function collect(params: Record<string, unknown>) {
+        let page = await $api<PaginatedResponse<Task>>(path.value, { query: params })
         extractResults(page).forEach(task => byId.set(task.id, task))
+        for (let pages = 1; page?.next && pages < MAX_PAGES; pages += 1) {
+          page = await $api<PaginatedResponse<Task>>(toRelativeApiUrl(page.next))
+          extractResults(page).forEach(task => byId.set(task.id, task))
+        }
       }
+      // El backend excluye las completadas si no se pide `completed=true` (y con él trae solo esas): en la semana se
+      // ven las dos, así que se piden ambas y se juntan. Si el filtro ya pide solo completadas, basta una consulta.
+      const onlyCompleted = query.value.completed === true
+      await Promise.all(onlyCompleted
+        ? [collect(query.value)]
+        : [collect(query.value), collect({ ...query.value, completed: true })])
       return [...byId.values()]
     },
     enabled: computed(() => toValue(enabled) && companyId.value != null),

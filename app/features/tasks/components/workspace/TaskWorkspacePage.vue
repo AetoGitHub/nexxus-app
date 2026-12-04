@@ -203,7 +203,7 @@ function onSectionCreate(
           :filters="filters"
           :phase="calendarPhase"
           :period="calendarMonth"
-          :group-by="groupBy"
+          group-by="all"
           :selected-task-id="selectedTaskId"
           @select="openTask"
           @update:period="setCalendarMonth"

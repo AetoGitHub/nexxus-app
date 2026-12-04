@@ -85,34 +85,51 @@ const extra = computed(() => props.assignees.length - props.max)
       </template>
     </UPopover>
 
-    <div
+    <!-- Un solo hover para todo el grupo de círculos: la lista completa de nombres (sin un tooltip por círculo). -->
+    <UTooltip
       v-else
-      class="flex items-center shrink-0"
-      :class="assignees.length > 1 ? '-space-x-1.5' : ''"
+      :content="{ side: 'top', sideOffset: 6 }"
+      :ui="{ content: 'h-auto max-w-64 flex-col items-start gap-0.5 px-2.5 py-1.5' }"
     >
-      <UserAvatar
-        v-for="assignee in visible"
-        :key="assignee.id"
-        class="ring-2 ring-card"
-        :user-id="assignee.id"
-        :name="taskAssigneeName(assignee)"
-        :initials="taskAssigneeInitials(assignee)"
-        :size="size"
-        :font-size="Math.max(9, Math.round(size * 0.42))"
-      />
-      <span
-        v-if="extra > 0"
-        class="inline-flex items-center justify-center rounded-full font-semibold text-muted-foreground bg-muted select-none ring-2 ring-card"
-        :style="{
-          width: `${size}px`,
-          height: `${size}px`,
-          fontSize: `${Math.max(9, Math.round(size * 0.38))}px`,
-          lineHeight: 1,
-        }"
-        :title="assignees.slice(max).map(a => taskAssigneeName(a)).join(', ')"
+      <div
+        class="flex items-center shrink-0"
+        :class="assignees.length > 1 ? '-space-x-1.5' : ''"
+        role="img"
+        :aria-label="`${t('tasks.table.assignees')}: ${assignees.map(a => taskAssigneeName(a)).join(', ')}`"
       >
-        +{{ extra }}
-      </span>
-    </div>
+        <UserAvatar
+          v-for="assignee in visible"
+          :key="assignee.id"
+          class="ring-2 ring-card"
+          :user-id="assignee.id"
+          :name="taskAssigneeName(assignee)"
+          :initials="taskAssigneeInitials(assignee)"
+          :size="size"
+          :font-size="Math.max(9, Math.round(size * 0.42))"
+          title=""
+          aria-hidden="true"
+        />
+        <span
+          v-if="extra > 0"
+          class="inline-flex items-center justify-center rounded-full font-semibold text-muted-foreground bg-muted select-none ring-2 ring-card"
+          :style="{
+            width: `${size}px`,
+            height: `${size}px`,
+            fontSize: `${Math.max(9, Math.round(size * 0.38))}px`,
+            lineHeight: 1,
+          }"
+          aria-hidden="true"
+        >
+          +{{ extra }}
+        </span>
+      </div>
+      <template #content>
+        <span
+          v-for="assignee in assignees"
+          :key="assignee.id"
+          class="block max-w-full truncate"
+        >{{ taskAssigneeName(assignee) }}</span>
+      </template>
+    </UTooltip>
   </template>
 </template>
