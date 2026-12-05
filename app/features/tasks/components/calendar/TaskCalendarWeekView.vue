@@ -3,7 +3,12 @@ import type { DropdownMenuItem } from '@nuxt/ui'
 import TaskCalendarModeSwitch from '~/features/tasks/components/calendar/TaskCalendarModeSwitch.vue'
 import { useCalendarWeekTasks } from '~/features/tasks/composables/calendar/useCalendarWeekTasks'
 import type { CalendarMode, CalendarShowBy, Task, TaskListFilters } from '~/features/tasks/types/task.types'
-import { taskBarColor, taskStatusMeta } from '~/features/tasks/utils/task-format.util'
+import TaskAssigneeAvatars from '~/features/tasks/components/shared/TaskAssigneeAvatars.vue'
+import TaskReviewButton from '~/features/tasks/components/shared/TaskReviewButton.vue'
+import TaskTokenButton from '~/features/tasks/components/shared/TaskTokenButton.vue'
+import { useTaskReviewState } from '~/features/tasks/composables/shared/useTaskReviewState'
+import { useTaskTokenState } from '~/features/tasks/composables/shared/useTaskTokenState'
+import { taskBarColor, taskStatusMeta, taskStatusPillClass } from '~/features/tasks/utils/task-format.util'
 
 /**
  * Calendario · vista «Semana» (maqueta UX-08, la principal): los 7 días de la semana (lunes a domingo) con las tareas
@@ -59,24 +64,51 @@ function dayOf(task: Task): string | null {
   return props.showBy === 'limit' ? limitDayOf(task) : businessDayKey(task.start_date)
 }
 
+/**
+ * Vencida: su fecha límite ya pasó y sigue abierta. Una completada nunca es «vencida», ni una que ya se entregó y
+ * espera revisión (en revisión).
+ */
 function isOverdue(task: Task) {
+  if (task.status === 'complete' || task.status === 'in_review') {
+    return false
+  }
   const day = limitDayOf(task)
-  return task.status !== 'complete' && day != null && day < today.value
+  return day != null && day < today.value
 }
 
 const STATUS_ORDER: Record<string, number> = { rejected: 0, wip: 1, in_review: 2, pending: 3, reopened: 3, complete: 5 }
 
-/** Tareas de cada día: vencidas primero, luego por estatus y nombre. */
+/**
+ * Orden de cada día, con el mismo acomodo que listas y tablero: las marcadas «Revisada» van al final (la última marcada
+ * hasta abajo); las demás, más toques primero y luego vencidas, estatus y nombre.
+ */
+const { reviewedAtOf, isReviewed } = useTaskReviewState()
+const { displayCount } = useTaskTokenState()
+
+function reviewedTime(task: Task): number | null {
+  const reviewedAt = reviewedAtOf(task.id, task.reviewed_at)
+  return reviewedAt ? new Date(reviewedAt).getTime() || 0 : null
+}
+
 const days = computed(() => {
   const tasks = tasksQuery.data.value ?? []
   return dayKeys.value.map((dayKey) => {
     const items = tasks
       .filter(task => dayOf(task) === dayKey)
-      .sort((a, b) =>
-        Number(isOverdue(b)) - Number(isOverdue(a))
-        || (STATUS_ORDER[a.status] ?? 4) - (STATUS_ORDER[b.status] ?? 4)
-        || a.short_description.localeCompare(b.short_description),
-      )
+      .sort((a, b) => {
+        const ra = reviewedTime(a)
+        const rb = reviewedTime(b)
+        if ((ra == null) !== (rb == null)) {
+          return ra == null ? -1 : 1
+        }
+        if (ra != null && rb != null) {
+          return ra - rb
+        }
+        return displayCount(b.id, b.tokens_count) - displayCount(a.id, a.tokens_count)
+          || Number(isOverdue(b)) - Number(isOverdue(a))
+          || (STATUS_ORDER[a.status] ?? 4) - (STATUS_ORDER[b.status] ?? 4)
+          || a.short_description.localeCompare(b.short_description)
+      })
     return {
       key: dayKey,
       name: capitalize(format(dayKey, { weekday: 'short' })),
@@ -89,21 +121,8 @@ const days = computed(() => {
 
 const totalCount = computed(() => days.value.reduce((sum, day) => sum + day.items.length, 0))
 
-/** Punto y texto de estado de cada tarjeta (vencida manda sobre el estatus). */
-function statusDot(task: Task) {
-  if (isOverdue(task)) {
-    return { class: 'bg-danger', label: t('tasks.calendarWeek.overdue') }
-  }
-  const color: Record<string, string> = {
-    wip: 'bg-aeto-teal',
-    pending: 'bg-[#ffb020]',
-    reopened: 'bg-[#ffb020]',
-    in_review: 'bg-[#f97316]',
-    rejected: 'bg-danger',
-    complete: 'bg-[#4c6ef5]',
-  }
-  return { class: color[task.status] ?? 'bg-muted-foreground', label: t(taskStatusMeta(task.status).labelKey) }
-}
+/** Tarjeta de la semana (columna en escritorio y lista en teléfono): mismo marcado en los dos. */
+const [DefineCard, ReuseCard] = createReusableTemplate<{ task: Task, mobile?: boolean }>()
 
 function goWeek(offset: number) {
   emit('update:weekStart', addDaysToDayKey(props.weekStart, offset * 7))
@@ -128,15 +147,79 @@ const showByItems = computed<DropdownMenuItem[][]>(() => [[
   },
 ]])
 
+/** Leyenda: las mismas etiquetas que llevan las tarjetas. */
 const legend = computed(() => [
-  { class: 'bg-danger', label: t('tasks.calendarWeek.overdue') },
-  { class: 'bg-aeto-teal', label: t(taskStatusMeta('wip').labelKey) },
-  { class: 'bg-[#ffb020]', label: t(taskStatusMeta('pending').labelKey) },
-  { class: 'bg-[#f97316]', label: t(taskStatusMeta('in_review').labelKey) },
+  ...(['pending', 'wip', 'in_review', 'rejected', 'complete'] as const).map(status => ({
+    class: taskStatusPillClass(status),
+    label: t(taskStatusMeta(status).labelKey),
+  })),
+  { class: 'bg-danger-soft text-danger', label: t('tasks.calendarWeek.overdue') },
 ])
 </script>
 
 <template>
+  <!-- Tarjeta: nombre · [estatus] [Vencida] · proyecto … círculos de los responsables. -->
+  <DefineCard v-slot="{ task, mobile }">
+    <!-- div y no button: adentro van los botones de toque y revisada (un button no puede llevar otro). -->
+    <div
+      role="button"
+      tabindex="0"
+      class="flex min-w-0 cursor-pointer flex-col gap-1.5 rounded-md border-l-2 bg-input text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+      :class="[
+        mobile ? 'p-2.5 active:bg-muted' : 'p-2 hover:bg-muted',
+        task.status === 'complete' || isReviewed(task) ? 'opacity-80' : '',
+      ]"
+      :style="{ borderLeftColor: taskBarColor(task) }"
+      :title="task.short_description"
+      @click="emit('select', task.id)"
+      @keydown.enter.self.prevent="emit('select', task.id)"
+      @keydown.space.self.prevent="emit('select', task.id)"
+    >
+      <span
+        class="line-clamp-2 text-[13px] font-medium leading-[18px]"
+        :class="task.status === 'complete' ? 'text-muted-foreground line-through' : 'text-foreground'"
+      >
+        <MentionText :text="task.short_description" />
+      </span>
+      <!-- Estatus siempre; «Vencida» aparte solo si sigue abierta y ya pasó su fecha. -->
+      <span class="flex min-w-0 flex-wrap items-center gap-1">
+        <span
+          class="inline-flex h-[18px] items-center rounded-full px-1.5 text-[11px] font-medium"
+          :class="taskStatusPillClass(task.status)"
+        >{{ t(taskStatusMeta(task.status).labelKey) }}</span>
+        <span
+          v-if="isOverdue(task)"
+          class="inline-flex h-[18px] items-center gap-0.5 rounded-full bg-danger-soft px-1.5 text-[11px] font-medium text-danger"
+        >
+          <UIcon name="i-lucide-clock-alert" class="size-3 shrink-0" />
+          {{ t('tasks.calendarWeek.overdue') }}
+        </span>
+      </span>
+      <span
+        v-if="task.project_name"
+        class="min-w-0 truncate text-xs text-muted-foreground"
+      >{{ task.project_name }}</span>
+      <!-- Toque y revisada (como en el tablero: acomodan la tarea) · responsables. -->
+      <span class="flex min-w-0 items-center gap-1">
+        <TaskTokenButton
+          :task-id="task.id"
+          :count="task.tokens_count"
+        />
+        <TaskReviewButton
+          v-if="task.status !== 'backlog' && task.backlog !== true"
+          :task-id="task.id"
+          :reviewed-at="task.reviewed_at"
+        />
+        <span class="flex-1" aria-hidden="true" />
+        <TaskAssigneeAvatars
+          :assignees="task.assigned_to ?? []"
+          :size="20"
+          :max="3"
+        />
+      </span>
+    </div>
+  </DefineCard>
+
   <div class="flex min-h-0 flex-col gap-3">
     <!-- Barra: ‹ Hoy › · rango · Mostrar por · Semana | Mes -->
     <div class="flex flex-wrap items-center gap-2">
@@ -233,26 +316,11 @@ const legend = computed(() => [
           v-else
           class="flex min-h-0 flex-col gap-1.5 overflow-y-auto scrollbar-none"
         >
-          <button
+          <ReuseCard
             v-for="task in day.items"
             :key="task.id"
-            type="button"
-            class="flex min-w-0 flex-col gap-1 rounded-md border-l-2 bg-input p-2 text-left transition-colors hover:bg-muted"
-            :style="{ borderLeftColor: taskBarColor(task) }"
-            :title="task.short_description"
-            @click="emit('select', task.id)"
-          >
-            <span class="line-clamp-2 text-[13px] font-medium leading-[18px] text-foreground">
-              <MentionText :text="task.short_description" />
-            </span>
-            <span class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-              <span
-                class="size-1.5 shrink-0 rounded-full"
-                :class="statusDot(task).class"
-              />
-              <span class="truncate">{{ statusDot(task).label }}<template v-if="task.project_name"> · {{ task.project_name }}</template></span>
-            </span>
-          </button>
+            :task="task"
+          />
         </div>
       </section>
     </div>
@@ -291,25 +359,12 @@ const legend = computed(() => [
           v-else-if="day.items.length"
           class="mt-2 flex flex-col gap-1.5"
         >
-          <button
+          <ReuseCard
             v-for="task in day.items"
             :key="task.id"
-            type="button"
-            class="flex min-w-0 flex-col gap-1 rounded-md border-l-2 bg-input p-2.5 text-left transition-colors active:bg-muted"
-            :style="{ borderLeftColor: taskBarColor(task) }"
-            @click="emit('select', task.id)"
-          >
-            <span class="line-clamp-2 text-[13px] font-medium leading-[18px] text-foreground">
-              <MentionText :text="task.short_description" />
-            </span>
-            <span class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-              <span
-                class="size-1.5 shrink-0 rounded-full"
-                :class="statusDot(task).class"
-              />
-              <span class="truncate">{{ statusDot(task).label }}<template v-if="task.project_name"> · {{ task.project_name }}</template></span>
-            </span>
-          </button>
+            :task="task"
+            mobile
+          />
         </div>
       </section>
     </div>
@@ -318,12 +373,9 @@ const legend = computed(() => [
       <span
         v-for="item in legend"
         :key="item.label"
-        class="inline-flex items-center gap-1.5"
+        class="inline-flex h-[18px] items-center rounded-full px-1.5 text-[11px] font-medium"
+        :class="item.class"
       >
-        <span
-          class="size-1.5 rounded-full"
-          :class="item.class"
-        />
         {{ item.label }}
       </span>
       <span

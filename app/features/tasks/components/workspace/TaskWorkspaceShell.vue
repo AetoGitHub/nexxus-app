@@ -243,7 +243,7 @@ function goToStatusList() {
       class="workspace-filters mt-3 shrink-0"
       :view="view"
       :authorize-mode="authorizeMode"
-      :hide-group-by="hideGroupBy"
+      :hide-group-by="hideGroupBy || view === 'calendar'"
       :exclude-group-by="excludeGroupBy"
       :active-filter-count="activeFilterCount"
     >
