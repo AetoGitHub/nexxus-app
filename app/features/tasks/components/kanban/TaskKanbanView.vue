@@ -26,7 +26,7 @@ const emit = defineEmits<{
   promoteBacklog: [taskId: number]
 }>()
 
-const { columns, loadMore, completeFilter, pendingScope } = useKanbanTasks(() => props.filters, { allowCreatedView: true })
+const { columns, loadMore, completeFilter, pendingScope, pendingDateFilter } = useKanbanTasks(() => props.filters, { allowCreatedView: true })
 // Una tarea que exige evidencia no se puede cerrar al soltarla: se abre su detalle para subirla al chat.
 const {
   pendingTaskId,
@@ -83,10 +83,18 @@ function onMove(payload: KanbanTaskMove) {
           <TaskBacklogMineToggle v-if="!column.delegated" />
           <TaskBacklogCreatedToggle />
         </div>
-        <TaskRepeatScopeFilter
+        <!-- Pendiente: fecha límite (vencidas + esta semana · rango · todas) y, aparte, ↻ de repetitivas. -->
+        <div
           v-else-if="column.id === 'pending'"
-          v-model:mode="pendingScope.mode.value"
-        />
+          class="flex shrink-0 items-center gap-1"
+        >
+          <TaskKanbanCompleteFilter
+            v-model:mode="pendingDateFilter.mode.value"
+            v-model:range="pendingDateFilter.range.value"
+            labels-key="tasks.kanban.pendingFilter"
+          />
+          <TaskRepeatScopeFilter v-model:mode="pendingScope.mode.value" />
+        </div>
       </template>
       <!-- Columna Backlog colapsada: el cambio Backlog ↔ «Creadas por mí» sigue a la mano. -->
       <template #column-collapsed-extra="{ column }">

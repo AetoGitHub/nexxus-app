@@ -126,6 +126,30 @@ function stopClick(event: MouseEvent) {
   event.preventDefault()
 }
 
+/**
+ * Rueda del mouse: donde no hay scroll vertical (encabezados, columnas vacías o con pocas tarjetas, huecos) la rueda
+ * mueve el tablero de lado. En una columna con más tarjetas de las que caben, la rueda baja la columna como siempre.
+ * Shift + rueda y el desplazamiento lateral del trackpad los maneja el navegador.
+ */
+function onBoardWheel(event: WheelEvent) {
+  const el = boardScroller.value
+  if (!el || event.ctrlKey || event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) {
+    return
+  }
+  if (el.scrollWidth <= el.clientWidth) {
+    return
+  }
+  const column = (event.target as Element | null)?.closest<HTMLElement>('[data-kanban-column-scroller]')
+  if (column && column.scrollHeight > column.clientHeight) {
+    return
+  }
+  event.preventDefault()
+  // Firefox puede reportar la rueda en líneas (deltaMode 1) en vez de píxeles.
+  el.scrollLeft += event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY
+}
+
+useEventListener(boardScroller, 'wheel', onBoardWheel, { passive: false })
+
 useEventListener(window, 'pointerup', endPan)
 useEventListener(window, 'pointercancel', endPan)
 

@@ -2,13 +2,12 @@ import { useTaskTokenState } from '~/features/tasks/composables/shared/useTaskTo
 import type { MaybeRefOrGetter } from 'vue'
 import type { ArchivedCounts, KanbanColumn, KanbanCounts, TaskListFilters } from '~/features/tasks/types/task.types'
 import { createCompanyTasksApi } from '~/features/tasks/composables/shared/createCompanyTasksApi'
-import { useKanbanCompleteDateFilter } from '~/features/tasks/composables/kanban/useKanbanCompleteDateFilter'
+import { useKanbanCompleteDateFilter, useKanbanPendingDateFilter } from '~/features/tasks/composables/kanban/useKanbanCompleteDateFilter'
 import { extractResults } from '~/shared/utils/paginated.util'
 import { useBacklogMine } from '~/features/tasks/composables/shared/useBacklogMine'
 import { useBacklogCreatedView } from '~/features/tasks/composables/shared/useBacklogCreatedView'
 import { useRepeatScopeFilter } from '~/features/tasks/composables/shared/useRepeatScopeFilter'
 import { fetchTaskListNextPage } from '~/features/tasks/utils/task-infinite.util'
-import { currentWeekRange } from '~/features/tasks/utils/kanban/kanban-complete-filter.util'
 
 /**
  * Server state del Kanban (groupBy = all) vía TanStack Query.
@@ -44,15 +43,14 @@ export function useKanbanTasks(
 
   // Repetitivas de «Pendiente»: una por serie por defecto. `limit_date_*` y `repeats` aplican a todos los estados, por eso
   // el contador de esta columna sale de su propia consulta y no del `counts/` compartido.
-  // Estado base: «Pendiente» solo muestra lo que vence en la semana actual (domingo a sábado). Con «Todas» se quita el rango.
+  // Fecha (botones semana · rango · todas): por defecto, vencidas + lo que vence hasta el sábado de esta semana.
+  // ↻ solo cambia `repeats`; ya no quita el rango de fechas.
   const pendingScope = useRepeatScopeFilter('kanban-pending')
-  const pendingQuery = computed<Record<string, string>>(() => {
-    if (pendingScope.mode.value === 'all') {
-      return pendingScope.query.value
-    }
-    const week = currentWeekRange()
-    return { ...pendingScope.query.value, limit_date_from: week.date_from, limit_date_to: week.date_to }
-  })
+  const pendingDateFilter = useKanbanPendingDateFilter()
+  const pendingQuery = computed<Record<string, string>>(() => ({
+    ...pendingScope.query.value,
+    ...pendingDateFilter.query.value,
+  }))
   const pendingCounts = api.countsQuery<KanbanCounts>(['kanban-pending'], '/kanban/counts/', { extraQuery: pendingQuery })
   const pending = api.listQuery([...scope, 'pending'], '/kanban/pending/', { extraQuery: pendingQuery })
   const wip = api.listQuery([...scope, 'wip'], '/kanban/wip/')
@@ -179,5 +177,5 @@ export function useKanbanTasks(
     }
   }
 
-  return { counts, backlogCounts, backlog, pending, wip, inReview, rejected, complete, columns, loadMore, completeFilter, pendingScope }
+  return { counts, backlogCounts, backlog, pending, wip, inReview, rejected, complete, columns, loadMore, completeFilter, pendingScope, pendingDateFilter }
 }
