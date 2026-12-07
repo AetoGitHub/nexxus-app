@@ -32,6 +32,10 @@ export function toTaskListQuery(
   if (filters.created_by?.length) {
     query.created_by = filters.created_by.join(',')
   }
+  // Revisor del cierre múltiple: "12,15". Va también en los `counts/` para que los números cuadren.
+  if (filters.reviewers?.length) {
+    query.reviewers = filters.reviewers.join(',')
+  }
   // Booleanos: se envían explícitamente (true/false) una vez que el usuario
   // tocó el switch; si nunca se tocó, la clave no existe y se omite el param.
   if (filters.overdue !== undefined) {

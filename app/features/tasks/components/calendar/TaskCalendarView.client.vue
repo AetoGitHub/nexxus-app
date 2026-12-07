@@ -453,10 +453,18 @@ const calendarOptions = reactive<CalendarOptions>({
   listDaySideFormat: false,
   noEventsContent: t('tasks.calendarMobile.empty'),
   // Tarea donde mencionan al usuario: contorno de acento (el badge «Te mencionaron» va en el contenido).
-  eventClassNames: arg =>
-    ((arg.event.extendedProps.mentions as TaskMention[] | undefined) ?? []).some(mention => mention.id === user.value?.id)
-      ? ['fc-event--mention-me']
-      : [],
+  // Tarea de la que se regresó: fondo sutil para ubicarla.
+  eventClassNames: (arg) => {
+    const classes: string[] = []
+    if (((arg.event.extendedProps.mentions as TaskMention[] | undefined) ?? []).some(mention => mention.id === user.value?.id)) {
+      classes.push('fc-event--mention-me')
+    }
+    const eventTaskId = Number(arg.event.extendedProps.taskId ?? arg.event.id)
+    if (props.selectedTaskId != null && eventTaskId === props.selectedTaskId) {
+      classes.push('fc-event--selected')
+    }
+    return classes
+  },
   // Carriles estables: primero por inicio, luego las más largas arriba.
   eventOrder: 'start,-duration,title',
   eventOrderStrict: true,
@@ -1053,6 +1061,14 @@ watch(
 
 /* El color del evento lo elige el usuario y puede ser ámbar/naranja: el contorno de acento lleva un hueco que lo separa
    del fondo del evento. */
+.task-calendar :deep(.fc .fc-event.fc-event--selected) {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--aeto-teal) 45%, transparent);
+}
+
+.task-calendar :deep(.fc .fc-list-event.fc-event--selected td) {
+  background-color: color-mix(in srgb, var(--aeto-teal-light) 40%, transparent);
+}
+
 .task-calendar :deep(.fc .fc-daygrid-event.fc-event--mention-me) {
   outline: 2px solid var(--mention-me);
   outline-offset: 1px;

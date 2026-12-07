@@ -46,6 +46,12 @@ function patch(next: Partial<TaskListFilters>) {
   filters.value = { ...filters.value, ...next }
 }
 
+/** «Quitar filtros»: limpia solo los filtros; la búsqueda y «Agrupar» se quedan como están. */
+function clearAllFilters() {
+  const { short_description } = filters.value
+  filters.value = short_description ? { short_description } : {}
+}
+
 /** Filtros en el teléfono: van dentro de un panel que abre «Filtros». */
 const [DefineFilters, ReuseFilters] = createReusableTemplate()
 const [DefineGroupBy, ReuseGroupBy] = createReusableTemplate()
@@ -530,13 +536,35 @@ function toggleType(type: VisibleTaskType) {
         </button>
       </TaskFilterButton>
 
-      <!-- Más filtros = filtros avanzados (constructor + guardados). -->
-      <TaskAdvancedFilters
-        v-model="filters"
-        v-model:search="search"
-        toolbar
-        :active-count="activeFilterCount"
-      />
+      <!-- «Más filtros» encima y, con algún filtro aplicado, «Quitar filtros» sale de detrás de él. -->
+      <span class="inline-flex shrink-0 items-center gap-2">
+        <!-- Más filtros = filtros avanzados (constructor + guardados). -->
+        <span class="relative z-10 inline-flex rounded-[10px] bg-background">
+          <TaskAdvancedFilters
+            v-model="filters"
+            v-model:search="search"
+            toolbar
+            :active-count="activeFilterCount"
+          />
+        </span>
+
+        <Transition
+          enter-active-class="transition-[opacity,transform] duration-300 ease-out"
+          enter-from-class="-translate-x-full opacity-0"
+          leave-active-class="transition-[opacity,transform] duration-200 ease-in"
+          leave-to-class="-translate-x-full opacity-0"
+        >
+          <button
+            v-if="activeFilterCount > 0"
+            type="button"
+            class="relative z-0 inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[10px] border border-error/20 bg-error/5 px-2.5 text-[13px] font-medium text-error/80 transition-colors hover:bg-error/10 hover:text-error pointer-coarse:h-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error/30"
+            @click="clearAllFilters"
+          >
+            <UIcon name="i-lucide-x" class="size-4 shrink-0" />
+            {{ t('tasks.clearAllFilters') }}
+          </button>
+        </Transition>
+      </span>
     </template>
 
     <span

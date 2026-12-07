@@ -2,6 +2,7 @@
 import type { KanbanColumn, KanbanCreateColumn } from '~/features/tasks/types/task.types'
 import TaskKanbanCard from '~/features/tasks/components/kanban/TaskKanbanCard.vue'
 import TaskSectionBadgeFallback from '~/features/tasks/components/shared/TaskSectionBadgeFallback.vue'
+import { useScrollRestoration } from '~/shared/composables/useScrollRestoration'
 
 const props = withDefaults(
   defineProps<{
@@ -43,6 +44,9 @@ const columnTitle = computed(() => props.column.title ?? (props.column.labelKey 
 function toggleCollapsed() {
   collapsed.value = !collapsed.value
 }
+
+// Al regresar de una tarea, la columna vuelve a la misma tarjeta.
+useScrollRestoration(columnScroller, () => `kanban-col:${props.column.id}`)
 
 useInfiniteScroll(
   columnScroller,

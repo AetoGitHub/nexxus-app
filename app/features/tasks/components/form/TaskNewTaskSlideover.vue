@@ -410,7 +410,7 @@ const canModifyThisTask = computed(() => {
     return true
   }
   const detail = taskDetailQuery.data.value
-  return detail != null && canModifyTask(detail, user.value?.id)
+  return detail != null && canModifyTask(detail, user.value?.id, isSuperuser.value)
 })
 
 /** El usuario logueado está entre los que deben confirmar el cierre múltiple. */

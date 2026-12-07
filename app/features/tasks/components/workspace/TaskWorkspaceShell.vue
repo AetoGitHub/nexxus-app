@@ -8,6 +8,7 @@ import { useRefreshTaskWorkspace } from '~/features/tasks/composables/workspace/
 import { useTaskHeaderCounts } from '~/features/tasks/composables/workspace/useTaskHeaderCounts'
 import { useTaskWorkspaceState } from '~/features/tasks/composables/workspace/useTaskWorkspaceState'
 import { withoutStatusFilter } from '~/features/tasks/utils/task-filter-params.util'
+import { returnedFromTaskId, useScrollRestoration } from '~/shared/composables/useScrollRestoration'
 import type { TaskCalendarPhase, TaskGroupBy, TaskView } from '~/features/tasks/types/task.types'
 
 const props = withDefaults(
@@ -64,6 +65,13 @@ const {
 
 const { refresh, isRefreshing } = useRefreshTaskWorkspace()
 
+/** Área con scroll de la vista: al regresar de una tarea vuelve a donde estaba. */
+const contentScroller = useTemplateRef<HTMLElement>('contentScroller')
+
+/** Tarea de la que se regresó (se lee al montar): queda marcada, sutil, en la vista para ubicarla. */
+const returnedTaskId = returnedFromTaskId()
+const highlightedTaskId = computed(() => selectedTaskId.value ?? returnedTaskId)
+
 /** Filtros que recibe cada vista: el Kanban no usa «Estado» (cada columna ya es un estado). */
 const viewFilters = computed(() =>
   view.value === 'kanban' ? withoutStatusFilter(listFilters.value) : listFilters.value,
@@ -76,6 +84,8 @@ const showRefresh = computed(() => view.value === 'list' || view.value === 'kanb
 
 /** Toggle "vista independiente de archivadas": reemplaza el contenido activo (lista/kanban). */
 const showArchivedOnly = ref(false)
+
+useScrollRestoration(contentScroller, () => `workspace:${view.value}${showArchivedOnly.value ? ':archived' : ''}`)
 
 function toggleArchivedOnly() {
   showArchivedOnly.value = !showArchivedOnly.value
@@ -117,6 +127,7 @@ const activeFilterCount = computed(() => {
   if (f.not_started === true) count += 1
   if (f.private !== undefined) count += 1
   if (f.created_by?.length) count += 1
+  if (f.reviewers?.length) count += 1
   if (f.start_date_from || f.start_date_to) count += 1
   if (f.wip_date_from || f.wip_date_to) count += 1
   if (f.final_date_from || f.final_date_to) count += 1
@@ -273,6 +284,7 @@ function goToStatusList() {
 
     <!-- Pestañas, encabezado y filtros quedan fijos arriba; solo esta área baja (scroll infinito, sin barra visible). -->
     <div
+      ref="contentScroller"
       class="mt-3 flex-1 min-h-0 min-w-0"
       :class="view === 'kanban' && !showArchivedOnly ? 'overflow-hidden' : 'overflow-y-auto overscroll-contain scrollbar-none pb-32 md:pb-0'"
     >
@@ -290,7 +302,7 @@ function goToStatusList() {
         :set-calendar-week="setCalendarWeek"
         :set-calendar-show-by="setCalendarShowBy"
         :set-calendar-phase="(value: TaskCalendarPhase) => { calendarPhase = value }"
-        :selected-task-id="selectedTaskId"
+        :selected-task-id="highlightedTaskId"
         :open-task="openTask"
         :open-new-task="openNewTask"
         :open-task-from-backlog="openTaskFromBacklog"

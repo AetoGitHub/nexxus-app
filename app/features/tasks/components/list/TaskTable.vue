@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { TASK_TABLE_GRID } from '~/features/tasks/utils/task-table.util'
+import { useScrollRestoration } from '~/shared/composables/useScrollRestoration'
 
 /**
  * Tabla única de las listas (maqueta UX-02): un solo encabezado de columnas y, dentro, cada sección (`TaskSection`)
@@ -9,10 +10,15 @@ import { TASK_TABLE_GRID } from '~/features/tasks/utils/task-table.util'
  * visibles), con el encabezado fijo arriba y la primera columna (círculo + nombre) fija a la izquierda.
  */
 const { t } = useI18n()
+
+// Teléfono: la tabla tiene su propio scroll; al regresar de una tarea vuelve a donde estaba.
+const tableScroller = useTemplateRef<HTMLElement>('tableScroller')
+useScrollRestoration(tableScroller, 'list-table')
 </script>
 
 <template>
   <section
+    ref="tableScroller"
     class="rounded-[14px] border border-border bg-card scrollbar-none shadow-[0_1px_3px_rgba(20,23,28,0.06)] dark:shadow-none max-md:max-h-[calc(100dvh-18.5rem-env(safe-area-inset-bottom))] max-md:overflow-auto max-md:overscroll-contain md:overflow-clip"
   >
     <!-- Teléfono: ancho mínimo para que la columna «Tarea» muestre ~35 caracteres (unas 10 palabras) del nombre. -->

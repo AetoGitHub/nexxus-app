@@ -39,7 +39,8 @@ const fromPath = historyState?.taskFrom
 const backLabel = computed(() => t(historyState?.taskFromLabelKey ?? taskDetailBackLabelKey(fromPath)))
 
 function goBack() {
-  // Hay una página anterior dentro de la app: «Atrás» conserva filtros, pestaña y scroll de la lista.
+  // Hay una página anterior dentro de la app: «Atrás» conserva filtros y pestaña (URL) y el scroll de la vista
+  // (useScrollRestoration en lista, tablero y calendario).
   if (import.meta.client && fromPath && window.history.state?.back) {
     router.back()
     return

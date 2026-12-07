@@ -37,7 +37,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
-const { user } = useAuth()
+const { user, isSuperuser } = useAuth()
 const {
   typeMeta,
   priorityMeta,
@@ -77,7 +77,7 @@ const canEditDue = computed(() =>
   // `task.can_update_date`: sin él la fecha solo se muestra y no abre el calendario.
   can('task', 'update_date')
   && (
-    canQuickEditDueDate(props.task, user.value?.id)
+    canQuickEditDueDate(props.task, user.value?.id, isSuperuser.value)
     || (props.delegated && props.task.status !== 'complete' && props.task.archived !== true && props.task.backlog !== true)
   ),
 )
@@ -129,6 +129,7 @@ function onDragEnd() {
 
 <template>
   <div
+    data-kanban-card
     :draggable="isDraggable"
     :class="[isDraggable ? 'cursor-grab active:cursor-grabbing' : '', dragging ? 'opacity-40' : '']"
     @pointerdown.capture="onPointerDownCapture"
@@ -141,7 +142,7 @@ function onDragEnd() {
       role="button"
       tabindex="0"
       class="relative w-full cursor-pointer text-left max-h-[168px] overflow-hidden rounded-[10px] border border-border bg-card p-3 flex flex-col gap-2.5 text-foreground hover:border-border-strong transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
-      :class="[selected ? 'ring-2 ring-aeto-teal/50' : '', mentionsMe ? 'task-mention-me' : '', reviewed ? 'opacity-75' : '']"
+      :class="[selected ? 'border-aeto-teal/50! bg-aeto-teal-light/30!' : '', mentionsMe ? 'task-mention-me' : '', reviewed ? 'opacity-75' : '']"
       @click="onSelect"
       @keydown.enter.self.prevent="onSelect"
       @keydown.space.self.prevent="onSelect"
