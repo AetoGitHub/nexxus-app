@@ -11,7 +11,7 @@ export type { AuthUser, AuthOrganization, AuthCompany, AuthSession, AuthManagedG
  */
 function clearSessionCaches() {
   useNuxtApp().$queryClient.clear()
-  for (const key of ['task-tokens', 'task-token-cooldowns', 'backlog-mine', 'repeat-scope-mode-kanban-pending', 'repeat-scope-mode-list-upcoming','notifications-processed-ids', 'dashboard-task-detail-id', 'dashboard-task-detail-open', 'permissions-screen', 'permissions-entered']) {
+  for (const key of ['task-tokens', 'task-token-cooldowns', 'backlog-mine', 'repeat-scope-mode-kanban-pending', 'kanban-pending-date-mode', 'kanban-pending-date-range','repeat-scope-mode-list-upcoming','notifications-processed-ids', 'dashboard-task-detail-id', 'dashboard-task-detail-open', 'permissions-screen', 'permissions-entered']) {
     clearNuxtState(key)
   }
   clearStoredCatalog()

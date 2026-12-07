@@ -5,7 +5,17 @@ import type { KanbanCompleteDateRange, KanbanCompleteFilterMode } from '~/featur
 const mode = defineModel<KanbanCompleteFilterMode>('mode', { required: true })
 const range = defineModel<KanbanCompleteDateRange | null>('range', { required: true })
 
+const props = withDefaults(
+  defineProps<{
+    /** Llave i18n con los tooltips `week`, `range` y `all` (Completado o Pendiente). */
+    labelsKey?: string
+  }>(),
+  { labelsKey: 'tasks.kanban.completeFilter' },
+)
+
 const { t, locale } = useI18n()
+/** Tooltip de cada botón según la columna (Completado o Pendiente). */
+const label = (key: 'week' | 'range' | 'all') => t(`${props.labelsKey}.${key}`)
 const popoverOpen = ref(false)
 
 const calendarValue = computed({
@@ -31,7 +41,7 @@ const rangeLabel = computed(() => {
   return `${start} – ${end}`
 })
 
-const rangeTooltip = computed(() => rangeLabel.value ?? t('tasks.kanban.completeFilter.range'))
+const rangeTooltip = computed(() => rangeLabel.value ?? label('range'))
 
 /** Rango inicial del calendario si el usuario nunca ha elegido uno: hoy (hora local). */
 function openRangePicker() {
@@ -47,14 +57,14 @@ function openRangePicker() {
 
 <template>
   <div class="flex items-center gap-1 shrink-0">
-    <UTooltip :text="t('tasks.kanban.completeFilter.week')">
+    <UTooltip :text="label('week')">
       <UButton
         icon="i-lucide-calendar-days"
         size="xs"
         square
         :color="mode === 'week' ? 'primary' : 'neutral'"
         :variant="mode === 'week' ? 'solid' : 'ghost'"
-        :aria-label="t('tasks.kanban.completeFilter.week')"
+        :aria-label="label('week')"
         @click="mode = 'week'"
       />
     </UTooltip>
@@ -81,14 +91,14 @@ function openRangePicker() {
       </template>
     </UPopover>
 
-    <UTooltip :text="t('tasks.kanban.completeFilter.all')">
+    <UTooltip :text="label('all')">
       <UButton
         icon="i-lucide-list-checks"
         size="xs"
         square
         :color="mode === 'all' ? 'primary' : 'neutral'"
         :variant="mode === 'all' ? 'solid' : 'ghost'"
-        :aria-label="t('tasks.kanban.completeFilter.all')"
+        :aria-label="label('all')"
         @click="mode = 'all'"
       />
     </UTooltip>

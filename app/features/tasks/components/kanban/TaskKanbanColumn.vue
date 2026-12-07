@@ -178,7 +178,8 @@ function onDrop(event: DragEvent) {
     <div class="mt-2 flex min-h-0 flex-1 flex-col">
       <div
         ref="columnScroller"
-        class="min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-none space-y-2"
+        data-kanban-column-scroller
+        class="min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-subtle max-sm:scrollbar-none space-y-2"
       >
         <div v-if="column.loading" class="space-y-2">
           <USkeleton v-for="n in 3" :key="n" class="h-20 w-full rounded-lg" />

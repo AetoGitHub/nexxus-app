@@ -560,6 +560,11 @@
         "range": "Date range",
         "all": "View all"
       },
+      "pendingFilter": {
+        "week": "Overdue and this week",
+        "range": "Date range",
+        "all": "View all"
+      },
       "moveNotAllowedTitle": "Move not allowed",
       "moveNotAllowedDescription": "That status transition is not available for this task.",
       "dueMove": {
