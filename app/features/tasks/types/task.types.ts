@@ -266,6 +266,8 @@ export interface TaskListFilters {
   multiple_close?: boolean
   /** Quién creó la tarea (ids de perfil). */
   created_by?: number[]
+  /** Revisores del cierre múltiple (ids de perfil): tareas donde alguno tiene un `TaskCloseApproval`, aprobado o no. */
+  reviewers?: number[]
   /** «Fecha de creación»: rango YYYY-MM-DD, ambos extremos inclusivos y opcionales. */
   start_date_from?: string
   start_date_to?: string

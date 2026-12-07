@@ -183,6 +183,7 @@ function onSectionCreate(
         :week-start="calendarWeekStart"
         :show-by="calendarShowBy"
         :mode="calendarMode"
+        :selected-task-id="selectedTaskId"
         @select="openTask"
         @update:week-start="setCalendarWeek"
         @update:show-by="setCalendarShowBy"

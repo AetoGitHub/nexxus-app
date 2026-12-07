@@ -21,6 +21,7 @@ type FilterFieldId
     | 'project'
     | 'users'
     | 'created_by'
+    | 'reviewers'
     | 'overdue'
     | 'completed'
     | 'multiple_close'
@@ -30,7 +31,10 @@ type FilterFieldId
     | 'wip_date'
     | 'final_date'
 
-type ListKey = 'type' | 'status' | 'project' | 'users' | 'created_by'
+type ListKey = 'type' | 'status' | 'project' | 'users' | 'created_by' | 'reviewers'
+const LIST_FIELD_IDS: FilterFieldId[] = ['type', 'status', 'project', 'users', 'created_by', 'reviewers']
+/** Mismo arreglo vacío siempre: uno nuevo en cada render hacía que la lista del selector se regresara arriba. */
+const EMPTY_LIST: (number | string)[] = []
 type BooleanKey = 'overdue' | 'completed' | 'multiple_close' | 'not_started' | 'private'
 type RangeId = 'start_date' | 'wip_date' | 'final_date'
 type Step = 'saved' | 'builder' | 'name'
@@ -49,6 +53,7 @@ const FIELDS: FieldDefinition[] = [
   { id: 'project', icon: 'i-lucide-folder-kanban', kind: 'list' },
   { id: 'users', icon: 'i-lucide-users', kind: 'list' },
   { id: 'created_by', icon: 'i-lucide-user-pen', kind: 'list' },
+  { id: 'reviewers', icon: 'i-lucide-user-check', kind: 'list' },
   { id: 'overdue', icon: 'i-lucide-alarm-clock-off', kind: 'boolean' },
   { id: 'completed', icon: 'i-lucide-circle-check', kind: 'boolean' },
   { id: 'multiple_close', icon: 'i-lucide-users-round', kind: 'boolean' },
@@ -205,7 +210,7 @@ function clearAllAndApply() {
 }
 
 function listValue(key: ListKey): (number | string)[] {
-  return draft.value[key] ?? []
+  return draft.value[key] ?? EMPTY_LIST
 }
 
 function setListValue(key: ListKey, value: (number | string)[]) {
@@ -391,6 +396,9 @@ function describeFilters(params: Record<string, string>): string[] {
   }
   if (parsed.created_by?.length) {
     parts.push(`${label('created_by')}: ${parsed.created_by.map(id => profileNames.value.get(id) ?? `#${id}`).join(', ')}`)
+  }
+  if (parsed.reviewers?.length) {
+    parts.push(`${label('reviewers')}: ${parsed.reviewers.map(id => profileNames.value.get(id) ?? `#${id}`).join(', ')}`)
   }
   if (parsed.overdue) {
     parts.push(label('overdue'))
@@ -654,16 +662,17 @@ const modalDescription = computed(() => {
               />
 
               <USelectMenu
-                v-else-if="fieldId === 'type' || fieldId === 'status' || fieldId === 'project' || fieldId === 'users' || fieldId === 'created_by'"
-                :model-value="listValue(fieldId)"
+                v-else-if="LIST_FIELD_IDS.includes(fieldId)"
+                :model-value="listValue(fieldId as ListKey)"
                 multiple
                 value-key="value"
-                :items="listItems(fieldId)"
+                :items="listItems(fieldId as ListKey)"
                 :placeholder="t('tasks.advancedFilters.listPlaceholder')"
                 :search-input="fieldId === 'type' || fieldId === 'status' ? false : { placeholder: t('tasks.filterSelectSearch'), autofocus: !isTouchInput }"
+                :reset-search-term-on-select="false"
                 size="sm"
                 class="w-full"
-                @update:model-value="setListValue(fieldId, $event as (number | string)[])"
+                @update:model-value="setListValue(fieldId as ListKey, $event as (number | string)[])"
               />
 
               <USelect

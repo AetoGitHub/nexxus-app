@@ -2,6 +2,7 @@
 import type { KanbanColumn, KanbanCreateColumn, KanbanTaskMove } from '~/features/tasks/types/task.types'
 import TaskKanbanColumn from '~/features/tasks/components/kanban/TaskKanbanColumn.vue'
 import { QUICK_ADVANCE_KEY, useQuickAdvanceTask } from '~/features/tasks/composables/shared/useQuickAdvanceTask'
+import { useScrollRestoration } from '~/shared/composables/useScrollRestoration'
 
 const props = withDefaults(
   defineProps<{
@@ -48,6 +49,85 @@ const quickAdvanceApi = useQuickAdvanceTask({ onNeedsEvidence: taskId => emit('s
 if (props.quickAdvance) {
   provide(QUICK_ADVANCE_KEY, quickAdvanceApi)
 }
+
+// Scroll horizontal del tablero: al regresar de una tarea vuelve a la misma columna.
+const boardScroller = useTemplateRef<HTMLElement>('boardScroller')
+useScrollRestoration(boardScroller, 'kanban-board')
+
+/**
+ * Arrastrar para desplazar (mouse/pluma): agarrar cualquier parte del tablero que no sea una tarjeta (fondo de la
+ * columna, encabezado, espacio vacío) lo mueve de lado. Las tarjetas se siguen arrastrando para cambiarlas de columna y
+ * los botones, campos y enlaces funcionan igual. En pantallas táctiles ya se desliza solo.
+ */
+const PAN_IGNORE = '[data-kanban-card], button, a, input, textarea, select, label, [role="button"], [role="menuitem"], [contenteditable="true"]'
+const PAN_THRESHOLD_PX = 5
+const isPanning = ref(false)
+/** El tablero tiene desborde horizontal: el cursor muestra la mano para indicar que se puede arrastrar. */
+const canPan = ref(false)
+
+function updateCanPan() {
+  const el = boardScroller.value
+  canPan.value = !!el && el.scrollWidth > el.clientWidth
+}
+let panStart: { x: number, scrollLeft: number, pointerId: number } | null = null
+
+function onBoardPointerDown(event: PointerEvent) {
+  const el = boardScroller.value
+  if (!el || event.button !== 0 || event.pointerType === 'touch') {
+    return
+  }
+  if ((event.target as Element | null)?.closest(PAN_IGNORE)) {
+    return
+  }
+  // Sin desborde horizontal no hay nada que desplazar.
+  if (el.scrollWidth <= el.clientWidth) {
+    return
+  }
+  // Clic sobre la barra de scroll (debajo del área visible): se deja al navegador para arrastrarla.
+  if (event.clientY > el.getBoundingClientRect().top + el.clientHeight) {
+    return
+  }
+  // Sin esto, el navegador empieza a seleccionar texto o un arrastre nativo (que cancela el puntero) y el tablero no se
+  // mueve desde el cuerpo de la columna.
+  event.preventDefault()
+  panStart = { x: event.clientX, scrollLeft: el.scrollLeft, pointerId: event.pointerId }
+}
+
+useEventListener(window, 'pointermove', (event: PointerEvent) => {
+  const el = boardScroller.value
+  if (!panStart || !el || event.pointerId !== panStart.pointerId) {
+    return
+  }
+  const dx = event.clientX - panStart.x
+  if (!isPanning.value) {
+    if (Math.abs(dx) < PAN_THRESHOLD_PX) {
+      return
+    }
+    isPanning.value = true
+    // Si el mouse alcanzó a seleccionar texto antes de pasar el umbral, se suelta.
+    window.getSelection()?.removeAllRanges()
+  }
+  event.preventDefault()
+  el.scrollLeft = panStart.scrollLeft - dx
+})
+
+function endPan() {
+  if (isPanning.value) {
+    // El clic que llega al soltar no debe abrir ni activar nada.
+    window.addEventListener('click', stopClick, { capture: true, once: true })
+    setTimeout(() => window.removeEventListener('click', stopClick, { capture: true }), 50)
+  }
+  panStart = null
+  isPanning.value = false
+}
+
+function stopClick(event: MouseEvent) {
+  event.stopPropagation()
+  event.preventDefault()
+}
+
+useEventListener(window, 'pointerup', endPan)
+useEventListener(window, 'pointercancel', endPan)
 
 const draggingTaskId = ref<number | null>(null)
 const dropTargetId = ref<string | number | null>(null)
@@ -100,7 +180,12 @@ function canCreateInColumn(columnId: string | number) {
     scroll X en el board (touch-pan-x en mobile), scroll Y independiente por columna.
   -->
   <div
-    class="h-full min-h-0 w-full overflow-x-auto overflow-y-hidden overscroll-x-contain touch-pan-x scrollbar-none max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-px-3"
+    ref="boardScroller"
+    class="h-full min-h-0 w-full overflow-x-auto overflow-y-hidden overscroll-x-contain touch-pan-x scrollbar-subtle max-sm:scrollbar-none max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-px-3"
+    :class="isPanning ? 'cursor-grabbing select-none' : canPan ? 'cursor-grab' : ''"
+    @pointerenter="updateCanPan"
+    @pointerdown.capture="onBoardPointerDown"
+    @dragstart.capture="panStart && $event.preventDefault()"
   >
     <div v-if="loading && !localColumns.length" class="flex h-full items-stretch gap-3 px-0.5 pb-1.5">
       <USkeleton v-for="n in 3" :key="n" class="h-full w-[min(280px,82vw)] sm:w-auto sm:min-w-[300px] sm:flex-1 shrink-0 rounded-[14px]" />

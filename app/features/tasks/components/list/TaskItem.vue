@@ -57,7 +57,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
-const { user } = useAuth()
+const { user, isSuperuser } = useAuth()
 const {
   typeMeta,
   statusMeta,
@@ -83,13 +83,13 @@ const advanceStep = computed(() =>
 const advanceBlocked = computed(() =>
   canMove.value && props.checkAction === 'advance' && isQuickAdvanceBlocked(props.task, user.value?.id),
 )
-const canDelete = computed(() => props.deletable && can('task', 'delete') && canModifyTask(props.task, user.value?.id))
+const canDelete = computed(() => props.deletable && can('task', 'delete') && canModifyTask(props.task, user.value?.id, isSuperuser.value))
 
 /**
  * Atajo: clic en la fecha para cambiarla sin abrir la tarea (misma regla que editar). Además pide `task.can_update_date`:
  * sin él la fecha solo se muestra y no abre el calendario.
  */
-const canEditDue = computed(() => can('task', 'update_date') && canQuickEditDueDate(props.task, user.value?.id))
+const canEditDue = computed(() => can('task', 'update_date') && canQuickEditDueDate(props.task, user.value?.id, isSuperuser.value))
 
 const priorityFlag = computed(() => {
   if (props.task.priority === 'urgent') {
@@ -189,7 +189,7 @@ function onApproveClick() {
     role="button"
     tabindex="0"
     class="group relative cursor-pointer transition-colors hover:bg-input/60 focus-visible:outline-none focus-visible:bg-input/60"
-    :class="[mentionsMe ? 'task-mention-me' : '', selected ? 'bg-aeto-teal-light/60' : '', reviewed ? 'opacity-75' : '']"
+    :class="[mentionsMe ? 'task-mention-me' : '', selected ? 'bg-aeto-teal-light/40 shadow-[inset_2px_0_0_var(--color-aeto-teal)]' : '', reviewed ? 'opacity-75' : '']"
     @click="onSelect"
     @keydown.enter.self.prevent="onSelect"
     @keydown.space.self.prevent="onSelect"

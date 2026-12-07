@@ -398,6 +398,7 @@
     "groupByShort": "Group",
     "groupByLabel": "Group: {name}",
     "clearFilter": "Clear",
+    "clearAllFilters": "Clear filters",
     "kanbanStatusHint": "Status is off: the board already groups by status",
     "header": {
       "active": "active",
@@ -1149,6 +1150,7 @@
         "project": "Project",
         "users": "Assignee",
         "created_by": "Created by",
+        "reviewers": "Reviewer",
         "overdue": "Overdue",
         "completed": "Completed",
         "multiple_close": "Multiple close",

@@ -192,6 +192,16 @@ html[data-keyboard-open] [data-hide-on-keyboard] {
 }
 
 /* Scroll sin barra visible (rueda, trackpad y touch siguen funcionando): lista y columnas del tablero. */
+/* Barra delgada y discreta: casi transparente, se marca un poco más al pasar el mouse. Solo aparece si hay desborde. */
+@utility scrollbar-subtle {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted-foreground) 25%, transparent) transparent;
+
+  &:hover {
+    scrollbar-color: color-mix(in srgb, var(--muted-foreground) 45%, transparent) transparent;
+  }
+}
+
 @utility scrollbar-none {
   scrollbar-width: none;
   -ms-overflow-style: none;

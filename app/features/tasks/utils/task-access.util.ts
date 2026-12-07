@@ -33,11 +33,16 @@ export function isTaskParticipant(task: TaskAccessSource, userId: number | null 
  * Puede modificar la tarea (editar, archivar/desarchivar/eliminar, cambiarla de
  * estado al arrastrarla). Quien no es parte solo la consulta. Las tareas de
  * backlog todavía no tienen asignados, así que cualquiera puede gestionarlas.
- * Quien la creó también la puede editar aunque la haya delegado (PATCH /update/); los cambios de fase siguen siendo
- * solo de los asignados (ver `showProcessActions` y el avance rápido).
+ * Quien la creó también la puede editar aunque la haya delegado (PATCH /update/), igual que un superusuario (el backend
+ * los deja pasar en `_validate_task_edit_access`); los cambios de fase siguen siendo solo de los asignados (ver
+ * `showProcessActions` y el avance rápido).
  */
-export function canModifyTask(task: TaskAccessSource, userId: number | null | undefined): boolean {
-  return task.backlog === true || isTaskParticipant(task, userId) || isTaskCreator(task, userId)
+export function canModifyTask(
+  task: TaskAccessSource,
+  userId: number | null | undefined,
+  isSuperuser = false,
+): boolean {
+  return isSuperuser || task.backlog === true || isTaskParticipant(task, userId) || isTaskCreator(task, userId)
 }
 
 /**
@@ -47,9 +52,10 @@ export function canModifyTask(task: TaskAccessSource, userId: number | null | un
 export function canQuickEditDueDate(
   task: TaskAccessSource & { status?: string | null, archived?: boolean | null },
   userId: number | null | undefined,
+  isSuperuser = false,
 ): boolean {
   if (task.backlog === true || task.archived === true || task.status === 'complete') {
     return false
   }
-  return canModifyTask(task, userId)
+  return canModifyTask(task, userId, isSuperuser)
 }

@@ -20,6 +20,8 @@ const props = defineProps<{
   weekStart: string
   showBy: CalendarShowBy
   mode: CalendarMode
+  /** Tarea de la que se regresó: se marca, sutil, para ubicarla. */
+  selectedTaskId?: number | null
 }>()
 
 const emit = defineEmits<{
@@ -168,6 +170,7 @@ const legend = computed(() => [
       :class="[
         mobile ? 'p-2.5 active:bg-muted' : 'p-2 hover:bg-muted',
         task.status === 'complete' || isReviewed(task) ? 'opacity-80' : '',
+        task.id === selectedTaskId ? 'bg-aeto-teal-light/40! ring-1 ring-aeto-teal/40' : '',
       ]"
       :style="{ borderLeftColor: taskBarColor(task) }"
       :title="task.short_description"

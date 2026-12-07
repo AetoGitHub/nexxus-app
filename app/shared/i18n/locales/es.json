@@ -398,6 +398,7 @@
     "groupByShort": "Agrupar",
     "groupByLabel": "Agrupar: {name}",
     "clearFilter": "Limpiar",
+    "clearAllFilters": "Quitar filtros",
     "kanbanStatusHint": "Estado se apaga: el tablero ya agrupa por estado",
     "header": {
       "active": "activas",
@@ -1149,6 +1150,7 @@
         "project": "Proyecto",
         "users": "Responsable",
         "created_by": "Creada por",
+        "reviewers": "Revisor",
         "overdue": "Vencidas",
         "completed": "Completadas",
         "multiple_close": "Cierre múltiple",
