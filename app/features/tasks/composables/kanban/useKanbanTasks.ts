@@ -6,7 +6,6 @@ import { useKanbanCompleteDateFilter, useKanbanPendingDateFilter } from '~/featu
 import { extractResults } from '~/shared/utils/paginated.util'
 import { useBacklogMine } from '~/features/tasks/composables/shared/useBacklogMine'
 import { useBacklogCreatedView } from '~/features/tasks/composables/shared/useBacklogCreatedView'
-import { useRepeatScopeFilter } from '~/features/tasks/composables/shared/useRepeatScopeFilter'
 import { fetchTaskListNextPage } from '~/features/tasks/utils/task-infinite.util'
 
 /**
@@ -44,11 +43,11 @@ export function useKanbanTasks(
   // Repetitivas de «Pendiente»: una por serie por defecto. `limit_date_*` y `repeats` aplican a todos los estados, por eso
   // el contador de esta columna sale de su propia consulta y no del `counts/` compartido.
   // Fecha (botones semana · rango · todas): por defecto, vencidas + lo que vence hasta el sábado de esta semana.
-  // ↻ solo cambia `repeats`; ya no quita el rango de fechas.
-  const pendingScope = useRepeatScopeFilter('kanban-pending')
+  // Repetitivas: con «Ver todas» (sin límite de fecha) se piden todas sus ocurrencias (`repeats=all`); en semana y
+  // rango, una por serie (`repeats=latest`: la próxima por vencer).
   const pendingDateFilter = useKanbanPendingDateFilter()
   const pendingQuery = computed<Record<string, string>>(() => ({
-    ...pendingScope.query.value,
+    repeats: pendingDateFilter.mode.value === 'all' ? 'all' : 'latest',
     ...pendingDateFilter.query.value,
   }))
   const pendingCounts = api.countsQuery<KanbanCounts>(['kanban-pending'], '/kanban/counts/', { extraQuery: pendingQuery })
@@ -177,5 +176,5 @@ export function useKanbanTasks(
     }
   }
 
-  return { counts, backlogCounts, backlog, pending, wip, inReview, rejected, complete, columns, loadMore, completeFilter, pendingScope, pendingDateFilter }
+  return { counts, backlogCounts, backlog, pending, wip, inReview, rejected, complete, columns, loadMore, completeFilter, pendingDateFilter }
 }

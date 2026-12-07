@@ -2,7 +2,6 @@
 import TaskKanbanBoard from '~/features/tasks/components/kanban/TaskKanbanBoard.vue'
 import TaskBacklogMineToggle from '~/features/tasks/components/shared/TaskBacklogMineToggle.vue'
 import TaskBacklogCreatedToggle from '~/features/tasks/components/shared/TaskBacklogCreatedToggle.vue'
-import TaskRepeatScopeFilter from '~/features/tasks/components/shared/TaskRepeatScopeFilter.vue'
 import TaskKanbanCompleteFilter from '~/features/tasks/components/kanban/TaskKanbanCompleteFilter.vue'
 import TaskReopenProcessModal from '~/features/tasks/components/form/TaskReopenProcessModal.vue'
 import TaskReturnProcessModal from '~/features/tasks/components/form/TaskReturnProcessModal.vue'
@@ -26,7 +25,7 @@ const emit = defineEmits<{
   promoteBacklog: [taskId: number]
 }>()
 
-const { columns, loadMore, completeFilter, pendingScope, pendingDateFilter } = useKanbanTasks(() => props.filters, { allowCreatedView: true })
+const { columns, loadMore, completeFilter, pendingDateFilter } = useKanbanTasks(() => props.filters, { allowCreatedView: true })
 // Una tarea que exige evidencia no se puede cerrar al soltarla: se abre su detalle para subirla al chat.
 const {
   pendingTaskId,
@@ -83,18 +82,13 @@ function onMove(payload: KanbanTaskMove) {
           <TaskBacklogMineToggle v-if="!column.delegated" />
           <TaskBacklogCreatedToggle />
         </div>
-        <!-- Pendiente: fecha límite (vencidas + esta semana · rango · todas) y, aparte, ↻ de repetitivas. -->
-        <div
+        <!-- Pendiente: fecha límite (vencidas + esta semana · rango · todas). -->
+        <TaskKanbanCompleteFilter
           v-else-if="column.id === 'pending'"
-          class="flex shrink-0 items-center gap-1"
-        >
-          <TaskKanbanCompleteFilter
-            v-model:mode="pendingDateFilter.mode.value"
-            v-model:range="pendingDateFilter.range.value"
-            labels-key="tasks.kanban.pendingFilter"
-          />
-          <TaskRepeatScopeFilter v-model:mode="pendingScope.mode.value" />
-        </div>
+          v-model:mode="pendingDateFilter.mode.value"
+          v-model:range="pendingDateFilter.range.value"
+          labels-key="tasks.kanban.pendingFilter"
+        />
       </template>
       <!-- Columna Backlog colapsada: el cambio Backlog ↔ «Creadas por mí» sigue a la mano. -->
       <template #column-collapsed-extra="{ column }">
