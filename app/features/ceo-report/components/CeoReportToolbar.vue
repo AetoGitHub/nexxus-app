@@ -8,6 +8,10 @@ defineProps<{
   meta: CeoReportMeta | null
   periodsLoading?: boolean
   recalculating?: boolean
+  /** Generando el PDF. */
+  downloading?: boolean
+  /** Hay hojas dibujadas para exportar (reporte abierto y con tareas). */
+  canDownload?: boolean
 }>()
 
 const reportId = defineModel<number | null>('reportId', { default: null })
@@ -74,11 +78,12 @@ const { can } = usePermissions()
         @click="emit('generate')"
       />
       <UButton
-        :label="t('ceoReport.toolbar.download')"
+        :label="downloading ? t('ceoReport.toolbar.downloading') : t('ceoReport.toolbar.download')"
         icon="i-lucide-download"
         color="primary"
         size="sm"
-        :disabled="!meta"
+        :loading="downloading"
+        :disabled="!meta || !canDownload"
         @click="emit('download')"
       />
     </div>
