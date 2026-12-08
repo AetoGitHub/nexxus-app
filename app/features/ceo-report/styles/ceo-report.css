@@ -558,6 +558,11 @@
 @media (prefers-reduced-motion: reduce) {
   .cr-ai-pending__line { animation: none; background: rgba(255, 255, 255, 0.1); }
 }
+/* Al exportar a PDF / imprimir las líneas quedan fijas (la animación no se captura y saldrían en blanco). */
+.cr-exporting .cr-ai-pending__line { animation: none; background: rgba(255, 255, 255, 0.12); }
+@media print {
+  .cr-ai-pending__line { animation: none; background: rgba(255, 255, 255, 0.12); }
+}
 .cr-ai-pending__caption {
   margin: 16px 0 0;
   font-size: 11.5px;

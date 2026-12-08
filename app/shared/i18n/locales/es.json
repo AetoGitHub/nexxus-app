@@ -2177,7 +2177,13 @@
       "periodPlaceholder": "Selecciona un período",
       "generate": "Generar reporte",
       "recalculate": "Recalcular",
-      "download": "Descargar PDF"
+      "download": "Descargar PDF",
+      "downloading": "Generando PDF…"
+    },
+    "pdf": {
+      "fileName": "reporte-ceo",
+      "errorTitle": "No se pudo generar el PDF",
+      "errorDescription": "Intenta de nuevo en un momento."
     },
     "toast": {
       "pendingTitle": "Disponible próximamente",

@@ -2177,7 +2177,13 @@
       "periodPlaceholder": "Select a period",
       "generate": "Generate report",
       "recalculate": "Recalculate",
-      "download": "Download PDF"
+      "download": "Download PDF",
+      "downloading": "Generating PDF…"
+    },
+    "pdf": {
+      "fileName": "ceo-report",
+      "errorTitle": "The PDF could not be generated",
+      "errorDescription": "Please try again in a moment."
     },
     "toast": {
       "pendingTitle": "Coming soon",

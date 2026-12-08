@@ -11,6 +11,7 @@ import type { CeoDecision } from '~/features/ceo-report/types/ceo-report.types'
 import TaskNewTaskSlideover from '~/features/tasks/components/form/TaskNewTaskSlideover.vue'
 import type { VoiceTaskResponse } from '~/features/tasks/types/voice-task.types'
 import { formatReportOption } from '~/features/ceo-report/utils/ceo-report-adapter.util'
+import { downloadCeoReportPdf } from '~/features/ceo-report/utils/ceo-report-pdf.util'
 
 // Protected route: redirects to /login when not authenticated.
 definePageMeta({ middleware: ['auth', 'permission'], permission: ['report', 'view'] })
@@ -106,12 +107,32 @@ const { width } = useElementSize(viewport)
 // Las páginas miden 794px (A4); se escalan para caber en el ancho disponible.
 const zoom = computed(() => (width.value ? Math.min(1, (width.value - 32) / 794) : 1))
 
-function notifyPending() {
-  toast.add({
-    title: t('ceoReport.toast.pendingTitle'),
-    description: t('ceoReport.toast.pendingDescription'),
-    color: 'info',
-  })
+// Descarga en PDF: se capturan las hojas tal como se ven (las mismas que el visor).
+const documentRoot = useTemplateRef<HTMLElement>('documentRoot')
+const downloading = ref(false)
+
+async function onDownload() {
+  const report = detailQuery.data.value
+  if (!documentRoot.value || !report || downloading.value) {
+    return
+  }
+  downloading.value = true
+  try {
+    await downloadCeoReportPdf(
+      documentRoot.value,
+      `${t('ceoReport.pdf.fileName')}-${report.period_start}_${report.period_end}.pdf`,
+    )
+  }
+  catch {
+    toast.add({
+      title: t('ceoReport.pdf.errorTitle'),
+      description: t('ceoReport.pdf.errorDescription'),
+      color: 'error',
+    })
+  }
+  finally {
+    downloading.value = false
+  }
 }
 
 // «Crear como tarea»: abre el formulario de nueva tarea ya rellenado con la decisión (el mismo que el dictado por voz).
@@ -149,7 +170,9 @@ function onCreateTask(decision: CeoDecision) {
       :meta="view?.meta ?? null"
       :periods-loading="reportsQuery.isPending.value && selectedCompanyId != null"
       :recalculating="generate.isPending.value"
-      @download="notifyPending"
+      :downloading="downloading"
+      :can-download="!!view && hasTasks"
+      @download="onDownload"
       @generate="isGenerateOpen = true"
       @recalculate="onRecalculate"
     />
@@ -281,7 +304,10 @@ function onCreateTask(decision: CeoDecision) {
           :actions="[{ label: t('ceoReport.aiReview.hide'), color: 'neutral', variant: 'outline', onClick: () => { showUnreviewed = false } }]"
         />
 
-        <div :style="{ zoom }">
+        <div
+          ref="documentRoot"
+          :style="{ zoom }"
+        >
           <CeoReportDocument
             :report="view"
             @create-task="onCreateTask"
