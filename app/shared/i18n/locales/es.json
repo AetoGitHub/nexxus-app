@@ -1521,6 +1521,9 @@
         "subtitle": "Administra los perfiles y accesos de los usuarios.",
         "empty": "No se encontraron usuarios",
         "emptyDescription": "Todavía no hay usuarios registrados.",
+        "emptySearch": "Ningún usuario coincide con «{term}».",
+        "searchPlaceholder": "Buscar por nombre o usuario",
+        "clearSearch": "Limpiar búsqueda",
         "loadErrorTitle": "No se pudieron cargar los usuarios",
         "retry": "Reintentar",
         "openActions": "Abrir acciones",
@@ -2214,7 +2217,9 @@
       "tct": "Completación total (TCT)",
       "tc": "Puntualidad (TC)",
       "tpr": "Tiempo de resolución (TPR)",
-      "created": "Tareas creadas"
+      "created": "Tareas creadas",
+      "ica": "Cumplimiento por esfuerzo (ICA)",
+      "icaShort": "ICA"
     },
     "insights": {
       "eyebrow": "Análisis narrativo · Nexxa IA",
@@ -2233,13 +2238,18 @@
       "avg": "{value} prom",
       "months": "6 meses",
       "continued": "El estado de cada equipo (continuación)",
-      "punctualityNone": "Punt: —"
+      "punctualityNone": "Punt: —",
+      "ica": "ICA: {n}%",
+      "icaNone": "ICA: —"
     },
     "categories": {
       "eyebrow": "Proyectos",
       "title": "Cómo va cada proyecto",
       "overdue": "vencidas",
       "avg": "prom",
+      "tasks": "tarea | tareas",
+      "done": "hechas",
+      "left": "faltan",
       "continued": "Cómo va cada proyecto (continuación)"
     },
     "people": {
@@ -2251,7 +2261,9 @@
       "tasks": "{n} tarea | {n} tareas",
       "overdue": "{n} vencidas",
       "privacy": "Visible solo para CEO y manager directo",
-      "punctualityNone": "Punt: —"
+      "punctualityNone": "Punt: —",
+      "ica": "ICA: {n}%",
+      "icaNone": "ICA: —"
     },
     "nexxtep": {
       "eyebrow": "Agente de IA",
@@ -2325,6 +2337,7 @@
     "confidentiality": "Confidencial · CEO",
     "comparison": {
       "previous": "Período anterior",
+      "previousRange": "Período anterior ({range})",
       "none": "Sin período previo"
     },
     "delta": {
@@ -2345,6 +2358,7 @@
       "punctuality": "Sobre {base} tareas completadas con fecha límite.",
       "punctualityExcluded": "{n} sin fecha límite no cuentan.",
       "resolution": "Promedio de creación a cierre de las tareas completadas.",
+      "ica": "{done} de {total} puntos de esfuerzo completados.",
       "noData": "Sin datos suficientes en el período."
     },
     "ai": {

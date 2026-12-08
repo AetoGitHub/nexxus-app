@@ -96,6 +96,10 @@ const { t } = useI18n()
 
           <div class="cr-team__stats">
             <div>{{ t('ceoReport.teams.tasks', { n: team.tasks }, team.tasks) }}</div>
+            <!-- ICA en las estadísticas (no bajo el %): esa columna queda a la par de las demás y la fila no crece. -->
+            <div v-if="team.ica !== undefined">
+              {{ team.ica == null ? t('ceoReport.teams.icaNone') : t('ceoReport.teams.ica', { n: team.ica }) }}
+            </div>
             <div
               v-if="team.overdue != null"
               class="is-bad"

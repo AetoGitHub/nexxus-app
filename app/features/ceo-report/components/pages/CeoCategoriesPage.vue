@@ -64,6 +64,24 @@ const { t } = useI18n()
             </div>
           </div>
 
+          <!-- Tareas: total, hechas y las que faltan. Misma altura que la columna del % (la fila no crece). -->
+          <div class="cr-cat__tasks">
+            <div class="cr-cat__tasks-total">
+              {{ cat.tasks }} <small>{{ t('ceoReport.categories.tasks', cat.tasks) }}</small>
+            </div>
+            <div class="cr-cat__tasks-split">
+              <span class="cr-cat__tasks-pill cr-cat__tasks-pill--done">
+                <b>{{ cat.completed }}</b> {{ t('ceoReport.categories.done') }}
+              </span>
+              <span
+                class="cr-cat__tasks-pill"
+                :class="cat.tasks - cat.completed > 0 ? 'cr-cat__tasks-pill--left' : 'cr-cat__tasks-pill--none'"
+              >
+                <b>{{ cat.tasks - cat.completed }}</b> {{ t('ceoReport.categories.left') }}
+              </span>
+            </div>
+          </div>
+
           <div>
             <div
               v-if="cat.overdue != null"

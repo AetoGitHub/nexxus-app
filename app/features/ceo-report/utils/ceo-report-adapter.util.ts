@@ -131,7 +131,9 @@ function daysLabel(value: number | null, t: Translate): string {
 function buildKpis(report: Report, { t }: AdapterContext): CeoKpiRow[] {
   const { metrics } = report
   const delta = metrics.delta_vs_previous
-  const punctualBase = metrics.completed_tasks - metrics.punctuality_excluded
+  // `punctuality_excluded` solo viene en reportes viejos; hoy todas las tareas del reporte tienen fecha límite.
+  const excluded = metrics.punctuality_excluded ?? 0
+  const punctualBase = metrics.completed_tasks - excluded
 
   const completionFact = t('ceoReport.facts.completion', {
     completed: metrics.completed_tasks,
@@ -141,9 +143,7 @@ function buildKpis(report: Report, { t }: AdapterContext): CeoKpiRow[] {
     ? t('ceoReport.facts.noData')
     : [
         t('ceoReport.facts.punctuality', { base: punctualBase }),
-        metrics.punctuality_excluded > 0
-          ? t('ceoReport.facts.punctualityExcluded', { n: metrics.punctuality_excluded })
-          : '',
+        excluded > 0 ? t('ceoReport.facts.punctualityExcluded', { n: excluded }) : '',
       ].filter(Boolean).join(' ')
   const resolutionFact = metrics.avg_resolution_days == null
     ? t('ceoReport.facts.noData')
@@ -179,6 +179,21 @@ function buildKpis(report: Report, { t }: AdapterContext): CeoKpiRow[] {
       accent: 'green',
       whatHappened: resolutionFact,
     },
+    // ICA (cumplimiento ponderado por esfuerzo): solo en reportes generados con la versión actual del backend.
+    ...(metrics.ica !== undefined
+      ? [{
+          key: 'ica',
+          label: t('ceoReport.kpis.ica'),
+          value: percent(metrics.ica),
+          progress: metrics.ica ?? undefined,
+          trend: trendOf(delta?.ica),
+          trendLabel: delta ? t(`ceoReport.trend.${trendOf(delta.ica) ?? 'stable'}`) : undefined,
+          accent: 'teal' as const,
+          whatHappened: metrics.ica == null
+            ? t('ceoReport.facts.noData')
+            : t('ceoReport.facts.ica', { done: metrics.points_done ?? 0, total: metrics.points ?? 0 }),
+        }]
+      : []),
   ]
 }
 
@@ -195,6 +210,7 @@ function buildTeams(rows: ReportBreakdownMetric[], { t }: AdapterContext, notes:
     rating: ratingFromScore(completionOf(row)),
     completion: completionOf(row),
     punctuality: row.punctuality_rate,
+    ica: row.ica,
     tasks: row.total_tasks,
     avgResolution: daysLabel(row.avg_resolution_days, t),
   }))
@@ -207,6 +223,8 @@ function buildCategories(rows: ReportBreakdownMetric[], { t }: AdapterContext, n
     name: row.name,
     rating: ratingFromScore(completionOf(row)),
     completion: completionOf(row),
+    tasks: row.total_tasks ?? 0,
+    completed: Math.min(row.completed_tasks ?? 0, row.total_tasks ?? 0),
     avgResolution: daysLabel(row.avg_resolution_days, t),
   }))
 }
@@ -219,14 +237,23 @@ function toPerson(row: ReportBreakdownMetric, index: number, notes: NotesById): 
     avatarColor: colorAt(index),
     completion: completionOf(row),
     punctuality: row.punctuality_rate,
+    ica: row.ica,
     tasks: row.total_tasks,
   }
 }
 
-/** Mejores y peores por completación (a igualdad, la de más tareas primero). Sin solaparse. */
+/**
+ * Valor con el que se ordena a las personas: el ICA (con él el backend calcula su rango de desempeño) y, en reportes
+ * viejos sin ICA, la completación.
+ */
+function rankScoreOf(row: ReportBreakdownMetric): number {
+  return row.ica !== undefined ? (row.ica ?? 0) : completionOf(row)
+}
+
+/** Mejores y peores por ICA (o completación en reportes viejos); a igualdad, la de más tareas primero. Sin solaparse. */
 function buildPeople(rows: ReportBreakdownMetric[], notes: NotesById = {}): { top: CeoPerson[], bottom: CeoPerson[] } {
   const ranked = [...rows].sort((a, b) =>
-    completionOf(b) - completionOf(a) || b.total_tasks - a.total_tasks)
+    rankScoreOf(b) - rankScoreOf(a) || b.total_tasks - a.total_tasks)
   const people = ranked.map((row, index) => toPerson(row, index, notes))
 
   const top = people.slice(0, PEOPLE_RANKING_SIZE)
@@ -256,6 +283,22 @@ function personNames(metrics: Report['metrics']): Map<number, string> {
   return names
 }
 
+/** «Período anterior: 1 dic 2026 – 7 dic 2026» con las fechas reales; sin ellas (reportes viejos), el texto genérico. */
+function comparisonLabelOf(metrics: Report['metrics'], locale: string, t: Translate): string {
+  if (!metrics.delta_vs_previous) {
+    return t('ceoReport.comparison.none')
+  }
+  const previous = metrics.previous_period
+  if (!previous?.start || !previous.end) {
+    return t('ceoReport.comparison.previous')
+  }
+  const range = formatPeriodLabel(
+    { period_type: 'weekly', period_start: previous.start, period_end: previous.end },
+    locale,
+  )
+  return t('ceoReport.comparison.previousRange', { range })
+}
+
 export function buildCeoReport(report: Report, context: AdapterContext): CeoReport {
   const { t, locale, scopeLabel } = context
   const { metrics } = report
@@ -277,9 +320,7 @@ export function buildCeoReport(report: Report, context: AdapterContext): CeoRepo
       teamsCount: metrics.by_team.length,
       tasksCount: metrics.total_tasks,
       generatedAt,
-      comparisonLabel: delta
-        ? t('ceoReport.comparison.previous')
-        : t('ceoReport.comparison.none'),
+      comparisonLabel: comparisonLabelOf(metrics, locale, t),
       confidentialityLabel: t('ceoReport.confidentiality'),
     },
     hero: {
@@ -304,6 +345,14 @@ export function buildCeoReport(report: Report, context: AdapterContext): CeoRepo
           deltaLabel: deltaLabel(delta?.avg_resolution_days, 'days', t),
           tone: toneOf(delta?.avg_resolution_days, false),
         },
+        ...(metrics.ica !== undefined
+          ? [{
+              label: t('ceoReport.kpis.icaShort'),
+              value: percent(metrics.ica),
+              deltaLabel: deltaLabel(delta?.ica, 'points', t),
+              tone: toneOf(delta?.ica, true),
+            }]
+          : []),
       ],
     },
     kpis: buildKpis(report, context),
@@ -530,7 +579,8 @@ function buildDistribution(buckets: ReportPerformanceBucket[] | undefined): CeoD
       people: (bucket.people ?? []).map(person => ({
         id: person.id,
         name: person.name,
-        completion: person.completion_rate,
+        // Reportes actuales: el rango sale del ICA; los viejos traían la completación.
+        completion: person.ica !== undefined ? person.ica : (person.completion_rate ?? null),
         tasks: person.total_tasks,
       })),
     }))
