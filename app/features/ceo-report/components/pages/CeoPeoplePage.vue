@@ -103,6 +103,13 @@ const { t } = useI18n()
           <div class="cr-person__tasks">
             {{ t('ceoReport.people.tasks', { n: person.tasks }, person.tasks) }}
           </div>
+          <!-- ICA junto a las tareas: esa columna tiene espacio al lado del avatar y la fila no crece (la hoja no se desborda). -->
+          <div
+            v-if="person.ica !== undefined"
+            class="cr-person__punct"
+          >
+            {{ person.ica == null ? t('ceoReport.people.icaNone') : t('ceoReport.people.ica', { n: person.ica }) }}
+          </div>
           <div
             v-if="person.overdue != null"
             class="cr-person__over"
@@ -165,6 +172,12 @@ const { t } = useI18n()
         <div>
           <div class="cr-person__tasks">
             {{ t('ceoReport.people.tasks', { n: person.tasks }, person.tasks) }}
+          </div>
+          <div
+            v-if="person.ica !== undefined"
+            class="cr-person__punct"
+          >
+            {{ person.ica == null ? t('ceoReport.people.icaNone') : t('ceoReport.people.ica', { n: person.ica }) }}
           </div>
           <div
             v-if="person.overdue != null"

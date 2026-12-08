@@ -19,6 +19,14 @@ const { openDialog: openMembershipDialog } = useCompanyMembershipDialog()
 const { openDialog: openMembershipEditDialog } = useCompanyMembershipEditDialog()
 const { openDialog: openContextDialog } = useUserContextDialog()
 
+// Buscador por nombre o usuario (el back busca en ambos con `?username=`).
+const search = ref('')
+const debouncedSearch = refDebounced(search, 300)
+
+function clearSearch() {
+  search.value = ''
+}
+
 const {
   users,
   errorMessage,
@@ -29,7 +37,7 @@ const {
   isFetchingNextPage,
   isPending,
   refetch,
-} = useUsers({ organizationId: () => props.organizationId })
+} = useUsers({ organizationId: () => props.organizationId, search: debouncedSearch })
 
 function displayCell(value: unknown): string {
   if (typeof value !== 'string' || !value.trim()) {
@@ -175,6 +183,29 @@ useInfiniteScroll(
           {{ t('configuration.user.list.subtitle') }}
         </p>
       </div>
+
+      <UInput
+        v-model="search"
+        icon="i-lucide-search"
+        :placeholder="t('configuration.user.list.searchPlaceholder')"
+        :loading="isFetching && search.trim() !== '' && !isFetchingNextPage"
+        class="w-full sm:w-72"
+        :ui="{ trailing: 'pe-1' }"
+      >
+        <template
+          v-if="search"
+          #trailing
+        >
+          <UButton
+            color="neutral"
+            variant="link"
+            size="sm"
+            icon="i-lucide-x"
+            :aria-label="t('configuration.user.list.clearSearch')"
+            @click="clearSearch"
+          />
+        </template>
+      </UInput>
     </div>
 
     <div
@@ -214,7 +245,9 @@ useInfiniteScroll(
         {{ t('configuration.user.list.empty') }}
       </h3>
       <p class="text-sm text-muted">
-        {{ t('configuration.user.list.emptyDescription') }}
+        {{ debouncedSearch.trim()
+          ? t('configuration.user.list.emptySearch', { term: debouncedSearch.trim() })
+          : t('configuration.user.list.emptyDescription') }}
       </p>
     </div>
 

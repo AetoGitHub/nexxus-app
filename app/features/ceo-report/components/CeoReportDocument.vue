@@ -20,6 +20,9 @@ const emit = defineEmits<{ createTask: [decision: CeoDecision] }>()
 // Cuántas filas caben por hoja. Con textos de IA (motivo, qué pasó/significa) las filas son más altas.
 const KPIS_FIRST_SHEET = 3
 const KPIS_FIRST_SHEET_WITH_TEXT = 2
+// Las hojas de continuación no llevan el indicador principal (panel oscuro): caben más filas.
+const KPIS_PER_SHEET = 5
+const KPIS_PER_SHEET_WITH_TEXT = 3
 const TEAMS_PER_SHEET_WITH_TEXT = 4
 const TEAMS_PER_SHEET = 7
 const CATEGORIES_PER_SHEET_WITH_TEXT = 6
@@ -34,14 +37,18 @@ interface Sheet {
 
 /**
  * Hojas del reporte. Una sección sin datos no genera hoja (p. ej. Nexxtep o el cierre cuando aún no hay
- * textos de IA); veredicto e insights sí, y se dibujan «en preparación». Las listas largas
+ * textos de IA, o los insights sin texto de la IA); el veredicto de la portada sí se dibuja «en preparación». Las listas largas
  * continúan en hojas adicionales.
  */
 const sheets = computed<Sheet[]>(() => {
   const { report } = props
 
-  const kpisFirst = report.kpis.some(kpi => kpi.whatItMeans) ? KPIS_FIRST_SHEET_WITH_TEXT : KPIS_FIRST_SHEET
-  const kpiChunks = chunkItems(report.kpis, kpisFirst, kpisFirst)
+  const kpisWithText = report.kpis.some(kpi => kpi.whatItMeans)
+  const kpiChunks = chunkItems(
+    report.kpis,
+    kpisWithText ? KPIS_FIRST_SHEET_WITH_TEXT : KPIS_FIRST_SHEET,
+    kpisWithText ? KPIS_PER_SHEET_WITH_TEXT : KPIS_PER_SHEET,
+  )
 
   const teamsSize = report.teams.items.some(team => team.reason) ? TEAMS_PER_SHEET_WITH_TEXT : TEAMS_PER_SHEET
   const teamChunks = chunkItems(report.teams.items, teamsSize, teamsSize)
@@ -51,11 +58,9 @@ const sheets = computed<Sheet[]>(() => {
     : CATEGORIES_PER_SHEET
   const categoryChunks = chunkItems(report.categories.items, categoriesSize, categoriesSize)
 
-  // Sin insights de la IA hay una sola hoja con las tarjetas «en preparación» (items indefinido).
-  const insights = report.narrative?.insights
-  const insightChunks: Array<typeof insights> = insights?.length
-    ? chunkItems(insights, INSIGHTS_PER_SHEET, INSIGHTS_PER_SHEET)
-    : [undefined]
+  // Sin insights de la IA no se genera la hoja (antes salía con tarjetas «en preparación»).
+  const insights = report.narrative?.insights ?? []
+  const insightChunks = chunkItems(insights, INSIGHTS_PER_SHEET, INSIGHTS_PER_SHEET)
 
   return [
     { key: 'cover', component: CeoCoverPage, props: { report } },

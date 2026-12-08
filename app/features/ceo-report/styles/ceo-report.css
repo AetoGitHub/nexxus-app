@@ -618,7 +618,7 @@
 
 .cr-cat {
   display: grid;
-  grid-template-columns: 112px 78px 72px 1fr;
+  grid-template-columns: 112px 78px 92px 72px 1fr;
   align-items: center;
   gap: 12px;
   padding: 5px 0;
@@ -662,6 +662,31 @@
   font-weight: 600;
 }
 .cr-cat__avg small { font-family: var(--cr-font-body); font-size: 9px; color: var(--cr-muted); font-weight: 400; }
+.cr-cat__tasks { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+.cr-cat__tasks-total {
+  font-family: var(--cr-font-mono);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  color: #111827;
+  white-space: nowrap;
+}
+.cr-cat__tasks-total small { font-family: var(--cr-font-body); font-size: 9px; font-weight: 400; color: var(--cr-muted); }
+.cr-cat__tasks-split { display: flex; gap: 3px; }
+.cr-cat__tasks-pill {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  padding: 2px 5px;
+  border-radius: 4px;
+  font-size: 8.5px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.cr-cat__tasks-pill b { font-family: var(--cr-font-mono); font-size: 10px; font-weight: 700; }
+.cr-cat__tasks-pill--done { background: #dcfce7; color: #15803d; }
+.cr-cat__tasks-pill--left { background: #fef3c7; color: #b45309; }
+.cr-cat__tasks-pill--none { background: #f3f4f6; color: var(--cr-muted); }
 .cr-alert {
   margin-top: 8px;
   padding: 9px 14px;
@@ -1088,6 +1113,6 @@
 
 /* ---------- Variantes compactas (datos sin textos de IA: sin motivo, serie ni nota) ---------- */
 .cr-team--compact { grid-template-columns: 170px 150px 1fr; }
-.cr-cat--compact { grid-template-columns: 1fr 96px 96px; }
+.cr-cat--compact { grid-template-columns: 1fr 96px 120px 96px; }
 .cr-person--compact,
 .cr-person--bottom.cr-person--compact { grid-template-columns: 22px 1fr 78px 70px; }

@@ -1521,6 +1521,9 @@
         "subtitle": "Manage user profiles and access.",
         "empty": "No users found",
         "emptyDescription": "There are no registered users yet.",
+        "emptySearch": "No users match “{term}”.",
+        "searchPlaceholder": "Search by name or username",
+        "clearSearch": "Clear search",
         "loadErrorTitle": "Users could not be loaded",
         "retry": "Try again",
         "openActions": "Open actions",
@@ -2214,7 +2217,9 @@
       "tct": "Total completion (TCT)",
       "tc": "Punctuality (TC)",
       "tpr": "Resolution time (TPR)",
-      "created": "Tasks created"
+      "created": "Tasks created",
+      "ica": "Effort-weighted completion (ICA)",
+      "icaShort": "ICA"
     },
     "insights": {
       "eyebrow": "Narrative analysis · Nexxa AI",
@@ -2233,13 +2238,18 @@
       "avg": "{value} avg",
       "months": "6 months",
       "continued": "The state of each team (continued)",
-      "punctualityNone": "Punct: —"
+      "punctualityNone": "Punct: —",
+      "ica": "ICA: {n}%",
+      "icaNone": "ICA: —"
     },
     "categories": {
       "eyebrow": "Projects",
       "title": "How each project is doing",
       "overdue": "overdue",
       "avg": "avg",
+      "tasks": "task | tasks",
+      "done": "done",
+      "left": "left",
       "continued": "How each project is doing (continued)"
     },
     "people": {
@@ -2251,7 +2261,9 @@
       "tasks": "{n} task | {n} tasks",
       "overdue": "{n} overdue",
       "privacy": "Visible only to the CEO and direct manager",
-      "punctualityNone": "Punct: —"
+      "punctualityNone": "Punct: —",
+      "ica": "ICA: {n}%",
+      "icaNone": "ICA: —"
     },
     "nexxtep": {
       "eyebrow": "AI agent",
@@ -2325,6 +2337,7 @@
     "confidentiality": "Confidential · CEO",
     "comparison": {
       "previous": "Previous period",
+      "previousRange": "Previous period ({range})",
       "none": "No previous period"
     },
     "delta": {
@@ -2345,6 +2358,7 @@
       "punctuality": "Based on {base} completed tasks with a due date.",
       "punctualityExcluded": "{n} without a due date are not counted.",
       "resolution": "Average time from creation to close for completed tasks.",
+      "ica": "{done} of {total} effort points completed.",
       "noData": "Not enough data in the period."
     },
     "ai": {

@@ -72,6 +72,8 @@ export interface CeoTeam {
   completion: number
   /** `null` si ninguna completada tiene fecha límite. */
   punctuality: number | null
+  /** ICA del equipo; `undefined` en reportes viejos, `null` sin puntos. */
+  ica?: number | null
   series?: number[]
   tasks: number
   overdue?: number
@@ -86,6 +88,9 @@ export interface CeoCategory {
   teams?: string[]
   rating: CeoRating
   completion: number
+  /** Tareas del proyecto en el periodo y cuántas ya se completaron. */
+  tasks: number
+  completed: number
   overdue?: number
   avgResolution: string
   reasonTitle?: string
@@ -100,6 +105,8 @@ export interface CeoPerson {
   avatarColor: string
   completion: number
   punctuality: number | null
+  /** ICA de la persona; `undefined` en reportes viejos, `null` sin puntos. */
+  ica?: number | null
   tasks: number
   overdue?: number
   note?: string
@@ -109,7 +116,7 @@ export interface CeoPerson {
 export interface CeoDistributionPerson {
   id: number
   name: string
-  /** `null` si la API no lo calculó. */
+  /** ICA (reportes actuales) o completación (reportes viejos); `null` si la API no lo calculó. */
   completion: number | null
   tasks: number
 }
