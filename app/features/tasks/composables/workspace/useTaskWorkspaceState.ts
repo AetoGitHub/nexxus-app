@@ -340,8 +340,11 @@ export function useTaskWorkspaceState(options: {
   // abierta): se cae a la vista por defecto y así sus endpoints no se llaman.
   const { deniedGroupBys } = useTaskGroupByAccess()
 
-  watch([view, groupBy, deniedGroupBys], ([value, selectedGroupBy, denied]) => {
-    if (denied.includes(selectedGroupBy)) {
+  // «Mis tareas» (/tasks): todas son del usuario, así que agrupar «por usuario» no aporta y no se ofrece.
+  const isMyTasks = computed(() => /^(?:\/[a-z]{2})?\/tasks\/?$/.test(route.path))
+
+  watch([view, groupBy, deniedGroupBys, isMyTasks], ([value, selectedGroupBy, denied, myTasks]) => {
+    if (denied.includes(selectedGroupBy) || (myTasks && selectedGroupBy === 'user')) {
       groupBy.value = 'all'
       return
     }
@@ -475,6 +478,7 @@ export function useTaskWorkspaceState(options: {
     view,
     search,
     groupBy,
+    isMyTasks,
     calendarPhase,
     calendarMonth,
     calendarMode,

@@ -64,7 +64,7 @@ const FIELDS: FieldDefinition[] = [
   { id: 'final_date', icon: 'i-lucide-calendar-check', kind: 'range' },
 ]
 
-const TYPE_VALUES: TaskType[] = ['puesto', 'manual', 'repeat', 'trigger']
+const TYPE_VALUES: TaskType[] = ['puesto', 'manual', 'repeat', 'multiple_close', 'trigger']
 
 const filters = defineModel<TaskListFilters>({ required: true })
 const search = defineModel<string>('search', { required: true })
