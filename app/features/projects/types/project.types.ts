@@ -14,6 +14,8 @@ export interface ProjectMember {
 export interface EnterpriseProject {
   id: number
   name: string
+  /** Texto libre opcional; el backend manda `""` cuando no hay (nunca `null`). */
+  description?: string
   color: string
   /** `null` en un proyecto privado (no pertenece a ninguna compañía). */
   company: number | null
@@ -32,6 +34,8 @@ export interface EnterpriseProject {
 
 export interface CreateEnterpriseProjectPayload {
   name: string
+  /** Opcional; si no se manda queda vacía. */
+  description?: string
   company: number
   color: string
   members: number[]
@@ -45,6 +49,7 @@ export type PrivateProject = EnterpriseProject
 
 export interface CreatePrivateProjectPayload {
   name: string
+  description?: string
   /** Color nombrado o hex; opcional. */
   color?: string
   /** Admite tareas en backlog (opcional; default true). */
@@ -57,6 +62,8 @@ export interface PublishProjectPayload {
 
 export interface UpdateEnterpriseProjectPayload {
   name: string
+  /** Sin el campo se conserva la actual; `""` la borra. */
+  description?: string
   company: number
   color: string
   members: number[]

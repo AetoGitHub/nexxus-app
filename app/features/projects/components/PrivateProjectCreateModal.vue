@@ -14,6 +14,7 @@ const { t } = useI18n()
 const { createProject } = usePrivateProjects({ enabled: false })
 
 const name = ref('')
+const description = ref('')
 const color = ref<string>(THEME_COLORS[1]!.name)
 /** Admite tareas en backlog (inicia en true, como el default del backend). */
 const backlog = ref(true)
@@ -23,6 +24,7 @@ const canSubmit = computed(() => name.value.trim().length > 0 && !createProject.
 watch(open, (isOpen) => {
   if (isOpen) {
     name.value = ''
+    description.value = ''
     color.value = THEME_COLORS[1]!.name
     backlog.value = true
   }
@@ -35,6 +37,8 @@ async function onSubmit() {
   try {
     const project = await createProject.mutateAsync({
       name: name.value.trim(),
+      // Opcional: vacía no se manda (el backend la deja en "").
+      description: description.value.trim() || undefined,
       color: color.value,
       backlog: backlog.value,
     })
@@ -66,6 +70,20 @@ async function onSubmit() {
             maxlength="255"
             autofocus
             :placeholder="t('privateProjects.create.namePlaceholder')"
+          />
+        </UFormField>
+
+        <UFormField
+          :label="t('taskSettings.projectModal.description')"
+          :hint="t('taskSettings.projectModal.optional')"
+        >
+          <UTextarea
+            v-model="description"
+            class="w-full"
+            :rows="3"
+            autoresize
+            :maxrows="8"
+            :placeholder="t('taskSettings.projectModal.descriptionPlaceholder')"
           />
         </UFormField>
 

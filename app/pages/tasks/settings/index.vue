@@ -197,6 +197,8 @@ async function onSubmitProject() {
 
   const payload = {
     name,
+    // Siempre se manda (también vacía): al editar, borrar el texto debe borrarla en el backend.
+    description: projectForm.value.description.trim(),
     company: companyId.value,
     color: projectForm.value.color,
     members: projectForm.value.members,

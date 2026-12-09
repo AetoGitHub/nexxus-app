@@ -18,6 +18,7 @@ const { can } = usePermissions()
 const canManage = computed(() => can('settings', 'projects'))
 
 const color = computed(() => resolveThemeColor(props.project.color))
+const description = computed(() => props.project.description?.trim() ?? '')
 const memberCount = computed(() => props.project.members.length)
 const isShared = computed(() => memberCount.value > 1)
 
@@ -73,6 +74,18 @@ const menuItems = computed<DropdownMenuItem[][]>(() => [
             :class="isShared ? 'text-aeto-teal' : 'text-muted-foreground'"
           />
         </div>
+
+        <!-- Descripción: 2 líneas como máximo; completa en el tooltip y en el detalle (clic en la tarjeta). -->
+        <UTooltip
+          v-if="description"
+          :text="description"
+          :content="{ side: 'bottom', align: 'start' }"
+          :ui="{ content: 'h-auto max-w-xs py-1.5', text: 'whitespace-pre-line wrap-break-word' }"
+        >
+          <p class="mt-1 text-[12px] leading-snug text-muted-foreground line-clamp-2 whitespace-pre-line wrap-break-word">
+            {{ description }}
+          </p>
+        </UTooltip>
 
         <div class="flex items-center gap-3 mt-1.5 text-[12px] text-muted-foreground flex-wrap">
           <span class="inline-flex items-center gap-1.5">
