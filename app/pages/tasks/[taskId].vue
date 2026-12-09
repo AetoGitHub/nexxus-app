@@ -45,7 +45,8 @@ function goBack() {
     router.back()
     return
   }
-  void navigateTo(fromPath ?? '/tasks', { replace: true })
+  // Sin historial (enlace directo, push): si venía a aprobar, a «Por aprobar»; si no, a Mis tareas.
+  void navigateTo(fromPath ?? (section.value ? '/tasks/pending-approval' : '/tasks'), { replace: true })
 }
 
 useHead(() => ({ title: `TSK-${taskId.value}` }))

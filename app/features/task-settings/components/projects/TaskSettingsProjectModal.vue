@@ -96,6 +96,21 @@ function onSubmit() {
         </div>
 
         <div>
+          <label class="block text-xs font-semibold text-muted-foreground mb-1.5 uppercase tracking-wide">
+            {{ t('taskSettings.projectModal.description') }}
+            <span class="ml-1 normal-case tracking-normal font-normal text-muted-foreground/70">
+              ({{ t('taskSettings.projectModal.optional') }})
+            </span>
+          </label>
+          <textarea
+            v-model="form.description"
+            rows="3"
+            :placeholder="t('taskSettings.projectModal.descriptionPlaceholder')"
+            :class="[inputClass, 'resize-y min-h-[72px] leading-relaxed']"
+          />
+        </div>
+
+        <div>
           <label class="block text-xs font-semibold text-muted-foreground mb-2 uppercase tracking-wide">
             {{ t('taskSettings.projectModal.color') }} <span class="text-error">*</span>
           </label>

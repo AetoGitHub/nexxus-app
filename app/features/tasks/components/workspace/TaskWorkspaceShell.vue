@@ -38,6 +38,7 @@ const {
   view,
   search,
   groupBy,
+  isMyTasks,
   calendarPhase,
   calendarMonth,
   calendarMode,
@@ -136,13 +137,15 @@ const activeFilterCount = computed(() => {
 
 /** Estado solo aplica a la vista Lista (Kanban ya lo muestra vía sus columnas). */
 const excludeGroupBy = computed<TaskGroupBy[]>(() => {
+  // En «Mis tareas» todas son del usuario: «por usuario» no aplica.
+  const mine: TaskGroupBy[] = isMyTasks.value ? ['user'] : []
   if (view.value === 'calendar') {
-    return ['due', 'status']
+    return ['due', 'status', ...mine]
   }
   if (view.value === 'kanban') {
-    return ['status']
+    return ['status', ...mine]
   }
-  return []
+  return mine
 })
 
 /** Fase del calendario en el teléfono (en escritorio va dentro de la cabecera del calendario). */

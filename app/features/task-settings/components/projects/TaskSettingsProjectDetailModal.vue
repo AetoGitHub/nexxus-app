@@ -93,6 +93,24 @@ function onEdit() {
 
         <div>
           <p class="text-xs font-semibold text-muted-foreground mb-1.5 uppercase tracking-wide">
+            {{ t('taskSettings.projectDetail.description') }}
+          </p>
+          <p
+            v-if="project.description?.trim()"
+            class="text-sm text-foreground leading-relaxed whitespace-pre-line wrap-break-word"
+          >
+            {{ project.description.trim() }}
+          </p>
+          <p
+            v-else
+            class="text-sm text-muted-foreground"
+          >
+            {{ t('taskSettings.projectDetail.noDescription') }}
+          </p>
+        </div>
+
+        <div>
+          <p class="text-xs font-semibold text-muted-foreground mb-1.5 uppercase tracking-wide">
             {{ t('taskSettings.projectDetail.responsible') }}
           </p>
           <div

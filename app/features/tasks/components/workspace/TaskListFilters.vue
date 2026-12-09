@@ -51,12 +51,13 @@ const userSelectItems = computed(() =>
   ),
 )
 
-type VisibleTaskType = Extract<TaskType, 'puesto' | 'manual' | 'repeat' | 'trigger'>
+type VisibleTaskType = Extract<TaskType, 'puesto' | 'manual' | 'repeat' | 'multiple_close' | 'trigger'>
 
 const TYPE_OPTIONS: { value: VisibleTaskType, dotClass: string }[] = [
   { value: 'puesto', dotClass: 'bg-info' },
   { value: 'manual', dotClass: 'bg-success' },
   { value: 'repeat', dotClass: 'bg-secondary' },
+  { value: 'multiple_close', dotClass: 'bg-violet-500' },
   { value: 'trigger', dotClass: 'bg-warning' },
 ]
 

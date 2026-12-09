@@ -153,6 +153,68 @@ useEventListener(boardScroller, 'wheel', onBoardWheel, { passive: false })
 useEventListener(window, 'pointerup', endPan)
 useEventListener(window, 'pointercancel', endPan)
 
+/**
+ * Indicador de scroll horizontal en el teléfono: la barra nativa no se ve (iOS la oculta), así que abajo del tablero va
+ * una barra propia siempre visible que dice en qué parte del tablero estás; también se arrastra (o se toca) para moverlo.
+ */
+const boardContent = useTemplateRef<HTMLElement>('boardContent')
+const indicator = reactive({ size: 1, offset: 0 })
+const showIndicator = computed(() => indicator.size < 0.995)
+const indicatorDragging = ref(false)
+
+function updateIndicator() {
+  const el = boardScroller.value
+  if (!el || !el.scrollWidth) {
+    return
+  }
+  indicator.size = Math.min(1, el.clientWidth / el.scrollWidth)
+  indicator.offset = el.scrollLeft / el.scrollWidth
+}
+
+useEventListener(boardScroller, 'scroll', updateIndicator, { passive: true })
+useResizeObserver(boardScroller, updateIndicator)
+useResizeObserver(boardContent, updateIndicator)
+
+const indicatorTrack = useTemplateRef<HTMLElement>('indicatorTrack')
+/** Dónde se tomó la barra (fracción del ancho de la pista respecto al inicio del pulgar). */
+let indicatorGrab = 0
+
+function scrollFromIndicator(clientX: number) {
+  const el = boardScroller.value
+  const track = indicatorTrack.value
+  if (!el || !track) {
+    return
+  }
+  const rect = track.getBoundingClientRect()
+  const fraction = (clientX - rect.left) / rect.width - indicatorGrab
+  el.scrollLeft = Math.max(0, Math.min(1 - indicator.size, fraction)) * el.scrollWidth
+}
+
+function onIndicatorPointerDown(event: PointerEvent) {
+  const track = indicatorTrack.value
+  if (!track) {
+    return
+  }
+  const rect = track.getBoundingClientRect()
+  const at = (event.clientX - rect.left) / rect.width
+  const onThumb = at >= indicator.offset && at <= indicator.offset + indicator.size
+  // Sobre el pulgar se arrastra desde donde se tomó; fuera de él, el pulgar salta centrado al dedo.
+  indicatorGrab = onThumb ? at - indicator.offset : indicator.size / 2
+  indicatorDragging.value = true
+  track.setPointerCapture(event.pointerId)
+  scrollFromIndicator(event.clientX)
+}
+
+function onIndicatorPointerMove(event: PointerEvent) {
+  if (indicatorDragging.value) {
+    scrollFromIndicator(event.clientX)
+  }
+}
+
+function onIndicatorPointerUp() {
+  indicatorDragging.value = false
+}
+
 const draggingTaskId = ref<number | null>(null)
 const dropTargetId = ref<string | number | null>(null)
 
@@ -203,10 +265,15 @@ function canCreateInColumn(columnId: string | number) {
     Tablero fijo a la altura del viewport disponible:
     scroll X en el board (touch-pan-x en mobile), scroll Y independiente por columna.
   -->
+  <div class="flex h-full min-h-0 w-full flex-col">
   <div
     ref="boardScroller"
-    class="h-full min-h-0 w-full overflow-x-auto overflow-y-hidden overscroll-x-contain touch-pan-x scrollbar-subtle max-sm:scrollbar-none max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-px-3"
-    :class="isPanning ? 'cursor-grabbing select-none' : canPan ? 'cursor-grab' : ''"
+    class="min-h-0 w-full flex-1 overflow-x-auto overflow-y-hidden overscroll-x-contain touch-pan-x scrollbar-subtle max-sm:scrollbar-none max-sm:snap-x max-sm:scroll-px-3"
+    :class="[
+      isPanning ? 'cursor-grabbing select-none' : canPan ? 'cursor-grab' : '',
+      // Mientras se arrastra el indicador no se «imanta» a cada columna; al soltar vuelve a acomodarse.
+      indicatorDragging ? '' : 'max-sm:snap-mandatory',
+    ]"
     @pointerenter="updateCanPan"
     @pointerdown.capture="onBoardPointerDown"
     @dragstart.capture="panStart && $event.preventDefault()"
@@ -227,7 +294,7 @@ function canCreateInColumn(columnId: string | number) {
          barra visible. En el teléfono se acomodan una por una al deslizar (snap). -->
     <!-- Computadora: el tablero ocupa todo el ancho y las columnas se reparten el espacio (mín. 300 px cada una; si no
          caben, scroll horizontal). -->
-    <div v-else class="flex h-full min-h-0 items-stretch gap-3 max-sm:min-w-max sm:w-full pb-1.5 px-0.5">
+    <div v-else ref="boardContent" class="flex h-full min-h-0 items-stretch gap-3 max-sm:min-w-max sm:w-full pb-1.5 px-0.5">
       <TaskKanbanColumn
         v-for="column in localColumns"
         :key="column.id"
@@ -255,5 +322,30 @@ function canCreateInColumn(columnId: string | number) {
         </template>
       </TaskKanbanColumn>
     </div>
+  </div>
+
+  <!-- Solo teléfono: barra de scroll horizontal siempre visible (pista + pulgar), con área táctil amplia. -->
+  <div
+    v-if="showIndicator"
+    ref="indicatorTrack"
+    class="relative shrink-0 touch-none py-2 sm:hidden"
+    role="scrollbar"
+    aria-orientation="horizontal"
+    :aria-valuenow="Math.round((indicator.offset / Math.max(0.0001, 1 - indicator.size)) * 100)"
+    aria-valuemin="0"
+    aria-valuemax="100"
+    @pointerdown="onIndicatorPointerDown"
+    @pointermove="onIndicatorPointerMove"
+    @pointerup="onIndicatorPointerUp"
+    @pointercancel="onIndicatorPointerUp"
+  >
+    <div class="relative h-1.5 w-full rounded-full bg-muted">
+      <div
+        class="absolute inset-y-0 rounded-full transition-colors"
+        :class="indicatorDragging ? 'bg-aeto-teal' : 'bg-muted-foreground/60'"
+        :style="{ left: `${indicator.offset * 100}%`, width: `${indicator.size * 100}%` }"
+      />
+    </div>
+  </div>
   </div>
 </template>

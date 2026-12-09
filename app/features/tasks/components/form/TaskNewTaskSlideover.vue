@@ -1280,14 +1280,19 @@ function showMobileDetail() {
 const { startTask, closeTask, authorizeTask } = useTaskProcessActions()
 const isAdvancing = ref(false)
 
-async function advanceTask(run: () => Promise<boolean>) {
+async function advanceTask(run: () => Promise<boolean>, { leave = false }: { leave?: boolean } = {}) {
   if (isAdvancing.value) {
     return
   }
   isAdvancing.value = true
   try {
     if (await run()) {
-      close()
+      if (leave) {
+        emit('leave')
+      }
+      else {
+        close()
+      }
     }
   }
   finally {
@@ -1339,7 +1344,12 @@ function openUnarchiveProcessModal() {
   unarchiveProcessModalOpen.value = true
 }
 
+// Abierta desde «Por aprobar»: al decidir (aprobar o rechazar) se regresa al panel, en la posición donde estaba.
 function onReviewDecision() {
+  if (props.authorizeMode) {
+    emit('leave')
+    return
+  }
   close()
 }
 
@@ -1370,7 +1380,7 @@ function onAuthorize() {
   if (!approval || id == null) {
     return
   }
-  void advanceTask(() => authorizeTask(id, approval.id))
+  void advanceTask(() => authorizeTask(id, approval.id), { leave: props.authorizeMode })
 }
 
 /** Hay archivos nuevos por subir, o se quitó alguno de los que ya tenía la tarea. */
