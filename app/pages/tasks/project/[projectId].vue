@@ -5,10 +5,10 @@ definePageMeta({ middleware: ['auth', 'permission', 'project'], permission: ['ta
 
 const route = useRoute()
 const { t } = useI18n()
-const { userProjects } = useAuth()
+const { navProjects } = useNavScopes()
 
 const projectName = computed(() =>
-  userProjects.value.find(project => project.id === Number(route.params.projectId))?.name
+  navProjects.value.find(project => project.id === Number(route.params.projectId))?.name
   ?? t('sidebar.projectTasks'),
 )
 

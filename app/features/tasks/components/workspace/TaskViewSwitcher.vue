@@ -47,7 +47,7 @@ watch(
       v-for="viewOption in views"
       :key="viewOption.value"
       type="button"
-      class="-mb-px flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-2 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-inset min-[400px]:px-3"
+      class="-mb-px flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-2 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-inset min-[400px]:px-3 landscape-phone:px-2.5!"
       :class="model === viewOption.value
         ? 'border-primary font-semibold text-foreground'
         : 'border-transparent font-medium text-muted-foreground hover:text-foreground'"
@@ -58,7 +58,11 @@ watch(
     >
       <UIcon :name="viewOption.icon" class="size-4 shrink-0" />
       <!-- Teléfonos muy angostos: las pestañas no activas quedan solo con su icono para que quepan los botones. -->
-      <span :class="model === viewOption.value ? '' : 'max-[379px]:sr-only'">{{ t(viewOption.labelKey) }}</span>
+      <!-- Celular acostado: todas solo con icono (la activa se distingue por la línea teal). -->
+      <span
+        class="landscape-phone:sr-only"
+        :class="model === viewOption.value ? '' : 'max-[379px]:sr-only'"
+      >{{ t(viewOption.labelKey) }}</span>
     </button>
   </nav>
 </template>

@@ -36,7 +36,8 @@ export interface AppNavItem {
 export function useAppNav() {
   const route = useRoute()
   const { actionableCount } = useToUpdateCounts()
-  const { isGroupManager, managedGroups } = useAuth()
+  // Grupos del menú: los que dirige el usuario; el superuser ve todos los de la compañía.
+  const { navGroups } = useNavScopes()
   const { can } = usePermissions()
 
   const tasksItems = computed<AppNavItem[]>(() => {
@@ -83,15 +84,15 @@ export function useAppNav() {
         bottomNav: false,
       })
     }
-    // «Tareas por grupo»: permiso `task.can_view_by_group` (y los grupos que dirige, que son los que lista).
-    if (canViewTasks && can('task', 'view_by_group') && isGroupManager.value) {
+    // «Tareas por grupo»: permiso `task.can_view_by_group` y los grupos que dirige (superuser: todos los de la compañía).
+    if (canViewTasks && can('task', 'view_by_group') && navGroups.value.length) {
       items.push({
         labelKey: 'sidebar.groupTasks',
         icon: 'i-lucide-users',
         section: 'team',
         // Sin bottom nav: es un desplegable, no un link directo.
         bottomNav: false,
-        children: managedGroups.value.map(group => ({
+        children: navGroups.value.map(group => ({
           label: group.name,
           to: `/tasks/group/${group.id}`,
         })),

@@ -17,12 +17,15 @@ useScrollRestoration(tableScroller, 'list-table')
 </script>
 
 <template>
+  <div>
   <section
     ref="tableScroller"
-    class="rounded-[14px] border border-border bg-card scrollbar-none shadow-[0_1px_3px_rgba(20,23,28,0.06)] dark:shadow-none max-md:max-h-[calc(100dvh-18.5rem-env(safe-area-inset-bottom))] max-md:overflow-auto max-md:overscroll-contain md:overflow-clip"
+    class="rounded-[14px] border border-border bg-card scrollbar-none shadow-[0_1px_3px_rgba(20,23,28,0.06)] dark:shadow-none max-md:max-h-[calc(100dvh-18.5rem-env(safe-area-inset-bottom))] max-md:overflow-auto max-md:overscroll-contain md:overflow-clip landscape-phone:max-h-[calc(100dvh-8rem-env(safe-area-inset-bottom))]!"
   >
+    <!-- Celular acostado: la tabla llega hasta abajo (solo quedan arriba el toolbar y la fila de pestañas + filtros, ~7rem)
+         y deja un margen al final para que la última fila suba por encima de los botones flotantes. -->
     <!-- Teléfono: ancho mínimo para que la columna «Tarea» muestre ~35 caracteres (unas 10 palabras) del nombre. -->
-    <div class="min-w-[1030px] md:min-w-0">
+    <div class="min-w-[1030px] md:min-w-0 landscape-phone:pb-16">
       <!-- Columnas: pegadas arriba al bajar. En el teléfono «○» y «Tarea» también quedan fijas a la izquierda. -->
       <div
         class="sticky top-0 z-10 h-9 gap-x-2 border-b border-border bg-input px-2 text-xs font-medium text-muted-foreground"
@@ -45,4 +48,10 @@ useScrollRestoration(tableScroller, 'list-table')
       </div>
     </div>
   </section>
+  <!-- Celular acostado: barra de scroll horizontal siempre visible abajo de la tabla (también se arrastra). -->
+  <AppScrollIndicator
+    :target="tableScroller"
+    class="hidden px-1 landscape-phone:block!"
+  />
+  </div>
 </template>

@@ -181,7 +181,8 @@ function errorOf(query: { isError: Ref<boolean>, errorMessage: Ref<string> }): s
 </script>
 
 <template>
-  <div class="space-y-4 p-4 md:p-6">
+  <div class="space-y-4 p-4 md:p-6 landscape-phone:space-y-2.5 landscape-phone:p-2.5">
+
     <DashboardToolbar
       v-model:scope="scope"
       v-model:period="period"
@@ -217,7 +218,7 @@ function errorOf(query: { isError: Ref<boolean>, errorMessage: Ref<string> }): s
 
       <div
         v-if="kpiSet"
-        class="space-y-4"
+        class="space-y-4 landscape-phone:space-y-2.5"
       >
         <DashboardKpiHero
           :kpi="kpiSet.hero"
@@ -225,7 +226,7 @@ function errorOf(query: { isError: Ref<boolean>, errorMessage: Ref<string> }): s
           :period="customActive ? null : period"
         />
 
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5 landscape-phone:grid-cols-3! landscape-phone:gap-2">
           <DashboardKpiCard
             v-for="kpi in kpiSet.cards"
             :key="kpi.key"
@@ -236,7 +237,7 @@ function errorOf(query: { isError: Ref<boolean>, errorMessage: Ref<string> }): s
     </DashboardBlockState>
 
     <!-- Distribución de carga (2/3) y «Requiere atención» (1/3). -->
-    <div class="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+    <div class="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] landscape-phone:gap-2">
       <DashboardLoadDistribution
         :load="loadQuery.data.value"
         :loading="loadQuery.isPending.value"

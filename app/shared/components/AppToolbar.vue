@@ -10,14 +10,16 @@ const route = useRoute()
 const displayName = computed(() => user.value?.username ?? t('user.fallback'))
 const initials = computed(() => getInitials(displayName.value))
 
-const { activeGroupId, managedGroups, activeProjectId, userProjects } = useTaskAdminView()
+const { activeGroupId, activeProjectId } = useTaskAdminView()
+// Nombres desde las listas del menú (al superuser le incluyen los grupos/proyectos de los que no es manager o miembro).
+const { navGroups, navProjects } = useNavScopes()
 
 const activeGroupName = computed(() =>
-  managedGroups.value.find(group => group.id === activeGroupId.value)?.name ?? null,
+  navGroups.value.find(group => group.id === activeGroupId.value)?.name ?? null,
 )
 
 const activeProjectName = computed(() =>
-  userProjects.value.find(project => project.id === activeProjectId.value)?.name ?? null,
+  navProjects.value.find(project => project.id === activeProjectId.value)?.name ?? null,
 )
 
 const moduleName = computed(() => {
@@ -198,7 +200,7 @@ const profileOpen = ref(false)
 <template>
   <!-- Topbar de la maqueta UX-04: empresa · buscador ⌘K · (espacio) · avisos · tema · avatar. -->
   <header
-    class="h-14 shrink-0 flex items-center gap-2 sm:gap-3 px-3 sm:px-5 bg-background border-b border-border relative"
+    class="h-14 landscape-phone:h-11 shrink-0 flex items-center gap-2 sm:gap-3 px-3 sm:px-5 bg-background border-b border-border relative"
   >
     <UButton
       color="neutral"

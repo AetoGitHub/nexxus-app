@@ -8,7 +8,12 @@
  * user's `managed_groups` (no navegar a un grupo ajeno cambiando la URL).
  */
 export default defineNuxtRouteMiddleware((to) => {
-  const { managedGroups } = useAuth()
+  const { managedGroups, isSuperuser } = useAuth()
+
+  // El superuser abre la vista de cualquier grupo, sin ser su manager (el backend lo permite con `group`).
+  if (isSuperuser.value) {
+    return
+  }
 
   if (!managedGroups.value.length) {
     return navigateTo('/tasks')

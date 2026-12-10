@@ -141,10 +141,13 @@ async function exportExcel() {
     exporting.value = false
   }
 }
+
+/** Contenedor con scroll horizontal (para la barra visible del celular acostado). */
+const tableScroller = useTemplateRef<HTMLElement>('tableScroller')
 </script>
 
 <template>
-  <section class="rounded-xl border border-border bg-card p-4">
+  <section class="rounded-xl border border-border bg-card p-4 landscape-phone:p-3">
     <header class="flex flex-wrap items-center justify-between gap-2">
       <h2 class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
         {{ t('dashboard.individual.title') }}
@@ -189,7 +192,10 @@ async function exportExcel() {
         />
       </template>
 
-      <div class="overflow-x-auto">
+      <div
+        ref="tableScroller"
+        class="overflow-x-auto landscape-phone:scrollbar-none"
+      >
         <table class="w-full min-w-[980px] border-collapse text-sm">
           <thead>
             <tr class="border-b border-border">
@@ -401,6 +407,11 @@ async function exportExcel() {
           </tbody>
         </table>
       </div>
+      <!-- Celular acostado: barra de scroll horizontal siempre visible (también se arrastra). -->
+      <AppScrollIndicator
+        :target="tableScroller"
+        class="hidden landscape-phone:block!"
+      />
     </DashboardBlockState>
 
     <!-- Cuántas personas sin actividad quitó «Solo con actividad». -->

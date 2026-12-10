@@ -271,6 +271,7 @@ function toggleType(type: VisibleTaskType) {
       v-if="!hideGroupBy"
       :label="groupLabel"
       :active="groupBy !== 'all'"
+      collapsed-icon="i-lucide-group"
       content-class="w-56"
     >
       <template #default="{ close }">
@@ -601,16 +602,18 @@ function toggleType(type: VisibleTaskType) {
     >
       <button
         type="button"
-        class="inline-flex h-10 items-center gap-2 rounded-[10px] border px-3 text-[13px] font-medium transition-colors"
+        class="relative inline-flex h-10 items-center gap-2 rounded-[10px] border px-3 text-[13px] font-medium transition-colors landscape-phone:h-9 landscape-phone:w-9 landscape-phone:justify-center landscape-phone:px-0"
         :class="activeFilterCount > 0
           ? 'border-primary bg-aeto-teal-light text-aeto-teal-dark'
           : 'border-border-strong bg-card text-foreground'"
+        :aria-label="t('tasks.filters')"
+        :title="t('tasks.filters')"
       >
-        <UIcon name="i-lucide-sliders-horizontal" class="size-4" />
-        {{ t('tasks.filters') }}
+        <UIcon name="i-lucide-sliders-horizontal" class="size-4 shrink-0" />
+        <span class="landscape-phone:hidden">{{ t('tasks.filters') }}</span>
         <span
           v-if="activeFilterCount > 0"
-          class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 font-mono text-[11px] font-semibold text-on-teal"
+          class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 font-mono text-[11px] font-semibold text-on-teal landscape-phone:absolute landscape-phone:-top-1.5 landscape-phone:-right-1.5 landscape-phone:h-4 landscape-phone:min-w-4 landscape-phone:px-1 landscape-phone:text-[10px]"
         >{{ activeFilterCount }}</span>
       </button>
 

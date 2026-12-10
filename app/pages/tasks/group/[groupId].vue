@@ -5,10 +5,10 @@ definePageMeta({ middleware: ['auth', 'permission', 'group'], permission: ['task
 
 const route = useRoute()
 const { t } = useI18n()
-const { managedGroups } = useAuth()
+const { navGroups } = useNavScopes()
 
 const groupName = computed(() =>
-  managedGroups.value.find(group => group.id === Number(route.params.groupId))?.name
+  navGroups.value.find(group => group.id === Number(route.params.groupId))?.name
   ?? t('sidebar.groupTasks'),
 )
 

@@ -13,12 +13,15 @@ const props = withDefaults(
     icon?: string
     /** Ancho del popover. */
     contentClass?: string
+    /** Celular acostado: el botón se colapsa a solo este icono (el texto queda en title / aria-label). */
+    collapsedIcon?: string
   }>(),
   {
     active: false,
     disabled: false,
     disabledReason: undefined,
     icon: undefined,
+    collapsedIcon: undefined,
     contentClass: 'w-64',
   },
 )
@@ -74,17 +77,23 @@ const popoverContent = computed(() => ({
     <button
       type="button"
       class="inline-flex h-9 max-w-64 shrink-0 items-center gap-1.5 rounded-[10px] border pl-3 pr-2.5 text-[13px] font-medium transition-colors pointer-coarse:h-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
-      :class="active
-        ? 'border-primary bg-aeto-teal-light text-aeto-teal-dark'
-        : 'border-border-strong bg-card text-foreground hover:bg-muted'"
+      :class="[
+        active
+          ? 'border-primary bg-aeto-teal-light text-aeto-teal-dark'
+          : 'border-border-strong bg-card text-foreground hover:bg-muted',
+        collapsedIcon ? 'landscape-phone:h-9! landscape-phone:w-9 landscape-phone:justify-center landscape-phone:px-0' : '',
+      ]"
       :aria-expanded="open"
+      :aria-label="collapsedIcon ? label : undefined"
+      :title="collapsedIcon ? label : undefined"
     >
-      <UIcon v-if="icon" :name="icon" class="size-4 shrink-0" />
-      <span class="truncate">{{ label }}</span>
+      <UIcon v-if="collapsedIcon" :name="collapsedIcon" class="hidden size-4 shrink-0 landscape-phone:block" />
+      <UIcon v-if="icon" :name="icon" class="size-4 shrink-0" :class="collapsedIcon ? 'landscape-phone:hidden' : ''" />
+      <span class="truncate" :class="collapsedIcon ? 'landscape-phone:hidden' : ''">{{ label }}</span>
       <UIcon
         name="i-lucide-chevron-down"
         class="size-4 shrink-0 transition-transform"
-        :class="open ? 'rotate-180' : ''"
+        :class="[open ? 'rotate-180' : '', collapsedIcon ? 'landscape-phone:hidden' : '']"
       />
     </button>
 

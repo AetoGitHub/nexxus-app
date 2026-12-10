@@ -96,6 +96,19 @@ const hasCustomFilters = computed(() =>
   || userId.value != null,
 )
 
+/** Celular acostado: la franja de filtros se colapsa detrás de un botón para dejarle la pantalla a los datos. */
+const isLandscapePhone = useLandscapePhone()
+const filtersOpen = ref(false)
+/** Filtros distintos del inicial (para el globito del botón «Filtros»). */
+const changedFilterCount = computed(() =>
+  [
+    customActive.value || period.value !== 'week' || periodRange.value != null,
+    compare.value !== 'previous',
+    projectIds.value.length > 0,
+    userId.value != null,
+  ].filter(Boolean).length,
+)
+
 function clearFilters() {
   customActive.value = false
   periodRange.value = null
@@ -207,30 +220,60 @@ function selectCustom() {
 <template>
   <!-- Encabezado y filtros del Dashboard (maqueta UX-07): título + subtítulo + acciones, y una franja con los filtros. -->
   <div class="flex flex-col gap-2.5">
-    <div class="flex flex-wrap items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2 landscape-phone:flex-nowrap">
       <div class="mr-auto min-w-0">
-        <h1 class="text-xl font-semibold leading-[26px] text-foreground">
+        <h1 class="text-xl font-semibold leading-[26px] text-foreground landscape-phone:text-base landscape-phone:leading-5">
           {{ scope === 'mine' ? t('dashboard.header.titleMine') : t('dashboard.header.titleTeam') }}
         </h1>
-        <p class="mt-0.5 text-[13px] text-muted-foreground">
+        <p class="mt-0.5 text-[13px] text-muted-foreground landscape-phone:truncate landscape-phone:text-[12px]">
           {{ subtitle }}
         </p>
       </div>
+
+      <!-- Celular acostado: abre / cierra la franja de filtros. -->
+      <button
+        v-if="isLandscapePhone"
+        type="button"
+        class="relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[10px] border px-3 text-[13px] font-medium transition-colors"
+        :class="filtersOpen || changedFilterCount > 0
+          ? 'border-primary bg-aeto-teal-light text-aeto-teal-dark'
+          : 'border-border-strong bg-card text-foreground'"
+        :aria-expanded="filtersOpen"
+        @click="filtersOpen = !filtersOpen"
+      >
+        <UIcon name="i-lucide-sliders-horizontal" class="size-4 shrink-0" />
+        {{ t('tasks.filters') }}
+        <span
+          v-if="changedFilterCount > 0"
+          class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 font-mono text-[11px] font-semibold text-on-teal"
+        >{{ changedFilterCount }}</span>
+        <UIcon
+          name="i-lucide-chevron-down"
+          class="size-4 shrink-0 transition-transform"
+          :class="filtersOpen ? 'rotate-180' : ''"
+        />
+      </button>
 
       <!-- Reporte en PDF con lo que está en pantalla (tablas completas, sin paginar). -->
       <UButton
         color="neutral"
         variant="outline"
         icon="i-lucide-file-down"
-        :label="t('dashboard.toolbar.download')"
-        class="h-9 rounded-[10px] ring-border-strong"
+        :label="isLandscapePhone ? undefined : t('dashboard.toolbar.download')"
+        :square="isLandscapePhone"
+        :aria-label="t('dashboard.toolbar.download')"
+        :title="t('dashboard.toolbar.download')"
+        class="h-9 shrink-0 rounded-[10px] ring-border-strong"
         :loading="exporting"
         :disabled="exportDisabled"
         @click="emit('export', exportFilters())"
       />
     </div>
 
-    <div class="flex flex-wrap items-center gap-2 rounded-[14px] border border-border bg-card p-2">
+    <div
+      v-show="!isLandscapePhone || filtersOpen"
+      class="flex flex-wrap items-center gap-2 rounded-[14px] border border-border bg-card p-2"
+    >
       <div
         class="inline-flex h-9 rounded-[10px] border border-border-strong bg-background p-[3px]"
         role="group"
