@@ -67,8 +67,8 @@ const trendEnd = computed(() => (props.period ? t(`dashboard.hero.trendEnd.${pro
 </script>
 
 <template>
-  <section class="grid grid-cols-1 items-center gap-4 rounded-2xl border border-border bg-card p-4 sm:p-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-6">
-    <div class="flex min-w-0 flex-col gap-2.5">
+  <section class="grid grid-cols-1 items-center gap-4 rounded-2xl border border-border bg-card p-4 sm:p-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-6 landscape-phone:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] landscape-phone:gap-4 landscape-phone:rounded-[14px] landscape-phone:p-3!">
+    <div class="flex min-w-0 flex-col gap-2.5 landscape-phone:gap-1.5">
       <div class="flex items-center gap-2">
         <span
           class="grid size-8 shrink-0 place-items-center rounded-[10px]"
@@ -85,7 +85,7 @@ const trendEnd = computed(() => (props.period ? t(`dashboard.hero.trendEnd.${pro
 
       <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span
-          class="font-mono text-4xl font-medium leading-[48px] tabular-nums sm:text-[44px]"
+          class="font-mono text-4xl font-medium leading-[48px] tabular-nums sm:text-[44px] landscape-phone:text-3xl! landscape-phone:leading-9"
           :class="TONE_TEXT[kpi.tone]"
         >{{ kpi.value }}</span>
         <span
@@ -145,7 +145,7 @@ const trendEnd = computed(() => (props.period ? t(`dashboard.hero.trendEnd.${pro
       <svg
         :viewBox="`0 0 ${VIEW_W} ${VIEW_H}`"
         preserveAspectRatio="none"
-        class="block h-24 w-full sm:h-[120px]"
+        class="block h-24 w-full sm:h-[120px] landscape-phone:h-20!"
         role="img"
         :aria-label="t('dashboard.hero.trendAria')"
       >

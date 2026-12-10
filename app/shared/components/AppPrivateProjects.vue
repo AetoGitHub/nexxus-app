@@ -33,7 +33,8 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const route = useRoute()
 const { projects, projectsQuery, privateIds } = usePrivateProjects()
-const { userProjects } = useAuth()
+// Proyectos de la empresa: donde es miembro; el superuser ve todos los de la compañía.
+const { navProjects } = useNavScopes()
 const { can } = usePermissions()
 
 const createOpen = ref(false)
@@ -52,7 +53,7 @@ const companyProjects = computed(() => {
   if (!can('task', 'view') || !can('task', 'view_by_project')) {
     return []
   }
-  return userProjects.value.filter(project => !privateIds.value.has(project.id))
+  return navProjects.value.filter(project => !privateIds.value.has(project.id))
 })
 
 /** Buscador por nombre del bloque (privados y de la empresa). */

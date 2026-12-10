@@ -87,7 +87,7 @@ function onItemClick(item: AttentionItem) {
 </script>
 
 <template>
-  <section class="flex min-w-0 flex-col gap-2.5 rounded-[14px] border border-border bg-card p-4">
+  <section class="flex min-w-0 flex-col gap-2.5 rounded-[14px] border border-border bg-card p-4 landscape-phone:p-3">
     <h2 class="text-base font-semibold leading-[22px] text-foreground">
       {{ t('dashboard.attention.title') }}
     </h2>

@@ -8,7 +8,12 @@
  * user's `projects` (no navegar a un proyecto ajeno cambiando la URL).
  */
 export default defineNuxtRouteMiddleware((to) => {
-  const { userProjects } = useAuth()
+  const { userProjects, isSuperuser } = useAuth()
+
+  // El superuser abre cualquier proyecto de la compañía (el backend lo valida con `admin_project`).
+  if (isSuperuser.value) {
+    return
+  }
 
   if (!userProjects.value.length) {
     return navigateTo('/tasks')

@@ -2,6 +2,12 @@
 @import "@nuxt/ui";
 
 /*
+ * Celular acostado (horizontal y bajo, por debajo de `md` donde vive la barra inferior): el menú pasa a un riel lateral
+ * y los filtros suben a la fila de pestañas para dejar alto a la lista. Misma condición que `useLandscapePhone()`.
+ */
+@custom-variant landscape-phone (@media (orientation: landscape) and (max-height: 500px) and (max-width: 767px));
+
+/*
  * Tokens de marca AETO / Nexxus (estilo shadcn) para el shell de la app.
  * Se definen como variables CSS que cambian con el color mode (.dark)
  * y se exponen como utilidades Tailwind vía `@theme inline`.
@@ -232,5 +238,33 @@ html[data-keyboard-open] [data-hide-on-keyboard] {
 
   &::-webkit-scrollbar {
     display: none;
+  }
+}
+
+/*
+ * Celular acostado: toda zona con scroll horizontal muestra abajo una barra delgada siempre visible (Android/Chrome;
+ * iOS no deja pintarla, por eso tablero y lista de tareas traen además su propia barra, AppScrollIndicator). Las que
+ * usan `scrollbar-none` o `scrollbar-width: none` siguen sin barra (su regla es más específica o anula ::-webkit-*).
+ */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 767px) {
+  ::-webkit-scrollbar:horizontal {
+    height: 4px;
+  }
+
+  ::-webkit-scrollbar:vertical {
+    width: 3px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background-color: color-mix(in srgb, var(--muted-foreground) 45%, transparent);
+  }
+
+  ::-webkit-scrollbar-corner {
+    background: transparent;
   }
 }

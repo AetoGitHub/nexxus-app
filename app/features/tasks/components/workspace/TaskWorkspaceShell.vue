@@ -105,6 +105,15 @@ watch(showRefresh, (visible) => {
  */
 const isDesktopLayout = useMediaQuery('(min-width: 768px) and (min-height: 601px)')
 
+/**
+ * Celular acostado: los filtros suben a la fila de pestañas, el encabezado (título y resumen) se compacta en esa misma
+ * fila y los botones flotantes van lado a lado. Así la lista/tablero gana el alto (2–3 tareas visibles).
+ */
+const isLandscapePhone = useLandscapePhone()
+
+/** La fila de filtros se dibuja en un solo lugar: abajo del encabezado o, acostado, dentro de la fila de pestañas. */
+const [DefineFilterRow, ReuseFilterRow] = createReusableTemplate<{ rowClass?: string }>()
+
 /** El micrófono está grabando o procesando: el botón flotante se ensancha en una tarjeta y se oculta el «+». */
 const voiceBusy = ref(false)
 
@@ -160,7 +169,45 @@ function goToStatusList() {
 
 <template>
   <!-- Orden de la maqueta UX-04: pestañas de vista · encabezado (título, resumen, Dictar, Crear) · fila de filtros. -->
-  <div class="h-full min-h-0 min-w-0 flex flex-col px-3 pb-3 sm:px-5 sm:pb-5">
+  <div class="h-full min-h-0 min-w-0 flex flex-col px-3 pb-3 sm:px-5 sm:pb-5 landscape-phone:pb-2">
+  <!-- Fila de filtros (Agrupar · Filtros); se reutiliza abajo del encabezado o, con el celular acostado, en las pestañas. -->
+  <DefineFilterRow v-slot="{ rowClass }">
+    <TaskFilterBar
+      v-model="listFilters"
+      v-model:search="search"
+      v-model:group-by="groupBy"
+      :class="rowClass"
+      :view="view"
+      :authorize-mode="authorizeMode"
+      :hide-group-by="hideGroupBy || view === 'calendar'"
+      :exclude-group-by="excludeGroupBy"
+      :active-filter-count="activeFilterCount"
+    >
+      <!-- Fase del calendario en el teléfono (en escritorio está dentro de la cabecera del calendario). -->
+      <TaskFilterButton
+        v-if="view === 'calendar' && calendarMode === 'month' && !isDesktopLayout"
+        :label="t(`tasks.calendarPhases.${calendarPhase}`)"
+        :active="calendarPhase !== 'start'"
+        icon="i-lucide-calendar-range"
+        collapsed-icon="i-lucide-calendar-range"
+        content-class="w-48"
+      >
+        <template #default="{ close }">
+          <button
+            v-for="phase in PHASES"
+            :key="phase"
+            type="button"
+            class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] hover:bg-muted"
+            :class="calendarPhase === phase ? 'font-semibold text-aeto-teal-dark' : 'text-foreground'"
+            @click="calendarPhase = phase; close()"
+          >
+            <span class="flex-1">{{ t(`tasks.calendarPhases.${phase}`) }}</span>
+            <UIcon v-if="calendarPhase === phase" name="i-lucide-check" class="size-4 shrink-0" />
+          </button>
+        </template>
+      </TaskFilterButton>
+    </TaskFilterBar>
+  </DefineFilterRow>
     <!-- 1. Pestañas Lista / Tablero / Calendario (a lo ancho, con borde abajo) + Archivadas y Refrescar. -->
     <div class="workspace-tabs -mx-3 flex shrink-0 items-center gap-1 border-b border-border px-3 sm:-mx-5 sm:px-5">
       <TaskViewSwitcher
@@ -168,7 +215,29 @@ function goToStatusList() {
         class="min-w-0 overflow-x-auto [scrollbar-width:none]"
         :exclude="excludeViews"
       />
-      <span class="flex-1" />
+      <!-- Celular acostado: resumen y filtros en esta misma fila (sin encabezado ni fila de filtros abajo). -->
+      <template v-if="isLandscapePhone">
+        <p
+          v-if="!authorizeMode && headerCounts.active.value !== null"
+          class="min-w-0 truncate whitespace-nowrap pl-1 text-[12px] text-muted-foreground"
+        >
+          <span class="font-mono">{{ headerCounts.active.value }}</span>
+          {{ t('tasks.header.active') }}
+          <template v-if="headerCounts.overdue.value !== null">
+            ·
+            <span
+              class="font-mono"
+              :class="headerCounts.overdue.value > 0 ? 'text-danger' : ''"
+            >{{ headerCounts.overdue.value }}</span>
+            {{ t('tasks.header.overdue') }}
+          </template>
+        </p>
+        <ReuseFilterRow row-class="ml-auto shrink-0 py-1.5" />
+      </template>
+      <span
+        v-else
+        class="flex-1"
+      />
       <!-- Atajo mobile: de Tablero a la Lista agrupada por Estado (misma info, más legible). -->
       <UButton
         v-if="view === 'kanban' && !isDesktopLayout && !hideGroupBy"
@@ -209,7 +278,10 @@ function goToStatusList() {
     </div>
 
     <!-- 2. Encabezado: título y resumen a la izquierda; Dictar y Crear tarea a la derecha (en el teléfono son flotantes). -->
-    <div class="workspace-header mt-4 flex shrink-0 flex-wrap items-center gap-3">
+    <div
+      v-if="!isLandscapePhone"
+      class="workspace-header mt-4 flex shrink-0 flex-wrap items-center gap-3"
+    >
       <div class="mr-auto min-w-0">
         <h1 class="truncate text-xl font-semibold leading-[26px] text-foreground">
           {{ title }}
@@ -249,47 +321,17 @@ function goToStatusList() {
       </template>
     </div>
 
-    <!-- 3. Fila de filtros (en el teléfono se desliza de lado). -->
-    <TaskFilterBar
-      v-model="listFilters"
-      v-model:search="search"
-      v-model:group-by="groupBy"
-      class="workspace-filters mt-3 shrink-0"
-      :view="view"
-      :authorize-mode="authorizeMode"
-      :hide-group-by="hideGroupBy || view === 'calendar'"
-      :exclude-group-by="excludeGroupBy"
-      :active-filter-count="activeFilterCount"
-    >
-      <!-- Fase del calendario en el teléfono (en escritorio está dentro de la cabecera del calendario). -->
-      <TaskFilterButton
-        v-if="view === 'calendar' && calendarMode === 'month' && !isDesktopLayout"
-        :label="t(`tasks.calendarPhases.${calendarPhase}`)"
-        :active="calendarPhase !== 'start'"
-        icon="i-lucide-calendar-range"
-        content-class="w-48"
-      >
-        <template #default="{ close }">
-          <button
-            v-for="phase in PHASES"
-            :key="phase"
-            type="button"
-            class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] hover:bg-muted"
-            :class="calendarPhase === phase ? 'font-semibold text-aeto-teal-dark' : 'text-foreground'"
-            @click="calendarPhase = phase; close()"
-          >
-            <span class="flex-1">{{ t(`tasks.calendarPhases.${phase}`) }}</span>
-            <UIcon v-if="calendarPhase === phase" name="i-lucide-check" class="size-4 shrink-0" />
-          </button>
-        </template>
-      </TaskFilterButton>
-    </TaskFilterBar>
+    <!-- 3. Fila de filtros (en el teléfono se desliza de lado). Acostado ya va en la fila de pestañas. -->
+    <ReuseFilterRow
+      v-if="!isLandscapePhone"
+      row-class="workspace-filters mt-3 shrink-0"
+    />
 
     <!-- Pestañas, encabezado y filtros quedan fijos arriba; solo esta área baja (scroll infinito, sin barra visible). -->
     <div
       ref="contentScroller"
-      class="mt-3 flex-1 min-h-0 min-w-0"
-      :class="view === 'kanban' && !showArchivedOnly ? 'overflow-hidden' : 'overflow-y-auto overscroll-contain scrollbar-none pb-32 md:pb-0'"
+      class="mt-3 flex-1 min-h-0 min-w-0 landscape-phone:mt-2"
+      :class="view === 'kanban' && !showArchivedOnly ? 'overflow-hidden' : 'overflow-y-auto overscroll-contain scrollbar-none pb-32 md:pb-0 landscape-phone:pb-20'"
     >
       <slot
         :view="view"
@@ -320,9 +362,14 @@ function goToStatusList() {
       v-show="!newTaskOpen"
       data-hide-on-keyboard
       class="fixed z-40"
-      :class="voiceBusy
-        ? 'inset-x-4 bottom-[calc(60px+env(safe-area-inset-bottom)+1rem)]'
-        : 'right-4 bottom-[calc(60px+env(safe-area-inset-bottom)+1rem+3.5rem+0.75rem)]'"
+      :class="isLandscapePhone
+        // Acostado (sin barra abajo): lado a lado con el «+»; grabando, la tarjeta abajo sin tapar el riel.
+        ? (voiceBusy
+          ? 'left-[calc(3.5rem+env(safe-area-inset-left)+1rem)] right-4 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)]'
+          : 'right-[calc(1rem+3.5rem+0.75rem)] bottom-[calc(env(safe-area-inset-bottom)+0.75rem)]')
+        : (voiceBusy
+          ? 'inset-x-4 bottom-[calc(60px+env(safe-area-inset-bottom)+1rem)]'
+          : 'right-4 bottom-[calc(60px+env(safe-area-inset-bottom)+1rem+3.5rem+0.75rem)]')"
     >
       <TaskVoiceQuickButton
         fab
@@ -341,7 +388,7 @@ function goToStatusList() {
       color="primary"
       size="xl"
       square
-      class="workspace-fab fixed z-40 size-14 rounded-full text-on-teal shadow-[0_4px_20px_rgba(40,205,168,0.45)] right-4 bottom-[calc(60px+env(safe-area-inset-bottom)+1rem)] p-0!"
+      class="workspace-fab fixed z-40 size-14 rounded-full text-on-teal shadow-[0_4px_20px_rgba(40,205,168,0.45)] right-4 bottom-[calc(60px+env(safe-area-inset-bottom)+1rem)] landscape-phone:bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] p-0!"
       :ui="{
         base: 'inline-flex items-center justify-center gap-0',
         leadingIcon: 'hidden',

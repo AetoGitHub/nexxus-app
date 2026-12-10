@@ -10,7 +10,7 @@ const tiles = ['active', 'waiting', 'escalated', 'autonomous'] as const
 
 <template>
   <WipOverlay>
-    <section class="rounded-xl border border-border bg-card p-4">
+    <section class="rounded-xl border border-border bg-card p-4 landscape-phone:p-3">
       <h2 class="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
         <UIcon
           name="i-lucide-bot"

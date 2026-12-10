@@ -39,7 +39,7 @@ const DELTA_TEXT: Record<DashboardTone, string> = {
 </script>
 
 <template>
-  <article class="flex min-w-0 flex-col gap-2 rounded-[14px] border border-border bg-card p-3.5">
+  <article class="flex min-w-0 flex-col gap-2 rounded-[14px] border border-border bg-card p-3.5 landscape-phone:gap-1.5 landscape-phone:p-2.5">
     <header class="flex items-start gap-2">
       <span
         class="grid size-7 shrink-0 place-items-center rounded-lg"

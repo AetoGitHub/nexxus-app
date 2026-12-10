@@ -3,8 +3,9 @@ definePageMeta({ middleware: ['auth', 'permission', 'project'], permission: ['ta
 
 const { userProjects } = useAuth()
 
-// Entrada sin proyecto explícito: manda al primero de la lista del usuario.
-await navigateTo(`/tasks/project/${userProjects.value[0]?.id}`, { replace: true })
+// Entrada sin proyecto explícito: manda al primero de la lista del usuario (sin ninguno, a Mis tareas).
+const firstProjectId = userProjects.value[0]?.id
+await navigateTo(firstProjectId != null ? `/tasks/project/${firstProjectId}` : '/tasks', { replace: true })
 </script>
 
 <template>

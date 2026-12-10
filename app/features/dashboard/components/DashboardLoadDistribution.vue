@@ -65,7 +65,7 @@ const maxCount = computed(() => Math.max(1, ...groups.value.map(group => group.p
 
 <template>
   <!-- Distribución de carga productiva (maqueta UX-07): título, subtítulo, leyenda y una barra por cada 10 %. -->
-  <section class="flex min-w-0 flex-col gap-3 rounded-[14px] border border-border bg-card p-4">
+  <section class="flex min-w-0 flex-col gap-3 rounded-[14px] border border-border bg-card p-4 landscape-phone:gap-2 landscape-phone:p-3">
     <div class="flex flex-wrap items-start gap-x-3 gap-y-2">
       <div class="mr-auto min-w-0">
         <h2 class="flex flex-wrap items-center gap-2 text-base font-semibold leading-[22px] text-foreground">

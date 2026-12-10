@@ -105,10 +105,13 @@ const emptyText = computed(() => {
 function completedWidth(completed: number, total: number): string {
   return total > 0 ? `${Math.min((completed / total) * 100, 100)}%` : '0%'
 }
+
+/** Contenedor con scroll horizontal (para la barra visible del celular acostado). */
+const tableScroller = useTemplateRef<HTMLElement>('tableScroller')
 </script>
 
 <template>
-  <section class="rounded-xl border border-border bg-card p-4">
+  <section class="rounded-xl border border-border bg-card p-4 landscape-phone:p-3">
     <header class="flex flex-wrap items-center justify-between gap-2">
       <h2 class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
         {{ t('dashboard.topics.title') }}
@@ -140,7 +143,10 @@ function completedWidth(completed: number, total: number): string {
         />
       </template>
 
-      <div class="overflow-x-auto">
+      <div
+        ref="tableScroller"
+        class="overflow-x-auto landscape-phone:scrollbar-none"
+      >
         <table class="w-full min-w-[860px] border-collapse text-sm">
           <thead>
             <tr class="border-b border-border">
@@ -284,6 +290,11 @@ function completedWidth(completed: number, total: number): string {
           </tbody>
         </table>
       </div>
+      <!-- Celular acostado: barra de scroll horizontal siempre visible (también se arrastra). -->
+      <AppScrollIndicator
+        :target="tableScroller"
+        class="hidden landscape-phone:block!"
+      />
     </DashboardBlockState>
 
     <!-- Cuántos proyectos sin actividad quitó «Solo con actividad». -->

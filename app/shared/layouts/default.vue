@@ -17,10 +17,11 @@ usePushSync()
   <div class="h-dvh flex overflow-hidden bg-background text-foreground">
     <AppSidebar />
 
-    <div class="flex-1 flex flex-col min-w-0 min-h-0">
+    <!-- Celular acostado: el menú es un riel a la izquierda (sin barra abajo), así que aquí se deja su ancho. -->
+    <div class="flex-1 flex flex-col min-w-0 min-h-0 landscape-phone:pl-[calc(3.5rem+env(safe-area-inset-left))]">
       <AppToolbar />
       <main
-        class="flex-1 min-h-0 min-w-0 overflow-y-auto flex flex-col pb-[calc(60px+env(safe-area-inset-bottom))] md:pb-0"
+        class="flex-1 min-h-0 min-w-0 overflow-y-auto flex flex-col pb-[calc(60px+env(safe-area-inset-bottom))] md:pb-0 landscape-phone:pb-0"
       >
         <slot />
       </main>

@@ -510,6 +510,8 @@ export interface ProjectDropdown {
   name: string
   /** Admite tareas en backlog (sin el campo = true). */
   backlog?: boolean
+  /** Descripción del proyecto (`""` si no tiene; sin el campo en backends anteriores). */
+  description?: string
 }
 
 export interface GroupDropdown {

@@ -29,7 +29,11 @@ export function useTaskAdminView() {
       return null
     }
     const id = Number(route.params.groupId)
-    return managedGroups.value.some(group => group.id === id) ? id : null
+    if (!Number.isInteger(id) || id <= 0) {
+      return null
+    }
+    // El superuser ve cualquier grupo; los demás, solo los que dirigen.
+    return isSuperuser.value || managedGroups.value.some(group => group.id === id) ? id : null
   })
   const isGroupActive = computed(() => activeGroupId.value != null)
 
@@ -38,11 +42,15 @@ export function useTaskAdminView() {
       return null
     }
     const id = Number(route.params.projectId)
-    return userProjects.value.some(project => project.id === id) ? id : null
+    if (!Number.isInteger(id) || id <= 0) {
+      return null
+    }
+    // El superuser ve cualquier proyecto; los demás, solo donde son miembros.
+    return isSuperuser.value || userProjects.value.some(project => project.id === id) ? id : null
   })
   const isProjectActive = computed(() => activeProjectId.value != null)
 
-  const hasProjects = computed(() => canViewByProject.value && userProjects.value.length > 0)
+  const hasProjects = computed(() => canViewByProject.value && (isSuperuser.value || userProjects.value.length > 0))
 
   const adminQuery = computed<{ admin?: true, group?: number, admin_project?: number }>(() => {
     if (isGroupActive.value && activeGroupId.value != null) {
