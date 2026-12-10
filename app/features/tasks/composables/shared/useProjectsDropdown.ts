@@ -27,7 +27,14 @@ export function useProjectsDropdown(
   const backlogQuery = computed(() => (backlogOnly.value ? { backlog: true } : {}))
 
   function toItem(project: ProjectDropdown) {
-    return { label: project.name, value: project.id, backlog: project.backlog !== false }
+    return {
+      label: project.name,
+      value: project.id,
+      backlog: project.backlog !== false,
+      // No se llama `description` a propósito: USelectMenu la pintaría bajo cada nombre. Se muestra al dejar el
+      // puntero encima (TaskProjectOptionLabel) y como leyenda del proyecto elegido.
+      projectDescription: project.description?.trim() || undefined,
+    }
   }
 
   const projects = useQuery({

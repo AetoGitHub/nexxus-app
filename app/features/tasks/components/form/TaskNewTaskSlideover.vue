@@ -27,6 +27,7 @@ import { useAssignSelfToNewTask } from '~/features/tasks/composables/shared/useA
 import { useFirebaseUpload } from '~/shared/composables/useFirebaseUpload'
 import TaskAttachmentsField from '~/features/tasks/components/form/TaskAttachmentsField.vue'
 import TaskMoreTasksField from '~/features/tasks/components/form/TaskMoreTasksField.vue'
+import TaskProjectOptionLabel from '~/features/tasks/components/form/TaskProjectOptionLabel.vue'
 import TaskVoiceButton from '~/features/tasks/components/form/TaskVoiceButton.vue'
 import type { VoiceTaskCatalogItem, VoiceTaskResponse } from '~/features/tasks/types/voice-task.types'
 import {
@@ -842,8 +843,36 @@ const privateProjectItems = computed(() => {
     // En backlog solo los que lo admiten (sin el campo = sí).
     .filter(project => !isBacklogMode.value || project.backlog !== false)
     .filter(project => !term || project.name.toLowerCase().includes(term))
-    .map(project => ({ label: project.name, value: project.id, icon: 'i-lucide-lock' }))
+    .map(project => ({
+      label: project.name,
+      value: project.id,
+      icon: 'i-lucide-lock',
+      projectDescription: project.description?.trim() || undefined,
+    }))
 })
+
+/**
+ * Descripción del proyecto elegido: va como leyenda bajo el selector (crear, backlog y editar) para confirmar que es el
+ * proyecto correcto. Sale de las listas ya cargadas (compañía o privados); sin descripción no se muestra nada.
+ */
+const selectedProjectDescription = computed(() => {
+  const projectId = state.project
+  if (projectId == null) {
+    return ''
+  }
+  const fromPrivate = privateProjects.value.find(project => project.id === projectId)
+  if (fromPrivate) {
+    return fromPrivate.description?.trim() ?? ''
+  }
+  return allProjectItems.value.find(item => item.value === projectId)?.projectDescription ?? ''
+})
+
+/** Descripción de una opción del selector (para la tarjeta que sale al dejar el puntero encima). */
+function projectOptionDescription(item: unknown): string | undefined {
+  return typeof item === 'object' && item !== null && 'projectDescription' in item
+    ? (item as { projectDescription?: string }).projectDescription
+    : undefined
+}
 
 const projectItems = computed(() => {
   // El proyecto elegido va arriba de su grupo.
@@ -2642,7 +2671,29 @@ const [DefineStatusActions, ReuseStatusActions] = createReusableTemplate()
               ignore-filter
               class="w-full"
               @update:model-value="onProjectSelect"
-            />
+            >
+              <template #item-label="{ item }">
+                <TaskProjectOptionLabel
+                  :label="String((item as { label?: string }).label ?? '')"
+                  :description="projectOptionDescription(item)"
+                />
+              </template>
+            </USelectMenu>
+            <!-- Leyenda: de qué trata el proyecto elegido (completa en el tooltip). -->
+            <UTooltip
+              v-if="selectedProjectDescription"
+              :text="selectedProjectDescription"
+              :content="{ side: 'bottom', align: 'start' }"
+              :ui="{ content: 'h-auto max-w-sm py-1.5', text: 'whitespace-pre-line wrap-break-word' }"
+            >
+              <p class="mt-1.5 flex items-start gap-1.5 text-xs leading-snug text-muted-foreground">
+                <UIcon
+                  name="i-lucide-info"
+                  class="mt-px h-3.5 w-3.5 shrink-0 text-aeto-teal/80"
+                />
+                <span class="line-clamp-2 wrap-break-word">{{ selectedProjectDescription }}</span>
+              </p>
+            </UTooltip>
           </UFormField>
 
           <!-- Responsable (con buscador) + grupo -->
@@ -3463,7 +3514,28 @@ const [DefineStatusActions, ReuseStatusActions] = createReusableTemplate()
                 ignore-filter
                 class="w-full"
                 @update:model-value="onProjectSelect"
-              />
+              >
+                <template #item-label="{ item }">
+                  <TaskProjectOptionLabel
+                    :label="String((item as { label?: string }).label ?? '')"
+                    :description="projectOptionDescription(item)"
+                  />
+                </template>
+              </USelectMenu>
+              <UTooltip
+                v-if="selectedProjectDescription"
+                :text="selectedProjectDescription"
+                :content="{ side: 'bottom', align: 'start' }"
+                :ui="{ content: 'h-auto max-w-sm py-1.5', text: 'whitespace-pre-line wrap-break-word' }"
+              >
+                <p class="mt-1.5 flex items-start gap-1.5 text-xs leading-snug text-muted-foreground">
+                  <UIcon
+                    name="i-lucide-info"
+                    class="mt-px h-3.5 w-3.5 shrink-0 text-aeto-teal/80"
+                  />
+                  <span class="line-clamp-2 wrap-break-word">{{ selectedProjectDescription }}</span>
+                </p>
+              </UTooltip>
               <p
                 v-if="isDetailView && isPersonalProject"
                 class="mt-1 flex items-center gap-1 text-xs text-muted-foreground"
