@@ -1,7 +1,7 @@
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/vue-query'
 import type { MaybeRefOrGetter } from 'vue'
 import type { PaginatedResponse } from '~/shared/types/api.types'
-import type { UserProfile } from '~/features/users/types/user.types'
+import type { UserProfile, UserStatusFilter } from '~/features/users/types/user.types'
 
 const USERS_ENDPOINT = '/api/auth/profiles/'
 
@@ -21,15 +21,18 @@ export function useUsers(
     organizationId?: MaybeRefOrGetter<number | null | undefined>
     /** Buscador: el back filtra por username o por «nombre apellido» vía `?username=`. */
     search?: MaybeRefOrGetter<string | null | undefined>
+    /** Activos / suspendidos / todos vía `?is_active=`. */
+    status?: MaybeRefOrGetter<UserStatusFilter | null | undefined>
   } = {},
 ) {
   const { $api } = useNuxtApp()
 
   const organizationId = computed(() => toValue(options.organizationId) ?? null)
   const search = computed(() => toValue(options.search)?.trim() ?? '')
+  const status = computed<UserStatusFilter>(() => toValue(options.status) ?? 'all')
 
   const usersQuery = useInfiniteQuery({
-    queryKey: computed(() => ['auth-profiles', 'management', organizationId.value, search.value]),
+    queryKey: computed(() => ['auth-profiles', 'management', organizationId.value, search.value, status.value]),
     // Mientras llega la búsqueda nueva se queda la lista anterior (sin parpadeo de skeleton).
     placeholderData: keepPreviousData,
     initialPageParam: undefined as string | undefined,
@@ -43,6 +46,9 @@ export function useUsers(
       }
       if (search.value) {
         query.username = search.value
+      }
+      if (status.value !== 'all') {
+        query.is_active = status.value === 'active' ? 'true' : 'false'
       }
       return $api<PaginatedResponse<UserProfile>>(USERS_ENDPOINT, { query })
     },

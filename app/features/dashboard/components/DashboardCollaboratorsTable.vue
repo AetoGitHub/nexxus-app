@@ -252,6 +252,27 @@ const tableScroller = useTemplateRef<HTMLElement>('tableScroller')
                   />
                   <!-- Nombre en una sola línea (en el teléfono la tabla se desliza a los lados). -->
                   <span class="whitespace-nowrap font-semibold text-foreground">{{ row.name }}</span>
+                  <!-- Suspendido hoy: chip; suspendido parte del periodo: icono. El tooltip dice cuántos días. -->
+                  <UTooltip
+                    v-if="row.suspended || (row.suspended_days ?? 0) > 0"
+                    :text="(row.suspended_days ?? 0) > 0
+                      ? t('dashboard.individual.suspendedDays', { n: row.suspended_days }, row.suspended_days ?? 0)
+                      : t('dashboard.individual.suspended')"
+                  >
+                    <span
+                      v-if="row.suspended"
+                      class="inline-flex h-5 shrink-0 items-center gap-1 rounded-full bg-error/10 px-2 text-[11px] font-semibold text-error"
+                    >
+                      <UIcon name="i-lucide-user-x" class="size-3" />
+                      {{ t('dashboard.individual.suspended') }}
+                    </span>
+                    <UIcon
+                      v-else
+                      name="i-lucide-user-x"
+                      class="size-3.5 shrink-0 text-muted-foreground"
+                      :aria-label="t('dashboard.individual.suspendedDays', { n: row.suspended_days }, row.suspended_days ?? 0)"
+                    />
+                  </UTooltip>
                 </div>
               </td>
 
