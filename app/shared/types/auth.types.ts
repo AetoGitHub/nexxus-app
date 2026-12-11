@@ -156,6 +156,8 @@ export interface MasterPermissionBlock {
   can_organizations: boolean
   can_companies: boolean
   can_users: boolean
+  /** Suspender y reactivar usuarios (y ver su historial de suspensiones). */
+  can_suspend_users: boolean
 }
 
 /** Los 5 bloques: lo que se edita de un perfil o de una plantilla. */
@@ -174,7 +176,7 @@ export interface PermissionActions {
   report: 'view' | 'generate' | 'update'
   dashboard: 'view' | 'create' | 'update' | 'delete'
   settings: 'projects' | 'view_groups' | 'create_groups' | 'update_groups' | 'presets'
-  master: 'organizations' | 'companies' | 'users'
+  master: 'organizations' | 'companies' | 'users' | 'suspend_users'
 }
 
 /**

@@ -58,7 +58,8 @@
         "allow": "Acceso a Configuración master",
         "can_organizations": "Organizaciones",
         "can_companies": "Compañías",
-        "can_users": "Usuarios y membresías"
+        "can_users": "Usuarios y membresías",
+        "can_suspend_users": "Suspender y reactivar usuarios"
       }
     },
     "matrix": {
@@ -1516,6 +1517,43 @@
       "title": "Usuario",
       "description": "Gestión de usuarios y perfiles.",
       "placeholder": "Usuario",
+      "suspension": {
+        "suspend": "Suspender",
+        "reactivate": "Reactivar",
+        "history": "Historial de suspensiones",
+        "badge": "Suspendido",
+        "since": "Suspendido desde {date}",
+        "filter": {
+          "label": "Estado del usuario",
+          "active": "Activos",
+          "suspended": "Suspendidos",
+          "all": "Todos"
+        },
+        "suspendTitle": "Suspender a {name}",
+        "suspendWarning": "Se cerrarán sus sesiones y no podrá entrar hasta que lo reactives. Sus tareas, proyectos y datos no se tocan.",
+        "reactivateTitle": "Reactivar a {name}",
+        "reactivateDescription": "Recuperará el acceso a la app y podrá volver a entrar.",
+        "reason": "Motivo",
+        "optional": "Opcional",
+        "reasonPlaceholder": "Ej. Incapacidad médica",
+        "cancel": "Cancelar",
+        "suspendedTitle": "Usuario suspendido",
+        "suspendedDescription": "Se cerraron sus sesiones.",
+        "reactivatedTitle": "Usuario reactivado",
+        "reactivatedDescription": "Ya puede volver a entrar.",
+        "errorTitle": "No se pudo completar la acción",
+        "historyTitle": "Historial de suspensiones · {name}",
+        "historyEmpty": "Este usuario no tiene suspensiones.",
+        "historyError": "No se pudo cargar el historial",
+        "current": "Vigente",
+        "columns": {
+          "start": "Inicio",
+          "end": "Fin",
+          "reason": "Motivo",
+          "suspendedBy": "Suspendido por",
+          "reactivatedBy": "Reactivado por"
+        }
+      },
       "list": {
         "title": "Usuarios",
         "subtitle": "Administra los perfiles y accesos de los usuarios.",
@@ -1940,6 +1978,8 @@
         "sectionDone": "Completadas · {count}"
       },
       "workedCount": "Completadas / tareas que vencen en el periodo",
+      "suspended": "Suspendido",
+      "suspendedDays": "Suspendido {n} día en este periodo | Suspendido {n} días en este periodo",
       "createdCount": "Trabajadas completadas / trabajadas en el periodo (las que pasaron a En progreso)",
       "searchPlaceholder": "Buscar colaborador…",
       "noResults": "Sin resultados para \"{search}\"",

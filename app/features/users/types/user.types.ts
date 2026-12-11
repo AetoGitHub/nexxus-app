@@ -16,6 +16,32 @@ export interface UserProfile {
   background_color?: string | null
   background_image?: string | null
   company_memberships: UserCompanyMembership[]
+  /** `false` = suspendido (no puede entrar a la app ni al MCP). */
+  is_active?: boolean
+  /** Desde cuándo está suspendido; `null` si está activo. */
+  suspended_since?: string | null
+}
+
+/** Filtro de la lista por estado (`?is_active=`). */
+export type UserStatusFilter = 'all' | 'active' | 'suspended'
+
+/** Un periodo de suspensión (`ended_at: null` = sigue vigente). */
+export interface UserSuspension {
+  id: number
+  started_at: string
+  ended_at: string | null
+  reason: string
+  suspended_by: number | null
+  suspended_by_name: string
+  reactivated_by: number | null
+  reactivated_by_name: string
+}
+
+/** Respuesta de suspender / reactivar. */
+export interface UserSuspensionResponse {
+  profile: number
+  is_active: boolean
+  suspension: UserSuspension
 }
 
 export interface UserProfileDetail {

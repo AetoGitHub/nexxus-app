@@ -95,6 +95,10 @@ export interface ApiRowTrend {
 export interface ApiPersonRow {
   id: number
   name: string
+  /** Suspendido hoy (sigue en la lista; sus días suspendidos no cuentan). */
+  suspended?: boolean
+  /** Días del periodo consultado en que estuvo suspendido. */
+  suspended_days?: number
   position: number
   tct: number | null
   tc: number | null

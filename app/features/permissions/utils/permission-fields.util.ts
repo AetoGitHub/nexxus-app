@@ -59,6 +59,7 @@ export const PERMISSION_MODULES: PermissionModuleDef[] = [
       { key: 'can_organizations', labelKey: 'permissions.fields.master.can_organizations' },
       { key: 'can_companies', labelKey: 'permissions.fields.master.can_companies' },
       { key: 'can_users', labelKey: 'permissions.fields.master.can_users' },
+      { key: 'can_suspend_users', labelKey: 'permissions.fields.master.can_suspend_users' },
     ],
   },
 ]
