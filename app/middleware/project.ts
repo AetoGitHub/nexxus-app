@@ -7,11 +7,14 @@
  * On `/tasks/project/:projectId`, also confirms the id belongs to the
  * user's `projects` (no navegar a un proyecto ajeno cambiando la URL).
  */
-export default defineNuxtRouteMiddleware((to) => {
-  const { userProjects, isSuperuser } = useAuth()
+import { useCanSeeAllProjects } from '~/shared/composables/useNavScopes'
 
-  // El superuser abre cualquier proyecto de la compañía (el backend lo valida con `admin_project`).
-  if (isSuperuser.value) {
+export default defineNuxtRouteMiddleware((to) => {
+  const { userProjects } = useAuth()
+  const canSeeAllProjects = useCanSeeAllProjects()
+
+  // Superuser o «Vista total»: abre cualquier proyecto de la compañía (el backend lo valida con `admin_project`).
+  if (canSeeAllProjects.value) {
     return
   }
 

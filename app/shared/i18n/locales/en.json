@@ -401,6 +401,21 @@
     "clearFilter": "Clear",
     "clearAllFilters": "Clear filters",
     "kanbanStatusHint": "Status is off: the board already groups by status",
+    "groupVisibility": {
+      "showAllUsers": "Show all users",
+      "showAllProjects": "Show all projects",
+      "hideEmpty": "Hide without tasks",
+      "hideEmptyUsers": "Hide users without tasks",
+      "hideEmptyProjects": "Hide projects without tasks",
+      "hideEmptyGroups": "Hide groups without tasks",
+      "hiddenUsers": "{n} user hidden (no tasks or outside the filter) | {n} users hidden (no tasks or outside the filter)",
+      "hiddenProjects": "{n} project hidden (no tasks or outside the filter) | {n} projects hidden (no tasks or outside the filter)",
+      "allHiddenUsers": "No user has tasks with these filters.",
+      "allHiddenProjects": "No project has tasks with these filters.",
+      "showAllGroups": "Show all groups",
+      "hiddenGroups": "{n} group hidden (no tasks or outside the filter) | {n} groups hidden (no tasks or outside the filter)",
+      "allHiddenGroups": "No group has tasks with these filters."
+    },
     "header": {
       "active": "active",
       "overdue": "overdue"
@@ -1284,7 +1299,9 @@
       "dayEmpty": "No tasks",
       "retry": "Retry"
     },
-    "responsibleLockedMine": "In My tasks the assignee is you. To pick other people use Overview, Groups or Projects."
+    "responsibleLockedMine": "In My tasks the assignee is you. To pick other people use Overview, Groups or Projects.",
+    "filterLockedProject": "You are in the {name} project view: the project is fixed. To pick another one use the Projects menu or Overview.",
+    "filterLockedGroup": "You are in the {name} group view: the group is fixed. To pick another one use the Groups menu or Overview."
   },
   "settings": {
     "title": "Settings",

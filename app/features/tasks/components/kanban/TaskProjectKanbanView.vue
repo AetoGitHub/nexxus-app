@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import TaskKanbanBoard from '~/features/tasks/components/kanban/TaskKanbanBoard.vue'
 import TaskProjectMoveConfirmModal from '~/features/tasks/components/form/TaskProjectMoveConfirmModal.vue'
+import TaskGroupVisibilityBar from '~/features/tasks/components/shared/TaskGroupVisibilityBar.vue'
 import type { KanbanCreateColumn, KanbanTaskMove, TaskListFilters } from '~/features/tasks/types/task.types'
 import { sectionsToKanbanColumns } from '~/features/tasks/utils/kanban/kanban.util'
 
@@ -19,8 +20,9 @@ const emit = defineEmits<{
   create: [column: KanbanCreateColumn]
 }>()
 
-const { projects, sections, loadMore } = useProjectTasks(() => props.filters)
-const columns = computed(() => sectionsToKanbanColumns(sections.value))
+// Solo los proyectos filtrados y con tareas (salvo «Ver todos los proyectos»).
+const { projects, visibleSections, hiddenCount, showAll, loadMore } = useProjectTasks(() => props.filters)
+const columns = computed(() => sectionsToKanbanColumns(visibleSections.value))
 
 const {
   pendingTaskId,
@@ -47,18 +49,26 @@ function onMove(payload: KanbanTaskMove) {
 </script>
 
 <template>
-  <TaskKanbanBoard
-    class="h-full"
-    :columns="columns"
-    :selected-task-id="selectedTaskId"
-    :loading="projects.isPending.value"
-    :error="projects.isError.value"
-    confirm-before-move
-    @select="emit('select', $event)"
-    @create="emit('create', $event)"
-    @move="onMove"
-    @load-more="loadMore"
-  />
+  <div class="flex h-full min-h-0 flex-col">
+    <TaskGroupVisibilityBar
+      v-model:show-all="showAll"
+      class="shrink-0"
+      kind="project"
+      :hidden-count="hiddenCount"
+    />
+    <TaskKanbanBoard
+      class="min-h-0 flex-1"
+      :columns="columns"
+      :selected-task-id="selectedTaskId"
+      :loading="projects.isPending.value"
+      :error="projects.isError.value"
+      confirm-before-move
+      @select="emit('select', $event)"
+      @create="emit('create', $event)"
+      @move="onMove"
+      @load-more="loadMore"
+    />
+  </div>
 
   <TaskProjectMoveConfirmModal
     v-if="pendingTaskId != null && targetProjectId != null"

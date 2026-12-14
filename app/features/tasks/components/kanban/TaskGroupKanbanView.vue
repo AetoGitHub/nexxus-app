@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import TaskKanbanBoard from '~/features/tasks/components/kanban/TaskKanbanBoard.vue'
+import TaskGroupVisibilityBar from '~/features/tasks/components/shared/TaskGroupVisibilityBar.vue'
 import type { KanbanCreateColumn, TaskListFilters } from '~/features/tasks/types/task.types'
 import { sectionsToKanbanColumns } from '~/features/tasks/utils/kanban/kanban.util'
 
@@ -18,20 +19,29 @@ const emit = defineEmits<{
   create: [column: KanbanCreateColumn]
 }>()
 
-const { groups, sections, loadMore } = useGroupTasks(() => props.filters)
+// Solo los grupos filtrados y con tareas (salvo «Ver todos los grupos»).
+const { groups, visibleSections, hiddenCount, showAll, loadMore } = useGroupTasks(() => props.filters)
 
-const columns = computed(() => sectionsToKanbanColumns(sections.value))
+const columns = computed(() => sectionsToKanbanColumns(visibleSections.value))
 </script>
 
 <template>
-  <TaskKanbanBoard
-    class="h-full"
-    :columns="columns"
-    :selected-task-id="selectedTaskId"
-    :loading="groups.isPending.value"
-    :error="groups.isError.value"
-    @select="emit('select', $event)"
-    @create="emit('create', $event)"
-    @load-more="loadMore"
-  />
+  <div class="flex h-full min-h-0 flex-col">
+    <TaskGroupVisibilityBar
+      v-model:show-all="showAll"
+      class="shrink-0"
+      kind="group"
+      :hidden-count="hiddenCount"
+    />
+    <TaskKanbanBoard
+      class="min-h-0 flex-1"
+      :columns="columns"
+      :selected-task-id="selectedTaskId"
+      :loading="groups.isPending.value"
+      :error="groups.isError.value"
+      @select="emit('select', $event)"
+      @create="emit('create', $event)"
+      @load-more="loadMore"
+    />
+  </div>
 </template>

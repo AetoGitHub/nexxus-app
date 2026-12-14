@@ -20,18 +20,32 @@ function mergeById(primary: NavScope[], extra: NavScope[]): NavScope[] {
 }
 
 /**
+ * ¿Puede abrir CUALQUIER proyecto de la compañía en «Tareas por proyecto»? El superuser, o quien tiene «Vista total»
+ * (`task.can_view_all`) y «Vista por proyecto»: con `view_all` el backend ya le respeta `admin_project=<id>` de
+ * cualquier proyecto (tools/filter.py). Los demás, solo los proyectos donde son miembros.
+ */
+export function useCanSeeAllProjects() {
+  const { isSuperuser } = useAuth()
+  const { can } = usePermissions()
+  return computed(() =>
+    isSuperuser.value || (can('task', 'view_all') && can('task', 'view') && can('task', 'view_by_project')),
+  )
+}
+
+/**
  * Proyectos y grupos que el usuario puede abrir en «Tareas por proyecto» / «Tareas por grupo».
  *
  * - Usuario normal: los de su login (`projects` donde es miembro y `managed_groups` que dirige).
- * - Superuser: TODOS los de la compañía seleccionada (proyectos vía dropdown `?admin=true`, grupos vía
- *   `/api/catalogues/groups/`), más los de su login. El backend le permite `admin_project=<id>` (vista total) y
- *   `group=<id>` de cualquier grupo.
+ * - Con «Vista total» (ver `useCanSeeAllProjects`): TODOS los proyectos de la compañía seleccionada (dropdown
+ *   `?admin=true`), más los de su login.
+ * - Superuser: además TODOS los grupos (`/api/catalogues/groups/`); el backend le permite `group=<id>` de cualquiera.
  *
  * Mientras cargan las listas completas se usan las del login, así el menú nunca sale vacío.
  */
 export function useNavScopes() {
   const { $api } = useNuxtApp()
   const { isSuperuser, managedGroups, userProjects, selectedCompanyId } = useAuth()
+  const canSeeAllProjects = useCanSeeAllProjects()
 
   const enabled = computed(() => isSuperuser.value && selectedCompanyId.value != null)
 
@@ -42,7 +56,7 @@ export function useNavScopes() {
         `/api/tools/dropdown/projects/company/${selectedCompanyId.value}/`,
         { query: { admin: true, page_size: 1000 } },
       ),
-    enabled,
+    enabled: computed(() => canSeeAllProjects.value && selectedCompanyId.value != null),
     staleTime: 5 * 60_000,
   })
 
@@ -58,7 +72,7 @@ export function useNavScopes() {
   const ownGroups = computed<NavScope[]>(() => managedGroups.value.map(group => ({ id: group.id, name: group.name })))
 
   const navProjects = computed<NavScope[]>(() => {
-    if (!isSuperuser.value) {
+    if (!canSeeAllProjects.value) {
       return ownProjects.value
     }
     const all = (allProjectsQuery.data.value?.results ?? []).map(project => ({ id: project.id, name: project.name }))

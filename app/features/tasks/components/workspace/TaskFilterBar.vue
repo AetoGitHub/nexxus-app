@@ -7,6 +7,7 @@ import TaskPrivacyFilter from '~/features/tasks/components/workspace/TaskPrivacy
 import { useProfiles } from '~/features/auth/composables/useProfiles'
 import { profileFullName } from '~/features/auth/utils/profile-appearance.util'
 import { usePrivateProjects } from '~/features/projects/composables/usePrivateProjects'
+import { useNavScopes } from '~/shared/composables/useNavScopes'
 import { useTaskGroupByAccess } from '~/features/tasks/composables/shared/useTaskGroupByAccess'
 import { useGroupsDropdown } from '~/features/tasks/composables/shared/useGroupsDropdown'
 import { TASK_FILTER_STATUSES } from '~/features/tasks/utils/task-filter-params.util'
@@ -40,8 +41,22 @@ const props = withDefaults(
 
 const { t } = useI18n()
 const { organization } = useAuth()
-const { isAdminActive, isGroupActive, isProjectActive } = useTaskAdminView()
+const { isAdminActive, isGroupActive, isProjectActive, activeProjectId, activeGroupId } = useTaskAdminView()
 const { projects: privateProjects } = usePrivateProjects()
+const { navProjects, navGroups } = useNavScopes()
+
+/**
+ * Vista por proyecto / por grupo: el filtro de Proyecto / Grupo queda fijo (con candado) en el que se abrió desde el
+ * menú. Solo se muestra: el alcance ya lo manda `admin_project=<id>` / `group=<id>`.
+ */
+const lockedProjectName = computed(() => {
+  const id = activeProjectId.value
+  return id == null ? null : navProjects.value.find(project => project.id === id)?.name ?? `#${id}`
+})
+const lockedGroupName = computed(() => {
+  const id = activeGroupId.value
+  return id == null ? null : navGroups.value.find(group => group.id === id)?.name ?? `#${id}`
+})
 
 function patch(next: Partial<TaskListFilters>) {
   filters.value = { ...filters.value, ...next }
@@ -143,6 +158,9 @@ const projectOptions = computed(() => {
   return [...selected, ...projectItems.value.filter(item => !selectedIds.has(item.value))]
 })
 const projectLabel = computed(() => {
+  if (lockedProjectName.value) {
+    return lockedProjectName.value
+  }
   const selected = selectedProjects.value
   if (!selected.length) {
     return t('tasks.filterProject')
@@ -155,14 +173,21 @@ function toggleProject(id: number) {
   const next = current.includes(id) ? current.filter(value => value !== id) : [...current, id]
   patch({ project: next.length ? next : undefined })
 }
+// En la vista por proyecto el proyecto ya está fijo: un `project` que llegue en la URL o en un filtro guardado se quita.
+watch([isProjectActive, () => filters.value.project?.length ?? 0], ([locked, count]) => {
+  if (locked && count > 0) {
+    patch({ project: undefined })
+  }
+}, { immediate: true })
 
-// ───────────── Grupo (solo Vista total y Proyecto) ─────────────
-const showGroupFilter = computed(() => isAdminActive.value || isProjectActive.value)
+// ───────────── Grupo (Vista total y Proyecto; fijo en la vista por grupo) ─────────────
+const showGroupFilter = computed(() => isAdminActive.value || isProjectActive.value || isGroupActive.value)
 const groupFilterOpen = ref(false)
 const groupSearch = ref('')
 const { groups: groupsQuery, items: groupItems } = useGroupsDropdown(
   // Se piden al abrir (o si ya hay grupos elegidos, para mostrar su nombre en el botón).
-  computed(() => showGroupFilter.value && (groupFilterOpen.value || Boolean(filters.value.task_group?.length))),
+  computed(() => showGroupFilter.value && !isGroupActive.value
+    && (groupFilterOpen.value || Boolean(filters.value.task_group?.length))),
 )
 const selectedGroups = computed(() => filters.value.task_group ?? [])
 /** Elegidos arriba (en el orden en que se eligieron); al quitarlos regresan a su lugar. */
@@ -176,6 +201,9 @@ const groupOptions2 = computed(() => {
   return [...selected, ...filtered.filter(item => !selectedIds.has(item.value))]
 })
 const groupFilterLabel = computed(() => {
+  if (lockedGroupName.value) {
+    return lockedGroupName.value
+  }
   const selected = selectedGroups.value
   if (!selected.length) {
     return t('tasks.filterGroup')
@@ -188,9 +216,9 @@ function toggleGroup(id: number) {
   const next = current.includes(id) ? current.filter(value => value !== id) : [...current, id]
   patch({ task_group: next.length ? next : undefined })
 }
-// Fuera de Vista total / Proyecto el filtro no aplica: si llega en la URL, se quita.
-watch([showGroupFilter, () => filters.value.task_group?.length ?? 0], ([show, count]) => {
-  if (!show && count > 0) {
+// Fuera de Vista total / Proyecto el filtro no se elige (en la vista por grupo va fijo): si llega en la URL, se quita.
+watch([showGroupFilter, isGroupActive, () => filters.value.task_group?.length ?? 0], ([show, locked, count]) => {
+  if ((!show || locked) && count > 0) {
     patch({ task_group: undefined })
   }
 }, { immediate: true })
@@ -346,7 +374,10 @@ function toggleType(type: VisibleTaskType) {
       <TaskFilterButton
         v-model:open="projectOpen"
         :label="projectLabel"
-        :active="selectedProjects.length > 0"
+        :active="isProjectActive || selectedProjects.length > 0"
+        :disabled="isProjectActive"
+        :disabled-reason="isProjectActive ? t('tasks.filterLockedProject', { name: lockedProjectName }) : undefined"
+        :icon="isProjectActive ? 'i-lucide-lock' : undefined"
         content-class="w-72"
       >
         <TaskFilterSearch
@@ -395,12 +426,15 @@ function toggleType(type: VisibleTaskType) {
         </button>
       </TaskFilterButton>
 
-      <!-- Grupo de la tarea: solo en Vista total y Proyecto. Los elegidos van arriba. -->
+      <!-- Grupo de la tarea: se elige en Vista total y Proyecto (los elegidos van arriba); en la vista por grupo va fijo. -->
       <TaskFilterButton
         v-if="showGroupFilter"
         v-model:open="groupFilterOpen"
         :label="groupFilterLabel"
-        :active="selectedGroups.length > 0"
+        :active="isGroupActive || selectedGroups.length > 0"
+        :disabled="isGroupActive"
+        :disabled-reason="isGroupActive ? t('tasks.filterLockedGroup', { name: lockedGroupName }) : undefined"
+        :icon="isGroupActive ? 'i-lucide-lock' : undefined"
         content-class="w-64"
       >
         <TaskFilterSearch
