@@ -20,7 +20,7 @@ useScrollRestoration(tableScroller, 'list-table')
   <div>
   <section
     ref="tableScroller"
-    class="rounded-[14px] border border-border bg-card scrollbar-none shadow-[0_1px_3px_rgba(20,23,28,0.06)] dark:shadow-none max-md:max-h-[calc(100dvh-18.5rem-env(safe-area-inset-bottom))] max-md:overflow-auto max-md:overscroll-contain md:overflow-clip landscape-phone:max-h-[calc(100dvh-8rem-env(safe-area-inset-bottom))]!"
+    class="rounded-[14px] border border-border bg-card scrollbar-none shadow-[0_1px_3px_rgba(20,23,28,0.06)] dark:shadow-none max-md:max-h-[calc(100dvh-18.5rem-env(safe-area-inset-bottom))] max-md:overflow-auto max-md:overscroll-contain md:overflow-clip landscape-phone:overflow-auto landscape-phone:overscroll-contain landscape-phone:max-h-[calc(100dvh-8rem-env(safe-area-inset-bottom))]!"
   >
     <!-- Celular acostado: la tabla llega hasta abajo (solo quedan arriba el toolbar y la fila de pestañas + filtros, ~7rem)
          y deja un margen al final para que la última fila suba por encima de los botones flotantes. -->
@@ -36,7 +36,7 @@ useScrollRestoration(tableScroller, 'list-table')
           {{ t('tasks.table.task') }}
         </span>
         <!-- En el teléfono el título va a la izquierda, igual que los nombres de proyecto. -->
-        <span class="max-md:px-2 max-md:text-left md:text-center">{{ t('tasks.table.project') }}</span>
+        <span class="max-md:px-2 max-md:text-left landscape-phone:px-2 md:text-center">{{ t('tasks.table.project') }}</span>
         <span>{{ t('tasks.table.status') }}</span>
         <span class="text-center">{{ t('tasks.table.assignee') }}</span>
         <span class="text-center">{{ t('tasks.table.due') }}</span>

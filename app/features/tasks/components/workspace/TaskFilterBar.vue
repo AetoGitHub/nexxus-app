@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import TaskAdvancedFilters from '~/features/tasks/components/workspace/TaskAdvancedFilters.vue'
+import { DESKTOP_LAYOUT_QUERY } from '~/shared/composables/useLandscapePhone'
 import TaskFilterButton from '~/features/tasks/components/workspace/TaskFilterButton.vue'
 import TaskFilterSearch from '~/features/tasks/components/workspace/TaskFilterSearch.vue'
 import TaskPrivacyFilter from '~/features/tasks/components/workspace/TaskPrivacyFilter.vue'
@@ -57,7 +58,10 @@ const [DefineFilters, ReuseFilters] = createReusableTemplate()
 const [DefineGroupBy, ReuseGroupBy] = createReusableTemplate()
 const mobileFiltersOpen = ref(false)
 /** Solo se monta una versión (franja o panel): si las dos existían, compartían el «abierto» y salían dos listas. */
-const isDesktopFilters = useMediaQuery('(min-width: 768px)')
+// Igual que `md:` (un iPhone acostado pasa de 768 px pero usa los filtros del teléfono).
+// Misma regla que el espacio de trabajo (`isDesktopLayout` de TaskWorkspaceShell): ancho y alto de computadora. En
+// una pantalla baja (≤ 600 px) o de teléfono quedan solo «Agrupar» y «Filtros», como en el celular en vertical.
+const isDesktopFilters = useMediaQuery(`${DESKTOP_LAYOUT_QUERY} and (min-height: 601px)`)
 
 // ───────────── Privacidad ─────────────
 /** Solo con proyectos privados (o con un valor ya aplicado, para poder quitarlo). */
@@ -299,7 +303,8 @@ function toggleType(type: VisibleTaskType) {
       @update:model-value="patch({ private: $event })"
     />
 
-    <span class="contents max-md:hidden"><ReuseGroupBy /></span>
+    <!-- En el teléfono «Agrupar» ya está afuera, junto a «Filtros»: dentro del panel no se repite. -->
+    <ReuseGroupBy v-if="isDesktopFilters" />
 
     <template v-if="!authorizeMode">
       <!-- Estado: pendiente, en progreso, en revisión, rechazada. -->

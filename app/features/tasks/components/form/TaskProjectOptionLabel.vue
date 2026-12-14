@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { usePhoneLayout } from '~/shared/composables/useLandscapePhone'
+
 /**
  * Nombre de un proyecto dentro del selector. La lista se ve igual que siempre (solo el nombre); si el proyecto tiene
  * descripción, al dejar el puntero encima más de 2 s se abre una tarjeta flotante con ella.
@@ -15,7 +17,7 @@ const HOVER_DELAY_MS = 2000
  * Teléfono: a un lado de la lista no cabe (la lista ocupa todo el ancho y la tarjeta quedaba fuera de la pantalla), así
  * que sale arriba del proyecto, centrada y sin salirse de los bordes. En pantallas anchas, a la derecha como antes.
  */
-const isNarrow = useMediaQuery('(max-width: 767px)')
+const isNarrow = usePhoneLayout()
 const tooltipContent = computed(() => (isNarrow.value
   ? { side: 'top' as const, align: 'center' as const, sideOffset: 6, collisionPadding: 8 }
   : { side: 'right' as const, align: 'start' as const, sideOffset: 14, collisionPadding: 8 }))

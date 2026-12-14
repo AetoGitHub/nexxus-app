@@ -2,10 +2,25 @@
 @import "@nuxt/ui";
 
 /*
- * Celular acostado (horizontal y bajo, por debajo de `md` donde vive la barra inferior): el menú pasa a un riel lateral
- * y los filtros suben a la fila de pestañas para dejar alto a la lista. Misma condición que `useLandscapePhone()`.
+ * Celular acostado: horizontal y bajo (≤ 500 px de alto). Cubre los iPhone acostados, que miden 852 px (15) y hasta
+ * 932–956 px (Pro Max, 17/18 Pro Max) de ancho, y los Android. Las tablets acostadas miden 744 px o más de alto. No se
+ * exige pantalla táctil: los visores de dispositivos del navegador de escritorio reportan mouse. Una ventana de
+ * computadora así de baja también se ve como teléfono, y es lo que conviene con tan poco alto. El menú pasa a un riel
+ * lateral y los filtros suben a la fila de pestañas para dejar alto a la lista. Misma condición que `useLandscapePhone()`.
  */
-@custom-variant landscape-phone (@media (orientation: landscape) and (max-height: 500px) and (max-width: 767px));
+@custom-variant landscape-phone (@media (orientation: landscape) and (max-height: 500px));
+
+/*
+ * `md` (computadora/tablet) = 768 px o más de ancho, salvo un celular acostado: un iPhone acostado pasa de 768 px pero
+ * debe verse como teléfono (barra inferior/riel, toolbar compacto, tabla deslizable…). Se redefine aquí y Tailwind lo
+ * deja en su mismo lugar del orden (entre `sm` y `lg`). `max-md` no se redefine (quedaría al final y cambiaría
+ * prioridades): donde hace falta, va acompañado de su `landscape-phone:`. En JS: `PHONE_LAYOUT_QUERY` (useLandscapePhone).
+ */
+@custom-variant md {
+  @media (width >= 48rem) and (not ((orientation: landscape) and (max-height: 500px))) {
+    @slot;
+  }
+}
 
 /*
  * Tokens de marca AETO / Nexxus (estilo shadcn) para el shell de la app.
@@ -246,7 +261,16 @@ html[data-keyboard-open] [data-hide-on-keyboard] {
  * iOS no deja pintarla, por eso tablero y lista de tareas traen además su propia barra, AppScrollIndicator). Las que
  * usan `scrollbar-none` o `scrollbar-width: none` siguen sin barra (su regla es más específica o anula ::-webkit-*).
  */
-@media (orientation: landscape) and (max-height: 500px) and (max-width: 767px) {
+@media (orientation: landscape) and (max-height: 500px) {
+  /*
+   * Celular acostado: todo un poco más chico (texto, espacios, botones, riel, toolbar… todo lo que se mide en rem baja
+   * ~12 %) para que la tabla y el contenido tengan más pantalla. Los campos de texto siguen en 16 px (regla de arriba)
+   * para que iOS no haga zoom al escribir.
+   */
+  html {
+    font-size: 14px;
+  }
+
   ::-webkit-scrollbar:horizontal {
     height: 4px;
   }

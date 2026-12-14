@@ -138,12 +138,12 @@ function onDrop(event: DragEvent) {
        bajan con scroll infinito y sin barra visible. -->
   <section
     v-else
-    class="flex h-full min-h-0 w-[min(280px,82vw)] sm:w-auto sm:min-w-[300px] sm:flex-1 shrink-0 snap-start flex-col rounded-[14px] border border-border bg-kanban-column p-2 transition-colors"
+    class="flex h-full min-h-0 w-[min(280px,82vw)] sm:w-auto sm:min-w-[300px] sm:flex-1 shrink-0 snap-start flex-col rounded-[14px] border border-border bg-kanban-column p-2 transition-colors landscape-phone:min-w-[250px]! landscape-phone:rounded-xl landscape-phone:p-1.5"
     :class="isDropTarget ? 'ring-2 ring-aeto-teal/40' : ''"
     @dragover="onDragOver"
     @drop="onDrop"
   >
-    <header class="flex h-8 shrink-0 items-center gap-2 px-1.5">
+    <header class="flex h-8 shrink-0 items-center gap-2 px-1.5 landscape-phone:h-7">
       <UButton
         v-if="column.collapsible"
         icon="i-lucide-chevron-left"
@@ -175,11 +175,11 @@ function onDrop(event: DragEvent) {
       <slot name="header-extra" />
     </header>
 
-    <div class="mt-2 flex min-h-0 flex-1 flex-col">
+    <div class="mt-2 flex min-h-0 flex-1 flex-col landscape-phone:mt-1">
       <div
         ref="columnScroller"
         data-kanban-column-scroller
-        class="min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-subtle max-sm:scrollbar-none space-y-2"
+        class="min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-subtle max-sm:scrollbar-none space-y-2 landscape-phone:space-y-1.5"
       >
         <div v-if="column.loading" class="space-y-2">
           <USkeleton v-for="n in 3" :key="n" class="h-20 w-full rounded-lg" />
@@ -209,7 +209,7 @@ function onDrop(event: DragEvent) {
           v-else
           name="kanban-task"
           tag="div"
-          class="space-y-2"
+          class="space-y-2 landscape-phone:space-y-1.5"
         >
           <TaskKanbanCard
             v-for="task in column.tasks"
@@ -241,7 +241,7 @@ function onDrop(event: DragEvent) {
 
       <div
         v-if="canShowCreate && !column.loading && !column.error"
-        class="mt-2 shrink-0"
+        class="mt-2 shrink-0 landscape-phone:mt-1"
       >
         <UButton
           icon="i-lucide-plus"
@@ -250,7 +250,7 @@ function onDrop(event: DragEvent) {
           variant="ghost"
           block
           size="sm"
-          class="justify-start text-muted-foreground hover:bg-black/5 dark:hover:bg-white/5"
+          class="justify-start text-muted-foreground hover:bg-black/5 dark:hover:bg-white/5 landscape-phone:h-7 landscape-phone:py-0 landscape-phone:text-xs"
           @click="emit('create', { id: column.id, title: column.title })"
         />
       </div>
