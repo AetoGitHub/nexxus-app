@@ -11,7 +11,7 @@ import { useTaskReviewState } from '~/features/tasks/composables/shared/useTaskR
 import type { Task } from '~/features/tasks/types/task.types'
 import { taskStatusPillClass } from '~/features/tasks/utils/task-format.util'
 import { isQuickAdvanceBlocked, resolveQuickAdvance } from '~/features/tasks/utils/task-quick-advance.util'
-import { TASK_TABLE_GRID } from '~/features/tasks/utils/task-table.util'
+import { TASK_TABLE_GRID, TASK_TABLE_ORDER } from '~/features/tasks/utils/task-table.util'
 import { pushTaskDetail } from '~/features/tasks/utils/task-detail-nav.util'
 
 /**
@@ -196,18 +196,22 @@ function onApproveClick() {
   >
     <!-- Fila de la tabla (mismas columnas del encabezado en todas las pantallas; en el teléfono se desliza de lado). -->
     <div
-      class="h-11 items-center gap-x-2 px-2 md:overflow-hidden"
+      class="h-11 items-center gap-x-2 px-2 md:overflow-hidden max-md:h-auto max-md:min-h-11 max-md:py-1.5 landscape-phone:h-auto landscape-phone:min-h-11 landscape-phone:py-1.5"
       :class="TASK_TABLE_GRID"
     >
     <!-- ○ Avanzar a la siguiente fase (o aprobar directo en «Por aprobar»). -->
-    <div class="flex items-center justify-center">
+    <div
+      class="flex items-center justify-center"
+      :class="TASK_TABLE_ORDER.circle"
+    >
       <ReuseCircle />
     </div>
 
-    <!-- Tarea: título + chips chicos (prioridad, menciones, tipo, aprobaciones, revisada, tokens). -->
+    <!-- Tarea: título + chips chicos (prioridad, menciones, tipo, aprobaciones, revisada, tokens).
+         Teléfono: el nombre ocupa hasta 3 renglones (~150 caracteres) antes de los «…». -->
     <div class="flex min-w-0 items-center gap-1.5">
       <span
-        class="min-w-0 text-[13px] font-medium leading-[18px] truncate"
+        class="min-w-0 text-[13px] font-medium leading-[18px] truncate max-md:line-clamp-3 max-md:whitespace-normal landscape-phone:line-clamp-3 landscape-phone:whitespace-normal"
         :class="task.status === 'complete' ? 'text-muted-foreground line-through' : 'text-foreground'"
       >
         <MentionText :text="task.short_description" />
@@ -329,9 +333,11 @@ function onApproveClick() {
       </span>
     </div>
 
-    <!-- Acciones (pegaditas): 👆 dar token · 👁 marcar revisada · ↗ ver la tarea (· 🗑 eliminar en archivadas). -->
+    <!-- Acciones (pegaditas): 👆 dar token · 👁 marcar revisada · ↗ ver la tarea (· 🗑 eliminar en archivadas).
+         Van antes del nombre (con `order`) en todas las pantallas. -->
     <div
       class="flex items-center justify-center gap-0.5"
+      :class="TASK_TABLE_ORDER.actions"
       @click.stop
     >
       <TaskTokenButton

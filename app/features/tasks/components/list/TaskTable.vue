@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { TASK_TABLE_GRID } from '~/features/tasks/utils/task-table.util'
+import { TASK_TABLE_GRID, TASK_TABLE_ORDER } from '~/features/tasks/utils/task-table.util'
 import { useScrollRestoration } from '~/shared/composables/useScrollRestoration'
 
 /**
@@ -31,7 +31,7 @@ useScrollRestoration(tableScroller, 'list-table')
         class="sticky top-0 z-10 h-9 gap-x-2 border-b border-border bg-input px-2 text-xs font-medium text-muted-foreground"
         :class="TASK_TABLE_GRID"
       >
-        <span />
+        <span :class="TASK_TABLE_ORDER.circle" />
         <span class="flex items-center">
           {{ t('tasks.table.task') }}
         </span>
@@ -40,7 +40,11 @@ useScrollRestoration(tableScroller, 'list-table')
         <span>{{ t('tasks.table.status') }}</span>
         <span class="text-center">{{ t('tasks.table.assignee') }}</span>
         <span class="text-center">{{ t('tasks.table.due') }}</span>
-        <span class="text-center">{{ t('tasks.table.actionsHeader') }}</span>
+        <!-- Acciones: va antes de «Tarea» (con `order`). -->
+        <span
+          class="text-center"
+          :class="TASK_TABLE_ORDER.actions"
+        >{{ t('tasks.table.actionsHeader') }}</span>
       </div>
 
       <div class="divide-y divide-border">
