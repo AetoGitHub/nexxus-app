@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/vue-query'
+import { usePhoneLayout } from '~/shared/composables/useLandscapePhone'
 import { useTaskReviewState } from '~/features/tasks/composables/shared/useTaskReviewState'
 import type { TaskReviewResponse } from '~/features/tasks/types/task.types'
 import { invalidateTaskQueries, moveTaskToEndInLists, patchTaskInLists } from '~/features/tasks/utils/task-query.util'
@@ -19,7 +20,7 @@ export function useTaskReview() {
   const toast = useToast()
   const { t } = useI18n()
   const { overrides, setOverride, reviewedAtOf } = useTaskReviewState()
-  const isMobile = useMediaQuery('(max-width: 767px)')
+  const isMobile = usePhoneLayout()
 
   function isPending(taskId: number) {
     return inFlight.has(taskId)

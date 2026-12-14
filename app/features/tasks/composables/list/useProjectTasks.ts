@@ -1,4 +1,5 @@
 import { useTaskTokenState } from '~/features/tasks/composables/shared/useTaskTokenState'
+import { useGroupShowAll } from '~/features/tasks/composables/shared/useGroupShowAll'
 import { useQueries, useQuery } from '@tanstack/vue-query'
 import type { InfiniteData } from '@tanstack/vue-query'
 import type { MaybeRefOrGetter } from 'vue'
@@ -53,12 +54,15 @@ export function useProjectTasks(filters: MaybeRefOrGetter<TaskListFilters> = {})
     enabled: hasCompany,
   })
 
+  const showAll = useGroupShowAll('project')
+
   const projectList = computed(() => {
     const list: Array<{ id: number, name: string }> = isPrivateScope.value
       ? privateProjects.value.map(project => ({ id: project.id, name: project.name }))
       : extractResults(projects.data.value)
     const selected = toValue(filters).project
-    if (!selected?.length) {
+    // «Ver todos los proyectos» ignora el filtro de proyecto para las columnas.
+    if (showAll.value || !selected?.length) {
       return list
     }
     return list.filter(project => selected.includes(project.id))
@@ -114,6 +118,25 @@ export function useProjectTasks(filters: MaybeRefOrGetter<TaskListFilters> = {})
     })
   })
 
+  /**
+   * Lo que se pinta: con «Ver todos» apagado, solo los proyectos con tareas (y, si hay filtro de proyecto, solo esos:
+   * ya los limita `projectList`). Mientras llegan los conteos no se oculta nada.
+   */
+  const visibleSections = computed<ProjectTaskSection[]>(() => {
+    if (showAll.value || counts.data.value == null) {
+      return sections.value
+    }
+    return sections.value.filter(section => (section.count ?? 0) > 0)
+  })
+  /** Ocultos: los vacíos y, si hay filtro de proyecto, los que no se eligieron. */
+  const hiddenCount = computed(() => {
+    if (showAll.value) {
+      return 0
+    }
+    const all = isPrivateScope.value ? privateProjects.value.length : extractResults(projects.data.value).length
+    return Math.max(0, all - visibleSections.value.length)
+  })
+
   function loadMore(sectionId: string | number) {
     const index = projectIds.value.findIndex(id => id === Number(sectionId))
     const queryResult = taskQueries.value[index]
@@ -122,5 +145,5 @@ export function useProjectTasks(filters: MaybeRefOrGetter<TaskListFilters> = {})
     }
   }
 
-  return { projects, counts, sections, loadMore }
+  return { projects, counts, sections, visibleSections, hiddenCount, showAll, loadMore }
 }

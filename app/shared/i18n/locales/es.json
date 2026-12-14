@@ -401,6 +401,21 @@
     "clearFilter": "Limpiar",
     "clearAllFilters": "Quitar filtros",
     "kanbanStatusHint": "Estado se apaga: el tablero ya agrupa por estado",
+    "groupVisibility": {
+      "showAllUsers": "Ver todos los usuarios",
+      "showAllProjects": "Ver todos los proyectos",
+      "hideEmpty": "Ocultar sin tareas",
+      "hideEmptyUsers": "Ocultar usuarios sin tareas",
+      "hideEmptyProjects": "Ocultar proyectos sin tareas",
+      "hideEmptyGroups": "Ocultar grupos sin tareas",
+      "hiddenUsers": "{n} usuario oculto (sin tareas o fuera del filtro) | {n} usuarios ocultos (sin tareas o fuera del filtro)",
+      "hiddenProjects": "{n} proyecto oculto (sin tareas o fuera del filtro) | {n} proyectos ocultos (sin tareas o fuera del filtro)",
+      "allHiddenUsers": "Ningún usuario tiene tareas con estos filtros.",
+      "allHiddenProjects": "Ningún proyecto tiene tareas con estos filtros.",
+      "showAllGroups": "Ver todos los grupos",
+      "hiddenGroups": "{n} grupo oculto (sin tareas o fuera del filtro) | {n} grupos ocultos (sin tareas o fuera del filtro)",
+      "allHiddenGroups": "Ningún grupo tiene tareas con estos filtros."
+    },
     "header": {
       "active": "activas",
       "overdue": "vencidas"
@@ -1284,7 +1299,9 @@
       "dayEmpty": "Sin tareas",
       "retry": "Reintentar"
     },
-    "responsibleLockedMine": "En Mis tareas el responsable eres tú. Para elegir a otras personas usa Vista total, Grupos o Proyectos."
+    "responsibleLockedMine": "En Mis tareas el responsable eres tú. Para elegir a otras personas usa Vista total, Grupos o Proyectos.",
+    "filterLockedProject": "Estás en la vista del proyecto {name}: el proyecto queda fijo. Para elegir otro usa el menú Proyectos o Vista total.",
+    "filterLockedGroup": "Estás en la vista del grupo {name}: el grupo queda fijo. Para elegir otro usa el menú Grupos o Vista total."
   },
   "settings": {
     "title": "Configuración",

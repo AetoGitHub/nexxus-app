@@ -1,3 +1,5 @@
+import { useCanSeeAllProjects } from '~/shared/composables/useNavScopes'
+
 /**
  * Modo admin/manager de grupo/proyecto para las vistas de tareas: agrega
  * `admin=true` en modo admin, `group=<id>` en modo por grupo, o
@@ -21,6 +23,7 @@ export function useTaskAdminView() {
   const canViewAll = computed(() => can('task', 'view_all'))
   const canViewByProject = computed(() => can('task', 'view') && can('task', 'view_by_project'))
   const canViewByGroup = computed(() => can('task', 'view') && can('task', 'view_by_group'))
+  const canSeeAllProjects = useCanSeeAllProjects()
 
   const isAdminActive = computed(() => canViewAll.value && route.path.startsWith('/tasks/admin'))
 
@@ -45,12 +48,12 @@ export function useTaskAdminView() {
     if (!Number.isInteger(id) || id <= 0) {
       return null
     }
-    // El superuser ve cualquier proyecto; los demás, solo donde son miembros.
-    return isSuperuser.value || userProjects.value.some(project => project.id === id) ? id : null
+    // Superuser o «Vista total» ven cualquier proyecto; los demás, solo donde son miembros.
+    return canSeeAllProjects.value || userProjects.value.some(project => project.id === id) ? id : null
   })
   const isProjectActive = computed(() => activeProjectId.value != null)
 
-  const hasProjects = computed(() => canViewByProject.value && (isSuperuser.value || userProjects.value.length > 0))
+  const hasProjects = computed(() => canViewByProject.value && (canSeeAllProjects.value || userProjects.value.length > 0))
 
   const adminQuery = computed<{ admin?: true, group?: number, admin_project?: number }>(() => {
     if (isGroupActive.value && activeGroupId.value != null) {

@@ -1,4 +1,5 @@
 import { useTaskTokenState } from '~/features/tasks/composables/shared/useTaskTokenState'
+import { useGroupShowAll } from '~/features/tasks/composables/shared/useGroupShowAll'
 import { useQueries, useQuery } from '@tanstack/vue-query'
 import type { MaybeRefOrGetter } from 'vue'
 import type { PaginatedResponse } from '~/shared/types/api.types'
@@ -79,7 +80,8 @@ export function useAssignedTasks(filters: MaybeRefOrGetter<TaskListFilters> = {}
 
       return {
         id: user.id,
-        name: user.username,
+        // Nombre completo («Héctor Morales»); el usuario solo si no tiene nombre capturado.
+        name: [user.first_name, user.last_name].map(part => part?.trim()).filter(Boolean).join(' ') || user.username,
         count: total,
         dotColor: loadedTasks[0]?.project_color?.trim()
           ? resolveThemeColor(loadedTasks[0].project_color)
@@ -93,6 +95,27 @@ export function useAssignedTasks(filters: MaybeRefOrGetter<TaskListFilters> = {}
     })
   })
 
+  /**
+   * Lo que se pinta: con «Ver todos» apagado, solo los usuarios elegidos en el filtro de Responsable (si hay), activos
+   * (no suspendidos) y con tareas. Mientras llegan los conteos no se oculta nada (sin parpadeo). Las consultas y
+   * `loadMore` siguen sobre la lista completa.
+   */
+  const showAll = useGroupShowAll('user')
+  const visibleSections = computed<ProjectTaskSection[]>(() => {
+    if (showAll.value) {
+      return sections.value
+    }
+    const selected = toValue(filters).users
+    const activeById = new Map(userList.value.map(user => [user.id, user.is_active !== false]))
+    const countsReady = counts.data.value != null
+    return sections.value.filter(section =>
+      (!selected?.length || selected.includes(section.id))
+      && activeById.get(section.id) !== false
+      && (!countsReady || (section.count ?? 0) > 0),
+    )
+  })
+  const hiddenCount = computed(() => sections.value.length - visibleSections.value.length)
+
   function loadMore(sectionId: string | number) {
     const index = userIds.value.findIndex(id => id === Number(sectionId))
     const queryResult = taskQueries.value[index]
@@ -101,5 +124,5 @@ export function useAssignedTasks(filters: MaybeRefOrGetter<TaskListFilters> = {}
     }
   }
 
-  return { users, counts, sections, loadMore }
+  return { users, counts, sections, visibleSections, hiddenCount, showAll, loadMore }
 }

@@ -1,4 +1,5 @@
 import { useTaskTokenState } from '~/features/tasks/composables/shared/useTaskTokenState'
+import { useGroupShowAll } from '~/features/tasks/composables/shared/useGroupShowAll'
 import { useQueries, useQuery } from '@tanstack/vue-query'
 import type { MaybeRefOrGetter } from 'vue'
 import type { PaginatedResponse } from '~/shared/types/api.types'
@@ -96,6 +97,24 @@ export function useGroupTasks(filters: MaybeRefOrGetter<TaskListFilters> = {}) {
     })
   })
 
+  /**
+   * Lo que se pinta: con «Ver todos» apagado, solo los grupos elegidos en el filtro de Grupo (si hay) y con tareas.
+   * Mientras llegan los conteos no se oculta nada (sin parpadeo). Las consultas y `loadMore` siguen sobre la lista completa.
+   */
+  const showAll = useGroupShowAll('group')
+  const visibleSections = computed<ProjectTaskSection[]>(() => {
+    if (showAll.value) {
+      return sections.value
+    }
+    const selected = toValue(filters).task_group
+    const countsReady = counts.data.value != null
+    return sections.value.filter(section =>
+      (!selected?.length || selected.includes(Number(section.id)))
+      && (!countsReady || (section.count ?? 0) > 0),
+    )
+  })
+  const hiddenCount = computed(() => sections.value.length - visibleSections.value.length)
+
   function loadMore(sectionId: string | number) {
     const index = groupIds.value.findIndex(id => id === Number(sectionId))
     const queryResult = taskQueries.value[index]
@@ -104,5 +123,5 @@ export function useGroupTasks(filters: MaybeRefOrGetter<TaskListFilters> = {}) {
     }
   }
 
-  return { groups, counts, sections, loadMore }
+  return { groups, counts, sections, visibleSections, hiddenCount, showAll, loadMore }
 }

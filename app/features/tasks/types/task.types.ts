@@ -559,6 +559,8 @@ export interface UserDropdown {
   last_name?: string
   group_id?: number | null
   group_name?: string | null
+  /** `false` = suspendido. */
+  is_active?: boolean
 }
 
 export interface AssignedTaskCount {

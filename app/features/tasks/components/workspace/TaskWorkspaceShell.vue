@@ -169,7 +169,7 @@ function goToStatusList() {
 
 <template>
   <!-- Orden de la maqueta UX-04: pestañas de vista · encabezado (título, resumen, Dictar, Crear) · fila de filtros. -->
-  <div class="h-full min-h-0 min-w-0 flex flex-col px-3 pb-3 sm:px-5 sm:pb-5 landscape-phone:pb-2">
+  <div class="h-full min-h-0 min-w-0 flex flex-col px-3 pb-3 sm:px-5 sm:pb-5 landscape-phone:px-2! landscape-phone:pb-1.5!">
   <!-- Fila de filtros (Agrupar · Filtros); se reutiliza abajo del encabezado o, con el celular acostado, en las pestañas. -->
   <DefineFilterRow v-slot="{ rowClass }">
     <TaskFilterBar
@@ -209,7 +209,7 @@ function goToStatusList() {
     </TaskFilterBar>
   </DefineFilterRow>
     <!-- 1. Pestañas Lista / Tablero / Calendario (a lo ancho, con borde abajo) + Archivadas y Refrescar. -->
-    <div class="workspace-tabs -mx-3 flex shrink-0 items-center gap-1 border-b border-border px-3 sm:-mx-5 sm:px-5">
+    <div class="workspace-tabs -mx-3 flex shrink-0 items-center gap-1 border-b border-border px-3 sm:-mx-5 sm:px-5 landscape-phone:-mx-2! landscape-phone:px-2!">
       <TaskViewSwitcher
         v-model="view"
         class="min-w-0 overflow-x-auto [scrollbar-width:none]"
@@ -330,7 +330,7 @@ function goToStatusList() {
     <!-- Pestañas, encabezado y filtros quedan fijos arriba; solo esta área baja (scroll infinito, sin barra visible). -->
     <div
       ref="contentScroller"
-      class="mt-3 flex-1 min-h-0 min-w-0 landscape-phone:mt-2"
+      class="mt-3 flex-1 min-h-0 min-w-0 landscape-phone:mt-1.5"
       :class="view === 'kanban' && !showArchivedOnly ? 'overflow-hidden' : 'overflow-y-auto overscroll-contain scrollbar-none pb-32 md:pb-0 landscape-phone:pb-20'"
     >
       <slot

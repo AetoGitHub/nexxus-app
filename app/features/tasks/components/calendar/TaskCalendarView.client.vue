@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import FullCalendar from '@fullcalendar/vue3'
+import { usePhoneLayout } from '~/shared/composables/useLandscapePhone'
 import dayGridPlugin from '@fullcalendar/daygrid'
 import interactionPlugin from '@fullcalendar/interaction'
 import listPlugin from '@fullcalendar/list'
@@ -72,7 +73,8 @@ const phase = computed(() => props.phase ?? 'start')
  * Móvil: la cuadrícula del mes (7 columnas de ~50 px) no deja leer nada. Por defecto se muestra la «Agenda» (lista de
  * días con sus tareas); el «Mes» queda como vista compacta de barritas de color y al tocar un día salta a su agenda.
  */
-const isMobile = useMediaQuery('(max-width: 767px)')
+// Teléfono vertical u horizontal (incluye iPhone grandes acostados, que pasan de 768 px).
+const isMobile = usePhoneLayout()
 const mobileMode = ref<'agenda' | 'month'>('agenda')
 const viewType = computed(() => (isMobile.value && mobileMode.value === 'agenda' ? 'listMonth' : 'dayGridMonth'))
 const isAgenda = computed(() => viewType.value === 'listMonth')

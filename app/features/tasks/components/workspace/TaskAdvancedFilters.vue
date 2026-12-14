@@ -115,7 +115,9 @@ const isMineScope = computed(() => !isAdminActive.value && !isGroupActive.value 
 const availableFields = computed(() =>
   FIELDS.filter(field =>
     (field.id !== 'private' || showPrivateField.value)
-    && (field.id !== 'users' || !isMineScope.value),
+    && (field.id !== 'users' || !isMineScope.value)
+    // En la vista por proyecto el proyecto va fijo (candado en la barra): aquí no se ofrece.
+    && (field.id !== 'project' || !isProjectActive.value),
   ),
 )
 

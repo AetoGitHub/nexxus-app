@@ -141,7 +141,7 @@ function onDragEnd() {
     <div
       role="button"
       tabindex="0"
-      class="relative w-full cursor-pointer text-left max-h-[168px] overflow-hidden rounded-[10px] border border-border bg-card p-3 flex flex-col gap-2.5 text-foreground hover:border-border-strong transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+      class="relative w-full cursor-pointer text-left max-h-[168px] overflow-hidden rounded-[10px] border border-border bg-card p-3 flex flex-col gap-2.5 text-foreground landscape-phone:max-h-none landscape-phone:gap-1 landscape-phone:p-2 hover:border-border-strong transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
       :class="[selected ? 'border-aeto-teal/50! bg-aeto-teal-light/30!' : '', mentionsMe ? 'task-mention-me' : '', reviewed ? 'opacity-75' : '']"
       @click="onSelect"
       @keydown.enter.self.prevent="onSelect"
@@ -159,7 +159,7 @@ function onDragEnd() {
           @advance="quickAdvance.advance(task)"
         />
         <p
-          class="min-w-0 flex-1 text-[13px] font-medium leading-[18px] line-clamp-3"
+          class="min-w-0 flex-1 text-[13px] font-medium leading-[18px] line-clamp-3 landscape-phone:line-clamp-1 landscape-phone:text-xs landscape-phone:leading-4"
           :title="task.short_description"
         >
           <MentionText :text="task.short_description" />
@@ -197,9 +197,10 @@ function onDragEnd() {
         </span>
       </div>
 
-      <!-- 2. Proyecto: carpeta (o candado si es privado) + nombre, en texto tenue. -->
+      <!-- 2. Proyecto: carpeta (o candado si es privado) + nombre, en texto tenue. Celular acostado: se omite para que
+           quepan más tarjetas (el proyecto sigue en el detalle). -->
       <span
-        class="flex h-4 min-w-0 items-center gap-1.5 text-xs text-muted-foreground"
+        class="flex h-4 min-w-0 items-center gap-1.5 text-xs text-muted-foreground landscape-phone:hidden"
         :title="projectName ? (task.is_personal ? `${projectName} · ${t('privateProjects.lockTooltip')}` : projectName) : undefined"
         :aria-label="task.is_personal ? `${t('tasks.projectName', { name: projectName })} · ${t('privateProjects.lockAria')}` : t('tasks.projectName', { name: projectName })"
       >
@@ -223,8 +224,8 @@ function onDragEnd() {
 
       <!-- 3. Uno tras otro: renglón de pills (estatus primero) y abajo el renglón de token · fecha · revisar · responsables.
            Las pills nunca se parten en dos líneas. -->
-      <div class="flex flex-col gap-2 text-xs">
-        <div class="flex h-[22px] flex-nowrap items-center gap-1 overflow-hidden [&>*]:shrink-0 [&>*]:whitespace-nowrap">
+      <div class="flex flex-col gap-2 text-xs landscape-phone:gap-1">
+        <div class="flex h-[22px] flex-nowrap items-center gap-1 overflow-hidden [&>*]:shrink-0 [&>*]:whitespace-nowrap landscape-phone:h-[18px] landscape-phone:text-[10px] landscape-phone:[&>*]:h-[18px]! landscape-phone:[&>*]:px-1.5!">
           <span
             class="inline-flex h-[22px] items-center rounded-full px-2 font-medium"
             :class="taskStatusPillClass(task.status)"
@@ -261,7 +262,7 @@ function onDragEnd() {
           </span>
         </div>
 
-        <div class="flex h-6 items-center gap-1.5">
+        <div class="flex h-6 items-center gap-1.5 landscape-phone:h-5 landscape-phone:text-[11px]">
           <TaskTokenButton
             :task-id="task.id"
             :count="task.tokens_count"
