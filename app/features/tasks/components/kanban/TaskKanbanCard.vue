@@ -11,6 +11,7 @@ import { useTaskReviewState } from '~/features/tasks/composables/shared/useTaskR
 import type { Task } from '~/features/tasks/types/task.types'
 import TaskQuickDuePopover from '~/features/tasks/components/shared/TaskQuickDuePopover.vue'
 import { pushTaskDetail } from '~/features/tasks/utils/task-detail-nav.util'
+import { usePhoneLayout } from '~/shared/composables/useLandscapePhone'
 
 const props = withDefaults(
   defineProps<{
@@ -63,6 +64,15 @@ const advanceStep = computed(() => (canMove.value ? quickAdvance?.stepOf(props.t
 const advanceBlocked = computed(() => canMove.value && (quickAdvance?.isBlocked(props.task) ?? false))
 
 const didDrag = ref(false)
+
+/**
+ * Teléfono (vertical u horizontal): las acciones (token · revisada · abrir, y 📎 / 💬) van en un renglón ANTES del
+ * nombre, y el nombre usa el ancho completo de la tarjeta con hasta 4 renglones (~150 caracteres) antes de los «…».
+ */
+const isPhone = usePhoneLayout()
+
+const [DefineFileButtons, ReuseFileButtons] = createReusableTemplate<{ vertical: boolean }>()
+const [DefineReview, ReuseReview] = createReusableTemplate()
 
 /** Mover la tarea de columna cambia su estado: solo quien participa en ella puede hacerlo. */
 const isDraggable = computed(() =>
@@ -128,6 +138,58 @@ function onDragEnd() {
 </script>
 
 <template>
+  <!-- 📎 archivos / 💬 mensajes (has_files / has_messages): abren la tarea en esa sección. -->
+  <DefineFileButtons v-slot="{ vertical }">
+    <span
+      v-if="task.has_files || task.has_messages"
+      class="flex shrink-0 items-center gap-0.5"
+      :class="vertical ? 'flex-col' : ''"
+    >
+      <!-- Archivo primero y mensaje después (si no hay archivo, el mensaje va primero). -->
+      <button
+        v-if="task.has_files"
+        type="button"
+        draggable="false"
+        data-no-drag
+        class="inline-flex items-center justify-center rounded-md bg-aeto-teal/15 text-aeto-teal-dark transition-colors hover:bg-aeto-teal/25"
+        :class="vertical ? 'size-[18px]' : 'size-6'"
+        :title="t('tasks.table.hasFiles')"
+        :aria-label="t('tasks.table.hasFiles')"
+        @click.stop="openAt('documents')"
+      >
+        <UIcon name="i-lucide-file-text" :class="vertical ? 'size-3' : 'size-3.5'" />
+      </button>
+      <button
+        v-if="task.has_messages"
+        type="button"
+        draggable="false"
+        data-no-drag
+        class="inline-flex items-center justify-center rounded-md bg-aeto-teal/15 text-aeto-teal-dark transition-colors hover:bg-aeto-teal/25"
+        :class="vertical ? 'size-[18px]' : 'size-6'"
+        :title="t('tasks.table.hasMessages')"
+        :aria-label="t('tasks.table.hasMessages')"
+        @click.stop="openAt('messages')"
+      >
+        <UIcon name="i-lucide-message-circle" :class="vertical ? 'size-3' : 'size-3.5'" />
+      </button>
+    </span>
+  </DefineFileButtons>
+
+  <!-- Una sola ✓✓: clic = marcar (siempre vuelve a marcar); revisada, el cursor muestra la hora y la ✕ para quitarla.
+       En backlog solo se muestra. -->
+  <DefineReview>
+    <TaskReviewButton
+      v-if="!reviewReadonly"
+      :task-id="task.id"
+      :reviewed-at="task.reviewed_at"
+    />
+    <TaskReviewChip
+      v-else
+      :task-id="task.id"
+      :reviewed-at="task.reviewed_at"
+    />
+  </DefineReview>
+
   <div
     data-kanban-card
     :draggable="isDraggable"
@@ -141,12 +203,37 @@ function onDragEnd() {
     <div
       role="button"
       tabindex="0"
-      class="relative w-full cursor-pointer text-left max-h-[168px] overflow-hidden rounded-[10px] border border-border bg-card p-3 flex flex-col gap-2.5 text-foreground landscape-phone:max-h-none landscape-phone:gap-1 landscape-phone:p-2 hover:border-border-strong transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+      class="relative w-full cursor-pointer text-left max-h-[168px] overflow-hidden rounded-[10px] border border-border bg-card p-3 flex flex-col gap-2.5 text-foreground max-md:max-h-none max-md:gap-2 landscape-phone:max-h-none landscape-phone:gap-1 landscape-phone:p-2 hover:border-border-strong transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
       :class="[selected ? 'border-aeto-teal/50! bg-aeto-teal-light/30!' : '', mentionsMe ? 'task-mention-me' : '', reviewed ? 'opacity-75' : '']"
       @click="onSelect"
       @keydown.enter.self.prevent="onSelect"
       @keydown.space.self.prevent="onSelect"
     >
+      <!-- 0. Teléfono: acciones antes del nombre (👆 token · ✓✓ revisada · ↗ abrir … 📎 💬). -->
+      <div
+        v-if="isPhone"
+        class="flex h-6 items-center gap-1 text-xs landscape-phone:h-5 landscape-phone:text-[11px]"
+      >
+        <TaskTokenButton
+          :task-id="task.id"
+          :count="task.tokens_count"
+        />
+        <ReuseReview />
+        <button
+          type="button"
+          draggable="false"
+          data-no-drag
+          class="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          :title="t('tasks.rowMenu.open')"
+          :aria-label="t('tasks.rowMenu.open')"
+          @click.stop="emit('select', task.id)"
+        >
+          <UIcon name="i-lucide-square-arrow-out-up-right" class="size-4" />
+        </button>
+        <span class="flex-1" aria-hidden="true" />
+        <ReuseFileButtons :vertical="false" />
+      </div>
+
       <!-- 1. Título (con el círculo de avance rápido cuando el tablero lo ofrece). -->
       <div class="flex items-start gap-2">
         <TaskStatusCircle
@@ -159,42 +246,17 @@ function onDragEnd() {
           @advance="quickAdvance.advance(task)"
         />
         <p
-          class="min-w-0 flex-1 text-[13px] font-medium leading-[18px] line-clamp-3 landscape-phone:line-clamp-1 landscape-phone:text-xs landscape-phone:leading-4"
+          class="min-w-0 flex-1 text-[13px] font-medium leading-[18px] landscape-phone:text-xs landscape-phone:leading-4"
+          :class="isPhone ? 'line-clamp-4' : 'line-clamp-3'"
           :title="task.short_description"
         >
           <MentionText :text="task.short_description" />
         </p>
-        <!-- 📎 archivos / 💬 mensajes (has_files / has_messages), al final del nombre: abren la tarea en esa sección. -->
-        <span
-          v-if="task.has_files || task.has_messages"
-          class="flex shrink-0 flex-col items-center gap-0.5"
-        >
-          <!-- Uno abajo del otro: archivo primero y mensaje abajo (si no hay archivo, mensaje va arriba). -->
-          <button
-            v-if="task.has_files"
-            type="button"
-            draggable="false"
-            data-no-drag
-            class="inline-flex size-[18px] items-center justify-center rounded-md bg-aeto-teal/15 text-aeto-teal-dark transition-colors hover:bg-aeto-teal/25"
-            :title="t('tasks.table.hasFiles')"
-            :aria-label="t('tasks.table.hasFiles')"
-            @click.stop="openAt('documents')"
-          >
-            <UIcon name="i-lucide-file-text" class="size-3" />
-          </button>
-          <button
-            v-if="task.has_messages"
-            type="button"
-            draggable="false"
-            data-no-drag
-            class="inline-flex size-[18px] items-center justify-center rounded-md bg-aeto-teal/15 text-aeto-teal-dark transition-colors hover:bg-aeto-teal/25"
-            :title="t('tasks.table.hasMessages')"
-            :aria-label="t('tasks.table.hasMessages')"
-            @click.stop="openAt('messages')"
-          >
-            <UIcon name="i-lucide-message-circle" class="size-3" />
-          </button>
-        </span>
+        <!-- Computadora: 📎 / 💬 al final del nombre, uno abajo del otro (en el teléfono van en el renglón de acciones). -->
+        <ReuseFileButtons
+          v-if="!isPhone"
+          :vertical="true"
+        />
       </div>
 
       <!-- 2. Proyecto: carpeta (o candado si es privado) + nombre, en texto tenue. Celular acostado: se omite para que
@@ -263,7 +325,9 @@ function onDragEnd() {
         </div>
 
         <div class="flex h-6 items-center gap-1.5 landscape-phone:h-5 landscape-phone:text-[11px]">
+          <!-- En el teléfono el token y la revisada van arriba, antes del nombre. -->
           <TaskTokenButton
+            v-if="!isPhone"
             :task-id="task.id"
             :count="task.tokens_count"
           />
@@ -296,18 +360,7 @@ function onDragEnd() {
           >
             {{ dueLabel }}
           </span>
-          <!-- Una sola ✓✓: clic = marcar (siempre vuelve a marcar); revisada, el cursor muestra la hora y la ✕ para
-               quitarla. En backlog solo se muestra. -->
-          <TaskReviewButton
-            v-if="!reviewReadonly"
-            :task-id="task.id"
-            :reviewed-at="task.reviewed_at"
-          />
-          <TaskReviewChip
-            v-else
-            :task-id="task.id"
-            :reviewed-at="task.reviewed_at"
-          />
+          <ReuseReview v-if="!isPhone" />
           <span class="flex-1" aria-hidden="true" />
           <span
             v-if="delegated && !assignees.length"
