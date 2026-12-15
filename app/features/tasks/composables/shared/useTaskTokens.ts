@@ -14,7 +14,7 @@ export function useTaskTokens() {
   const toast = useToast()
   const { t } = useI18n()
   const { user } = useAuth()
-  const { patch, displayCount, applyServerCount } = useTaskTokenState()
+  const { patch, displayCount, nextConfirmed, applyServerCount } = useTaskTokenState()
   const { tryLock, release } = useTaskTokenCooldown()
 
   /**
@@ -44,7 +44,7 @@ export function useTaskTokens() {
           : current
       ))
       patch(taskId, current => ({
-        confirmed: Math.max(current.confirmed, response.tokens_count),
+        ...nextConfirmed(current, response.tokens_count),
         pending: Math.max(0, current.pending - 1),
       }))
       // Reconcilia con el servidor (nombres completos, tokens de otras personas).
