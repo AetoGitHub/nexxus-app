@@ -99,7 +99,23 @@ export function useKanbanRealtimeTask() {
     return inserted
   }
 
+  /**
+   * El número de la columna «Pendiente» sale de su propia consulta (`kanban-pending`, ver `useKanbanTasks`), no del
+   * `counts` general: aplica el filtro de fecha y `repeats=latest`, así que no basta con sumar/restar 1 (una ocurrencia
+   * nueva de una serie puede reemplazar a otra). Se vuelve a pedir al servidor.
+   */
+  function refreshPendingCounts(columnId: RealtimeKanbanColumnId) {
+    if (columnId !== 'pending') {
+      return
+    }
+    void queryClient.invalidateQueries({
+      queryKey: ['tasks', companyId.value, 'kanban-pending', 'counts'],
+      type: 'active',
+    })
+  }
+
   function incrementKanbanCounts(columnId: RealtimeKanbanColumnId) {
+    refreshPendingCounts(columnId)
     queryClient.setQueriesData<KanbanCounts>(
       {
         queryKey: ['tasks', companyId.value, 'kanban', 'counts'],
@@ -116,6 +132,7 @@ export function useKanbanRealtimeTask() {
   }
 
   function decrementKanbanCounts(columnId: RealtimeKanbanColumnId) {
+    refreshPendingCounts(columnId)
     queryClient.setQueriesData<KanbanCounts>(
       {
         queryKey: ['tasks', companyId.value, 'kanban', 'counts'],
