@@ -223,7 +223,8 @@ export function useTaskChannelSocket() {
     // Estado (Lista) comparte caché con el Kanban (groupBy = all).
     if (view === 'kanban' || groupBy === 'status') {
       // «Creadas por mí» vive en la columna Backlog del Kanban (solo refetchea si está activa).
-      return [['tasks', companyId, 'kanban'], ['tasks', companyId, 'created']]
+      // 'kanban-pending' es otra llave (contador de la columna Pendiente), no la cubre el prefijo 'kanban'.
+      return [['tasks', companyId, 'kanban'], ['tasks', companyId, 'kanban-pending'], ['tasks', companyId, 'created']]
     }
 
     return [
