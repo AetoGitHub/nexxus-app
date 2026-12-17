@@ -4,12 +4,14 @@
       "Read(//c/eam-web/**)",
       "Bash(git stash *)",
       "Bash(node -e \"for \\(const f of ['es','en']\\) {const j=JSON.parse\\(require\\('fs'\\).readFileSync\\('app/shared/i18n/locales/'+f+'.json','utf8'\\)\\);const u=j.configuration.user;console.log\\(f,u.fields.preset,'|',u.placeholders.preset,'|',u.presetHelp\\)}\")",
-      "Bash(grep -v \"^--$\")"
+      "Bash(grep -v \"^--$\")",
+      "Bash(./.venv/Scripts/python.exe manage.py test tasks.task_manager.tests.AccentInsensitiveSearchTests)"
     ],
     "additionalDirectories": [
       "C:\\eam-web\\app\\features\\panel-admin\\types",
       "C:\\eam-web\\app\\features\\panel-admin\\composables",
-      "C:\\nexxus\\authentication\\permission"
+      "C:\\nexxus\\authentication\\permission",
+      "C:\\nexxus\\enterprise\\company"
     ]
   }
 }
