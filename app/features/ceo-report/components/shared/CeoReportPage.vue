@@ -16,7 +16,7 @@ const props = withDefaults(defineProps<{
 const { t } = useI18n()
 
 const isoUrl = computed(() =>
-  props.dark ? '/logos/Nexxus_Isotipo_DarkMode.png' : '/logos/Nexxus_Isotipo_FondoClaro.png',
+  props.dark ? '/logos/Nexxus_Isotipo_Mono_Blanco.png' : '/logos/Nexxus_Isotipo_Mono_Negro.png',
 )
 </script>
 
