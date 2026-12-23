@@ -21,12 +21,12 @@ const isDark = computed(() => props.forceDark || colorMode.value === 'dark')
 /** Transparent PNG variants for UI (no baked background). */
 const LOGO = {
   full: {
-    dark: '/logos/Nexxus_Tasks_DarkMode.png',
-    light: '/logos/Nexxus_Logo_LightMode.png',
+    dark: '/logos/Nexxus_EAM_Task_DarkMode.png',
+    light: '/logos/Nexxus_EAM_Task_LightMode.svg',
   },
   mark: {
-    dark: '/logos/Nexxus_Isotipo_DarkMode.png',
-    light: '/logos/Nexxus_Isotipo_FondoClaro.png',
+    dark: '/logos/Nexxus_Isotipo_Mono_Blanco.png',
+    light: '/logos/Nexxus_Isotipo_Mono_Negro.png',
   },
 } as const
 

@@ -29,8 +29,8 @@ const verdictMeta = computed(() => {
     <div class="cr-page__body">
       <header class="cr-cover__header">
         <img
-          src="/logos/Nexxus_Tasks_DarkMode.png"
-          alt="Nexxus Tasks"
+          src="/logos/Nexxus_EAM_Task_DarkMode.png"
+          alt="Nexxus EAM Task"
         >
         <span class="cr-cover__conf">{{ report.meta.confidentialityLabel }}</span>
       </header>

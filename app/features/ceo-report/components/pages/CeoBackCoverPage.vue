@@ -15,8 +15,8 @@ const { t } = useI18n()
   >
     <div class="cr-back">
       <img
-        src="/logos/Nexxus_Tasks_DarkMode.png"
-        alt="Nexxus Tasks"
+        src="/logos/Nexxus_EAM_Task_DarkMode.png"
+        alt="Nexxus EAM Task"
       >
       <div class="cr-back__rule" />
       <div class="cr-back__title">
