@@ -37,7 +37,7 @@ function parseFetchError(error: unknown): string {
       case 403: {
         // El backend manda el motivo ya traducido en `detail` (p. ej. "No tienes permiso para eliminar tareas.").
         const detail = (data as { detail?: unknown } | undefined)?.detail;
-        return typeof detail === 'string' && detail.trim() && detail !== 'must_change_password'
+        return typeof detail === 'string' && detail.trim() && detail !== 'must_change_password' && detail !== 'must_set_email'
           ? detail
           : 'No tienes permisos para realizar esta acción.';
       }

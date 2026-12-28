@@ -8,6 +8,7 @@
  *   sesión en otro dispositivo), cierra la sesión local y manda al login.
  * - Si responde 403 `{"detail": "must_change_password"}` (contraseña temporal sin cambiar),
  *   marca la sesión y manda a la pantalla de cambio de contraseña.
+ * - Si responde 403 `{"detail": "must_set_email"}` (falta el correo), marca la sesión y manda a capturarlo.
  *
  * @example
  * const { $api } = useNuxtApp()
@@ -58,6 +59,20 @@ export default defineNuxtPlugin((nuxtApp) => {
     })
   }
 
+  async function requireEmail() {
+    await nuxtApp.runWithContext(async () => {
+      const current = useRouter().currentRoute.value
+      const { setMustSetEmail, mustChangePassword } = useAuth()
+      setMustSetEmail(true)
+
+      // La contraseña temporal va primero: al cambiarla, la guarda global manda a capturar el correo.
+      if (mustChangePassword.value || ['/set-email', '/change-password', '/login'].includes(current.path)) {
+        return
+      }
+      await navigateTo({ path: '/set-email', query: { redirect: current.fullPath } })
+    })
+  }
+
   /** Endpoints de las vistas por proyecto / por grupo (`/project/…`, `/group/…`). */
   const GROUP_VIEW_ENDPOINT = /\/api\/tasks\/company\/\d+\/(?:project|group)\//
   /** Último aviso de 403 mostrado: varias consultas que fallan juntas muestran un solo toast. */
@@ -89,8 +104,15 @@ export default defineNuxtPlugin((nuxtApp) => {
       }
     },
     onResponseError({ request, response, options }) {
-      if (response.status === 403 && (response._data as { detail?: unknown } | undefined)?.detail === 'must_change_password') {
+      const forbiddenDetail = response.status === 403
+        ? (response._data as { detail?: unknown } | undefined)?.detail
+        : undefined
+      if (forbiddenDetail === 'must_change_password') {
         void requirePasswordChange()
+        return
+      }
+      if (forbiddenDetail === 'must_set_email') {
+        void requireEmail()
         return
       }
       // Un 403 de permisos: los del front pudieron quedar viejos (los cambió un admin). Se vuelven a pedir para que la UI
