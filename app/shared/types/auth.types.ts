@@ -28,6 +28,8 @@ export interface AuthUser {
   selected_company: AuthCompany | null
   /** El backend lo manda en true con contraseña temporal: hasta cambiarla solo deja usar el cambio de contraseña. */
   must_change_password?: boolean
+  /** True si no tiene correo: después de la contraseña debe capturarlo (POST /api/auth/me/email/) antes de usar la app. */
+  must_set_email?: boolean
 }
 
 export type ProfileDefaultView = 'list' | 'kanban' | 'calendar'
@@ -211,6 +213,15 @@ export interface AuthLoginRequest {
 export interface AuthPasswordChangeRequest {
   current_password: string
   new_password: string
+}
+
+export interface AuthSetEmailRequest {
+  email: string
+}
+
+export interface AuthSetEmailResponse {
+  email: string
+  must_set_email: boolean
 }
 
 export interface WsTicketResponse {

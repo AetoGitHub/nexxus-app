@@ -1,6 +1,12 @@
 import { clearStoredCatalog } from '~/features/auth/utils/profile-appearance.util'
 import { removePushDeviceOnLogout } from '~/features/push/utils/push-device.util'
-import type { AuthLoginRequest, AuthLoginResponse, AuthPasswordChangeRequest } from '~/shared/types/auth.types'
+import type {
+  AuthLoginRequest,
+  AuthLoginResponse,
+  AuthPasswordChangeRequest,
+  AuthSetEmailRequest,
+  AuthSetEmailResponse,
+} from '~/shared/types/auth.types'
 
 export type { AuthUser, AuthOrganization, AuthCompany, AuthSession, AuthManagedGroup, AuthProject } from '~/shared/types/auth.types'
 
@@ -40,6 +46,8 @@ export function useAuth() {
   const isGroupManager = computed(() => managedGroups.value.length > 0)
   const userProjects = computed(() => user.value?.projects ?? [])
   const mustChangePassword = computed(() => isLoggedIn.value && user.value?.must_change_password === true)
+  /** Falta el correo. Se pide después del cambio de contraseña obligatorio, que tiene prioridad. */
+  const mustSetEmail = computed(() => isLoggedIn.value && user.value?.must_set_email === true)
 
   async function login(username: string, password: string) {
     const body: AuthLoginRequest = {
@@ -87,6 +95,23 @@ export function useAuth() {
     setMustChangePassword(false)
   }
 
+  /** Marca (o desmarca) en la sesión que el usuario debe capturar su correo antes de usar la app. */
+  function setMustSetEmail(value: boolean) {
+    if (!session.value) {
+      return
+    }
+    session.value = { ...session.value, user: { ...session.value.user, must_set_email: value } }
+  }
+
+  /** Guarda el correo del usuario en sesión; la bandera queda como la devuelve el backend (false al guardarlo). */
+  async function setEmail(email: string) {
+    const { $api } = useNuxtApp()
+    const body: AuthSetEmailRequest = { email }
+    // El FetchError original (400 con el error del campo `email`) se deja propagar: la UI lo formatea con parseFetchError.
+    const data = await $api<AuthSetEmailResponse>('/api/auth/me/email/', { method: 'POST', body })
+    setMustSetEmail(data.must_set_email)
+  }
+
   async function logout() {
     // Antes de llamar al backend: los sockets propios se cierran con 1000 y el 4403 que el backend manda al cerrar
     // sesión no se confunde con una revocación de acceso.
@@ -128,6 +153,9 @@ export function useAuth() {
     mustChangePassword,
     setMustChangePassword,
     changePassword,
+    mustSetEmail,
+    setMustSetEmail,
+    setEmail,
     login,
     logout,
   }
