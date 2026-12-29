@@ -4,6 +4,7 @@ import {
   notificationIcon,
   notificationIconClass,
   notificationKeyLabelPath,
+  notificationTarget,
 } from '~/features/notifications/utils/notification-key.util'
 import { formatRelativeTime } from '~/shared/utils/date'
 
@@ -22,7 +23,15 @@ const icon = computed(() => notificationIcon(props.notification.key))
 const iconClass = computed(() => notificationIconClass(props.notification.key))
 const keyLabel = computed(() => t(notificationKeyLabelPath(props.notification.key)))
 const createdAt = computed(() => formatRelativeTime(props.notification.created_at, locale.value))
-const canOpenTask = computed(() => props.notification.task != null && props.notification.task > 0)
+/** Abre su tarea o, si no tiene (reporte semanal), su reporte. */
+const target = computed(() => notificationTarget(props.notification))
+const canOpenTask = computed(() => target.value != null)
+const openTitle = computed(() => {
+  if (!target.value) {
+    return undefined
+  }
+  return target.value.kind === 'report' ? t('notifications.preview.openReport') : t('notifications.preview.openTask')
+})
 </script>
 
 <template>
@@ -35,7 +44,7 @@ const canOpenTask = computed(() => props.notification.task != null && props.noti
     :aria-busy="marking"
     :loading="false"
     :loading-auto="false"
-    :title="canOpenTask ? t('notifications.preview.openTask') : undefined"
+    :title="openTitle"
     :ui="{ leading: 'hidden', leadingIcon: 'hidden' }"
     @click="emit('open')"
   >

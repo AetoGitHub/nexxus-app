@@ -73,6 +73,11 @@ function openTask(taskId: number) {
   void pushTaskDetail(router, route, taskId)
 }
 
+/** `personal_report_ready` (sin tarea): abre el reporte semanal. */
+function openReport(reportId: number) {
+  void navigateTo(`/reportes-semanales/${reportId}`)
+}
+
 watch([readTab, selectedKey], () => {
   expandedId.value = null
 })
@@ -184,6 +189,7 @@ watch([readTab, selectedKey], () => {
         :marking="markRead.isPending.value && expandedId === notification.id && !notification.read"
         @select="onSelect(notification.id, notification.read)"
         @open-task="openTask"
+        @open-report="openReport"
       />
     </div>
   </div>

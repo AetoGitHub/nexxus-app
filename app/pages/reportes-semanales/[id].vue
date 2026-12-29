@@ -9,7 +9,10 @@ import { usePersonalReportDetail } from '~/features/personal-report/composables/
 import { useRespondPersonalReport } from '~/features/personal-report/composables/usePersonalReportMutations'
 import type { RespondPersonalReportPayload } from '~/features/personal-report/types/personal-report-api.types'
 import { buildPersonalReportView } from '~/features/personal-report/utils/personal-report-adapter.util'
-import { personalReportErrorMessage } from '~/features/personal-report/utils/personal-report-error.util'
+import {
+  isPersonalReportForbidden,
+  personalReportErrorMessage,
+} from '~/features/personal-report/utils/personal-report-error.util'
 
 // Cualquier usuario ve sus propios reportes (los ajenos, con permiso de ver reportes: lo valida el backend).
 definePageMeta({ middleware: ['auth'] })
@@ -38,9 +41,27 @@ const errorMessage = computed(() => {
   return detail.error.value ? personalReportErrorMessage(detail.error.value, t('noAccess')) : ''
 })
 
+// Reporte ajeno sin `task.can_report_individual` (403/404): aviso y de regreso a «Mis reportes».
+watch(
+  () => detail.error.value,
+  (error) => {
+    if (isPersonalReportForbidden(error)) {
+      toast.add({ title: t('forbidden'), color: 'error', icon: 'i-lucide-lock' })
+      void navigateTo('/reportes-semanales', { replace: true })
+    }
+  },
+  { immediate: true },
+)
+
+/** ¿Es el reporte de quien lo ve? Los de otra persona son solo lectura, aunque tenga permisos. */
+const isOwn = computed(() => view.value != null && view.value.profileId === user.value?.id)
+
 /** Solo la persona del reporte responde, y solo mientras está pendiente. */
-const canRespond = computed(() =>
-  view.value != null && view.value.status === 'pending' && view.value.profileId === user.value?.id,
+const canRespond = computed(() => isOwn.value && view.value?.status === 'pending')
+
+/** «Volver»: a «Reportes del equipo» si es de otra persona. */
+const backTo = computed(() =>
+  view.value && !isOwn.value ? { path: '/reportes-semanales', query: { tab: 'team' } } : '/reportes-semanales',
 )
 
 const respond = useRespondPersonalReport()
@@ -73,11 +94,11 @@ async function onRespond(payload: RespondPersonalReportPayload) {
 <template>
   <div class="mx-auto w-full max-w-[920px] space-y-5 p-4 md:py-6">
     <UButton
-      to="/reportes-semanales"
+      :to="backTo"
       color="neutral"
       variant="ghost"
       icon="i-lucide-arrow-left"
-      :label="t('back')"
+      :label="view && !isOwn ? t('backTeam') : t('back')"
       class="-ms-2"
     />
 
@@ -152,16 +173,20 @@ async function onRespond(payload: RespondPersonalReportPayload) {
 en:
   title: Weekly report
   back: My reports
+  backTeam: Team reports
   summary: Week summary
   noAccess: You don't have access to this report
+  forbidden: You don't have permission for this action
   acceptedToast: Report accepted
   rejectedToast: Report rejected
   respondError: Couldn't save your answer
 es:
   title: Reporte semanal
   back: Mis reportes
+  backTeam: Reportes del equipo
   summary: Resumen de la semana
   noAccess: No tienes acceso a este reporte
+  forbidden: No tienes permiso para esta acción
   acceptedToast: Reporte aceptado
   rejectedToast: Reporte rechazado
   respondError: No se pudo guardar tu respuesta

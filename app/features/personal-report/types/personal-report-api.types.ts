@@ -107,6 +107,19 @@ export interface GeneratePersonalReportPayload {
   force?: boolean
 }
 
+/** GET/POST `generate_company/`: reportes de la compañía de la semana que acaba de terminar. */
+export interface CompanyWeeklyReportsStatus {
+  company: number
+  /** `YYYY-MM-DD` (domingo) */
+  period_start: string
+  /** `YYYY-MM-DD` (sábado) */
+  period_end: string
+  generated: boolean
+  generated_at: string | null
+  generated_by: number | null
+  reports_count: number
+}
+
 export interface RespondPersonalReportPayload {
   status: Exclude<PersonalReportStatus, 'pending'>
   /** Obligatorio al rechazar. */
