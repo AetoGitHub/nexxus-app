@@ -11,6 +11,8 @@ const props = defineProps<{
   view: PersonalReportView
   /** Reporte propio y pendiente. */
   canRespond: boolean
+  /** Muestra «¿No reconoces estos datos? Rechazar reporte». Por ahora oculto: solo se acepta. */
+  canReject?: boolean
   loading?: boolean
 }>()
 
@@ -155,7 +157,10 @@ watch(() => props.view.status, (status) => {
         </div>
 
         <div class="flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
-          <p class="text-sm text-muted-foreground">
+          <p
+            v-if="canReject"
+            class="text-sm text-muted-foreground"
+          >
             {{ t('notRecognized') }}
             <UButton
               variant="link"
@@ -172,7 +177,7 @@ watch(() => props.view.status, (status) => {
             :disabled="!accepted"
             :loading="loading"
             :label="t('accept')"
-            class="justify-center sm:min-w-64"
+            class="justify-center sm:ms-auto sm:min-w-64"
             @click="accept"
           />
         </div>

@@ -122,6 +122,10 @@ export interface TaskPermissionBlock {
   can_voice: boolean
   /** Historial de la tarea (more/info, report y la edición de sus eventos). */
   can_view_history: boolean
+  /** Ver los reportes individuales semanales de todas las personas de la empresa (los propios siempre se ven). */
+  can_report_individual: boolean
+  /** Generar reportes individuales semanales (el propio y el de otros). */
+  can_report_individual_created: boolean
 }
 
 export interface ReportPermissionBlock {
@@ -174,7 +178,7 @@ export interface PermissionBlocks {
 /** Acciones de cada módulo (el campo es `can_<acción>`). */
 export interface PermissionActions {
   task: 'mcp' | 'view' | 'create' | 'update' | 'update_date' | 'delete' | 'view_all' | 'view_by_project' | 'view_by_group'
-    | 'view_approvals' | 'voice' | 'view_history'
+    | 'view_approvals' | 'voice' | 'view_history' | 'report_individual' | 'report_individual_created'
   report: 'view' | 'generate' | 'update'
   dashboard: 'view' | 'create' | 'update' | 'delete'
   settings: 'projects' | 'view_groups' | 'create_groups' | 'update_groups' | 'presets'

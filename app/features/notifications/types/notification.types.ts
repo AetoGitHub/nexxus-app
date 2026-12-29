@@ -12,8 +12,12 @@ export interface NotificationSocketEvent {
 
 export interface AppNotification {
   id: number
+  /** null en las que no son de una tarea (p. ej. `personal_report_ready`: el destino viene en `params`). */
   task: number | null
   key: string
+  /** Datos de la notificación (p. ej. `personal_report_ready`: `report_id`, `start`, `end`, `activities`). */
+  params?: Record<string, unknown>
+
   message: string
   created_by: number | null
   read: boolean
@@ -37,6 +41,7 @@ export type NotificationToastKind =
   | 'updated'
   | 'message'
   | 'token'
+  | 'report'
   | 'generic'
 
 /** Filtros de GET /api/notifications/. */

@@ -6,6 +6,7 @@ import { useNotifications } from '~/features/notifications/composables/useNotifi
 import { useNotificationState } from '~/features/notifications/composables/useNotificationState'
 import type { AppNotification } from '~/features/notifications/types/notification.types'
 import { NOTIFICATION_PREVIEW_LIMIT } from '~/features/notifications/utils/notification-counts.util'
+import { notificationTarget } from '~/features/notifications/utils/notification-key.util'
 import NotificationPreviewItem from '~/features/notifications/components/NotificationPreviewItem.vue'
 import PushDeviceSwitch from '~/features/push/components/PushDeviceSwitch.vue'
 
@@ -80,12 +81,17 @@ async function onOpen(notification: AppNotification) {
     await markAsRead(notification.id)
   }
 
-  if (notification.task == null || notification.task <= 0) {
+  const target = notificationTarget(notification)
+  if (!target) {
     return
   }
 
   isOpen.value = false
-  openTask(notification.task)
+  if (target.kind === 'report') {
+    void navigateTo(`/reportes-semanales/${target.id}`)
+    return
+  }
+  openTask(target.id)
 }
 </script>
 

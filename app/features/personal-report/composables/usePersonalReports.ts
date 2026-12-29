@@ -9,13 +9,20 @@ export const personalReportsQueryKey = ['personal-reports'] as const
 export interface PersonalReportsFilters {
   user?: number | null
   status?: PersonalReportStatus | null
+  /** `YYYY-MM-DD`: semanas que empiezan desde / hasta este día. */
+  dateFrom?: string | null
+  dateTo?: string | null
 }
 
 /**
  * Reportes personales visibles (`GET /api/reports/personal/`), del más reciente al más antiguo. Trae la primera página
- * (100), suficiente para la lista de semanas. Sin `user` la consulta queda deshabilitada.
+ * (100), suficiente para la lista de semanas. Sin `user` la consulta queda deshabilitada, salvo con `allUsers`
+ * (reportes del equipo: el backend solo devuelve los de otros con `task.can_report_individual`).
  */
-export function usePersonalReports(filters: MaybeRefOrGetter<PersonalReportsFilters>) {
+export function usePersonalReports(
+  filters: MaybeRefOrGetter<PersonalReportsFilters>,
+  options: { allUsers?: boolean, enabled?: MaybeRefOrGetter<boolean> } = {},
+) {
   const { $api } = useNuxtApp()
   const current = computed(() => toValue(filters))
 
@@ -29,9 +36,17 @@ export function usePersonalReports(filters: MaybeRefOrGetter<PersonalReportsFilt
       if (current.value.status) {
         params.status = current.value.status
       }
+      if (current.value.dateFrom) {
+        params.date_from = current.value.dateFrom
+      }
+      if (current.value.dateTo) {
+        params.date_to = current.value.dateTo
+      }
       return $api<PaginatedResponse<PersonalReport>>('/api/reports/personal/', { query: params })
     },
-    enabled: computed(() => current.value.user != null),
+    enabled: computed(() =>
+      toValue(options.enabled ?? true) && (options.allUsers === true || current.value.user != null),
+    ),
   })
 
   const reports = computed(() => extractResults(query.data.value))

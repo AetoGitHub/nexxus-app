@@ -4,7 +4,10 @@ import { useQueryClient } from '@tanstack/vue-query'
 import { useNotificationDetail } from '~/features/notifications/composables/useNotificationDetail'
 import { useNotificationSound } from '~/features/notifications/composables/useNotificationSound'
 import { useNotificationState } from '~/features/notifications/composables/useNotificationState'
+import { useMarkNotificationRead } from '~/features/notifications/composables/useMarkNotificationRead'
 import { notificationListQueryKey } from '~/features/notifications/utils/notification-counts.util'
+import { notificationTarget } from '~/features/notifications/utils/notification-key.util'
+import { personalReportsQueryKey } from '~/features/personal-report/composables/usePersonalReports'
 import type {
   AppNotification,
   NotificationSocketEvent,
@@ -36,6 +39,10 @@ function resolveToastKind(
 
   if (key === 'task_mention' || socketEvent.event === 'notification_mention') {
     return 'mention'
+  }
+  // Va antes que las demás: `personal_report_ready` no tiene tarea y su clave no debe caer en «updated» ni «created».
+  if (key === 'personal_report_ready') {
+    return 'report'
   }
   if (key.includes('token')) {
     return 'token'
@@ -73,6 +80,7 @@ export function useNotificationsSocket() {
     resetNotifications,
   } = useNotificationState()
   const { playNotificationSound } = useNotificationSound()
+  const markRead = useMarkNotificationRead()
   const toast = useToast()
   const { t } = useI18n()
 
@@ -158,6 +166,11 @@ export function useNotificationsSocket() {
         description: 'notifications.token.description',
         icon: 'i-lucide-pointer',
       },
+      report: {
+        title: 'notifications.report.title',
+        description: 'notifications.report.description',
+        icon: 'i-lucide-file-text',
+      },
       generic: {
         title: 'notifications.generic.title',
         description: 'notifications.generic.description',
@@ -165,14 +178,23 @@ export function useNotificationsSocket() {
       },
     }[kind]
 
-    const openTask = notification.task == null
+    // Destino del clic: su tarea o, sin tarea (`personal_report_ready`), su reporte semanal (que se marca leída).
+    const target = notificationTarget(notification)
+    const openTask = target == null
       ? undefined
       : () => {
+          if (target.kind === 'report') {
+            if (!notification.read) {
+              markRead.mutate(notification.id)
+            }
+            void navigateTo(`/reportes-semanales/${target.id}`)
+            return
+          }
           void queryClient.invalidateQueries({
-            queryKey: ['tasks', 'messages', notification.task],
+            queryKey: ['tasks', 'messages', target.id],
           })
           // La tarea es su propia página (/tasks/:id); «← Regresar» vuelve a donde estaba.
-          void pushTaskDetail(router, route, notification.task)
+          void pushTaskDetail(router, route, target.id)
         }
 
     playNotificationSound()
@@ -184,6 +206,15 @@ export function useNotificationsSocket() {
       ...(kind === 'token' ? { ui: { icon: 'rotate-90' } } : {}),
       color: 'primary',
       onClick: openTask,
+      // El reporte semanal se revisa y se acepta: dura más y trae un botón que lo abre.
+      ...(kind === 'report'
+        ? {
+            duration: 10_000,
+            actions: openTask
+              ? [{ label: t('notifications.report.open'), color: 'primary' as const, variant: 'solid' as const, onClick: openTask }]
+              : [],
+          }
+        : {}),
       // La mención es un aviso destacado: dura más y trae un botón que abre la tarea.
       ...(kind === 'mention'
         ? {
@@ -206,6 +237,9 @@ export function useNotificationsSocket() {
       refreshCounts()
       // Sí entra al historial: el panel de notificaciones (Configuración) la muestra como «Silenciada» sin recargar.
       void queryClient.invalidateQueries({ queryKey: notificationListQueryKey, type: 'active' })
+      // Sin el detalle no se sabe su tipo: pudo ser un reporte semanal silenciado, así que el contador de
+      // «Mis reportes» se pide de nuevo (consulta ligera).
+      void queryClient.invalidateQueries({ queryKey: personalReportsQueryKey, type: 'active' })
       return
     }
     if (hasProcessed(notificationId) || pendingNotificationIds.has(notificationId)) {
@@ -232,6 +266,10 @@ export function useNotificationsSocket() {
         })
       }
       void queryClient.invalidateQueries({ queryKey: notificationListQueryKey })
+      // Llegó un reporte semanal: se refresca el contador de pendientes del menú y las listas de reportes.
+      if (notification.key === 'personal_report_ready') {
+        void queryClient.invalidateQueries({ queryKey: personalReportsQueryKey })
+      }
       showNotificationToast(notification, socketEvent)
     }
     catch {

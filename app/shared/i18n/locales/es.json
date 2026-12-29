@@ -34,6 +34,8 @@
         "can_view_approvals": "Pendientes de aprobación",
         "can_voice": "Crear tareas por voz",
         "can_view_history": "Ver historial de la tarea",
+        "can_report_individual": "Ver reportes individuales de la empresa",
+        "can_report_individual_created": "Generar reportes individuales",
         "can_mcp": "Usar el MCP (Claude)"
       },
       "report": {
@@ -349,6 +351,11 @@
       "title": "Nueva notificación",
       "description": "Tienes una nueva notificación."
     },
+    "report": {
+      "title": "Tu reporte semanal está listo",
+      "description": "Revisa tu reporte de la semana y acéptalo.",
+      "open": "Ver reporte"
+    },
     "preview": {
       "title": "Notificaciones",
       "viewAll": "Ver todas",
@@ -356,6 +363,7 @@
       "empty": "No hay notificaciones",
       "loadError": "No se pudieron cargar las notificaciones",
       "openTask": "Abrir tarea",
+      "openReport": "Abrir reporte",
       "unread": "Sin leer"
     },
     "token": {
@@ -2465,6 +2473,7 @@
       "select": "Seleccionar notificación",
       "unread": "Sin leer",
       "openTask": "Abrir tarea",
+      "openReport": "Abrir reporte",
       "noTask": "Esta notificación no está asociada a una tarea.",
       "empty": "No hay notificaciones",
       "loadError": "No se pudieron cargar las notificaciones",
@@ -2833,6 +2842,7 @@
       "task_mention": "Llamado {'@'}",
       "close_approval_assigned": "Aprobación de cierre asignada",
       "close_approval_approved": "Aprobación de cierre otorgada",
+      "personal_report_ready": "Reporte semanal listo",
       "task_archived": "Tarea archivada",
       "task_unarchived": "Tarea desarchivada",
       "task_backlog_created": "Tarea de backlog creada",

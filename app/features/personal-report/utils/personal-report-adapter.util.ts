@@ -174,6 +174,11 @@ export function buildPersonalReportView(report: PersonalReport, locale: string):
   }
 }
 
+/** Extremos de una semana `YYYY-MM-DD`: `{ from: '20/12', to: '26/12/2026' }`. */
+export function formatWeekBounds(start: string, end: string, locale: string): { from: string, to: string } {
+  return { from: formatDayMonth(parseDay(start), locale), to: formatFullDate(parseDay(end), locale) }
+}
+
 /** Etiqueta de la semana en listas: «27/12 – 02/01/2027». */
 export function formatReportWeek(report: Pick<PersonalReport, 'period_start' | 'period_end'>, locale: string): string {
   return `${formatDayMonth(parseDay(report.period_start), locale)} – ${formatFullDate(parseDay(report.period_end), locale)}`

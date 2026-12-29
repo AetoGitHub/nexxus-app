@@ -26,6 +26,8 @@ export const NOTIFICATION_TYPES: readonly NotificationTypeMeta[] = [
   { key: 'task_mention', group: 'messages', icon: 'i-lucide-at-sign' },
   { key: 'close_approval_assigned', group: 'approval', icon: 'i-lucide-user-check' },
   { key: 'close_approval_approved', group: 'approval', icon: 'i-lucide-badge-check' },
+  // Sin tarea: abre el reporte semanal (`params.report_id`). Se apaga con las de aprobaciones.
+  { key: 'personal_report_ready', group: 'approval', icon: 'i-lucide-file-text' },
   { key: 'task_archived', group: 'archive', icon: 'i-lucide-archive' },
   { key: 'task_unarchived', group: 'archive', icon: 'i-lucide-archive-restore' },
   { key: 'task_backlog_created', group: 'backlog', icon: 'i-lucide-inbox' },

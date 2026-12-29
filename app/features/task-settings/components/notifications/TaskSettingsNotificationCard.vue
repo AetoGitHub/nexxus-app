@@ -4,6 +4,7 @@ import {
   notificationIcon,
   notificationIconClass,
   notificationKeyLabelPath,
+  notificationTarget,
 } from '~/features/notifications/utils/notification-key.util'
 import { formatDateTime } from '~/shared/utils/date'
 
@@ -16,6 +17,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   select: []
   openTask: [taskId: number]
+  openReport: [reportId: number]
 }>()
 
 const { t, locale } = useI18n()
@@ -24,13 +26,18 @@ const icon = computed(() => notificationIcon(props.notification.key))
 const iconClass = computed(() => notificationIconClass(props.notification.key))
 const keyLabel = computed(() => t(notificationKeyLabelPath(props.notification.key)))
 const createdAt = computed(() => formatDateTime(props.notification.created_at, locale.value))
-const canOpenTask = computed(() => props.notification.task != null && props.notification.task > 0)
+/** Su tarea o, si no tiene (reporte semanal), su reporte. */
+const target = computed(() => notificationTarget(props.notification))
 
-function goToTask() {
-  if (props.notification.task == null) {
+function goToTarget() {
+  if (!target.value) {
     return
   }
-  emit('openTask', props.notification.task)
+  if (target.value.kind === 'report') {
+    emit('openReport', target.value.id)
+    return
+  }
+  emit('openTask', target.value.id)
 }
 </script>
 
@@ -103,12 +110,14 @@ function goToTask() {
       class="px-3.5 pb-3 pt-1 border-t border-border"
     >
       <UButton
-        v-if="canOpenTask"
+        v-if="target"
         icon="i-lucide-arrow-up-right"
         size="sm"
-        :label="t('taskSettings.notificationsPanel.openTask')"
+        :label="target.kind === 'report'
+          ? t('taskSettings.notificationsPanel.openReport')
+          : t('taskSettings.notificationsPanel.openTask')"
         class="bg-aeto-teal hover:opacity-90 text-white"
-        @click="goToTask"
+        @click="goToTarget"
       />
       <p
         v-else
