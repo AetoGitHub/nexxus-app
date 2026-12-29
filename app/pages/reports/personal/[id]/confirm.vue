@@ -15,7 +15,7 @@ definePageMeta({ middleware: 'auth', layout: false })
 const { t, locale } = useI18n({ useScope: 'local' })
 const route = useRoute()
 const toast = useToast()
-const { logout, setPendingReportId, probeBlockingReport, pendingReportId } = useAuth()
+const { logout, setPendingReportId, checkBlocking } = useAuth()
 
 const reportId = computed(() => {
   const id = Number(route.params.id)
@@ -60,8 +60,9 @@ async function leave() {
   leaving = true
   try {
     setPendingReportId(null)
-    await probeBlockingReport()
-    if (pendingReportId.value == null) {
+    // Si hay otro reporte obligatorio, `checkBlocking` lo guarda y lleva a confirmarlo.
+    const next = await checkBlocking()
+    if (next == null) {
       await navigateTo('/', { replace: true })
     }
   }

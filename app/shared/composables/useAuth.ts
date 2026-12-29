@@ -1,6 +1,7 @@
 import { clearStoredCatalog } from '~/features/auth/utils/profile-appearance.util'
 import { removePushDeviceOnLogout } from '~/features/push/utils/push-device.util'
 import type {
+  AuthBlockingState,
   AuthLoginRequest,
   AuthLoginResponse,
   AuthPasswordChangeRequest,
@@ -33,6 +34,7 @@ export function useAuth() {
   const apiBaseUrl = useApiBaseUrl()
   const { public: { apiAuthPath, apiAuthLogoutPath } } = useRuntimeConfig()
 
+  const nuxtApp = useNuxtApp()
   const session = useAuthSession()
   const sessionClosing = useSessionClosing()
 
@@ -73,29 +75,60 @@ export function useAuth() {
       profile_configurations: data.profile_configurations,
       // A qué plataformas puede entrar: el hub lo usa para sus tarjetas, sin pedir `me/`.
       access: data.access ?? {},
+      // Reporte semanal obligatorio: la guarda global lleva a confirmarlo en cuanto termina el login.
+      pending_report_id: data.user.pending_report_id ?? null,
     }
     // Los permisos detallados no se piden aquí: se piden por plataforma al entrar a ella (middleware `permissions-screen`).
-
-    // ¿Tiene un reporte semanal obligatorio? El login no lo dice: la primera llamada a la API responde 403
-    // `must_answer_report` y el interceptor lo guarda; así la pantalla de login va directo a confirmarlo.
-    if (!data.user.must_change_password && !data.user.must_set_email) {
-      await probeBlockingReport()
-    }
   }
 
+  /** Pantalla obligatoria que toca (contraseña → correo → reporte), o `null` si puede usar la app. */
+  const blockingTarget = computed<string | null>(() => {
+    if (mustChangePassword.value) {
+      return '/change-password'
+    }
+    if (mustSetEmail.value) {
+      return '/set-email'
+    }
+    return pendingReportId.value != null ? `/reports/personal/${pendingReportId.value}/confirm` : null
+  })
+
   /**
-   * Pide `GET /api/auth/me/` solo para saber si la API sigue bloqueada: un 403 `must_answer_report` lo atiende el
-   * interceptor de `$api` (guarda el reporte y manda a confirmarlo). Devuelve `true` si la API respondió normal.
+   * Pregunta al backend si falta un paso obligatorio (`GET /api/auth/me/blocking/`, permitido aunque la API esté
+   * bloqueada: no provoca errores) y lo guarda en la sesión. Si falta, lleva a su pantalla. Devuelve la pantalla que
+   * toca o `null`. Un fallo de red deja la sesión como estaba.
    */
-  async function probeBlockingReport(): Promise<boolean> {
-    const { $api } = useNuxtApp()
+  async function checkBlocking(): Promise<string | null> {
+    if (!session.value?.token) {
+      return null
+    }
     try {
-      await $api('/api/auth/me/')
-      return true
+      const state = await nuxtApp.$api<AuthBlockingState>('/api/auth/me/blocking/')
+      if (!session.value) {
+        return null
+      }
+      session.value = {
+        ...session.value,
+        user: {
+          ...session.value.user,
+          must_change_password: state.must_change_password,
+          must_set_email: state.must_set_email,
+        },
+        pending_report_id: state.pending_report_id,
+      }
     }
     catch {
-      return false
+      return blockingTarget.value
     }
+    const target = blockingTarget.value
+    if (target) {
+      await nuxtApp.runWithContext(async () => {
+        const current = useRouter().currentRoute.value.path
+        if (current !== target && current !== '/login') {
+          await navigateTo(target, { replace: true })
+        }
+      })
+    }
+    return target
   }
 
   /** Guarda (o limpia con `null`) el reporte obligatorio que bloquea la app. */
@@ -189,7 +222,8 @@ export function useAuth() {
     setEmail,
     pendingReportId,
     setPendingReportId,
-    probeBlockingReport,
+    blockingTarget,
+    checkBlocking,
     login,
     logout,
   }

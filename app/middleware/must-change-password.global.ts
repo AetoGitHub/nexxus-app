@@ -10,15 +10,9 @@ const REPORT_CONFIRM_PATH = /^\/reports\/personal\/\d+\/confirm\/?$/
  * Corre en todas las rutas, antes del guard `auth`.
  */
 export default defineNuxtRouteMiddleware((to) => {
-  const { mustChangePassword, mustSetEmail, pendingReportId, isLoggedIn } = useAuth()
+  const { blockingTarget, pendingReportId, isLoggedIn } = useAuth()
 
-  const target = mustChangePassword.value
-    ? '/change-password'
-    : mustSetEmail.value
-      ? '/set-email'
-      : pendingReportId.value != null
-        ? `/reports/personal/${pendingReportId.value}/confirm`
-        : null
+  const target = blockingTarget.value
 
   if (target === null) {
     // Nada pendiente: las pantallas de captura y de confirmación no tienen nada que hacer.
