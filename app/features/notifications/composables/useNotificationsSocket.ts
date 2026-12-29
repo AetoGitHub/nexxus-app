@@ -66,7 +66,7 @@ function resolveToastKind(
 export function useNotificationsSocket() {
   const wsBaseUrl = useWsBaseUrl()
   const { requestTicket, isSessionStillValid } = useWsTicket()
-  const { isLoggedIn } = useAuth()
+  const { isLoggedIn, checkBlocking } = useAuth()
   const sessionClosing = useSessionClosing()
   const route = useRoute()
   const router = useRouter()
@@ -240,6 +240,8 @@ export function useNotificationsSocket() {
       // Sin el detalle no se sabe su tipo: pudo ser un reporte semanal silenciado, así que el contador de
       // «Mis reportes» se pide de nuevo (consulta ligera).
       void queryClient.invalidateQueries({ queryKey: personalReportsQueryKey, type: 'active' })
+      // … y si era obligatorio, se lleva a confirmarlo de una vez.
+      void checkBlocking()
       return
     }
     if (hasProcessed(notificationId) || pendingNotificationIds.has(notificationId)) {
@@ -269,11 +271,15 @@ export function useNotificationsSocket() {
       // Llegó un reporte semanal: se refresca el contador de pendientes del menú y las listas de reportes.
       if (notification.key === 'personal_report_ready') {
         void queryClient.invalidateQueries({ queryKey: personalReportsQueryKey })
+        // Si es obligatorio, se lleva a confirmarlo sin esperar a que otra llamada falle.
+        void checkBlocking()
       }
       showNotificationToast(notification, socketEvent)
     }
     catch {
-      // Un detalle fallido no debe romper el canal ni mostrar datos incompletos.
+      // Un detalle fallido no debe romper el canal ni mostrar datos incompletos. Pudo fallar porque la API quedó
+      // bloqueada (p. ej. llegó un reporte obligatorio): se revisa sin provocar más errores.
+      void checkBlocking()
     }
     finally {
       pendingNotificationIds.delete(notificationId)

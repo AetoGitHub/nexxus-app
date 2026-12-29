@@ -30,6 +30,15 @@ export interface AuthUser {
   must_change_password?: boolean
   /** True si no tiene correo: después de la contraseña debe capturarlo (POST /api/auth/me/email/) antes de usar la app. */
   must_set_email?: boolean
+  /** Login: reporte semanal obligatorio sin responder (después de contraseña y correo debe confirmarlo). */
+  pending_report_id?: number | null
+}
+
+/** GET /api/auth/me/blocking/: qué paso obligatorio falta (permitido aunque la API esté bloqueada). */
+export interface AuthBlockingState {
+  must_change_password: boolean
+  must_set_email: boolean
+  pending_report_id: number | null
 }
 
 export type ProfileDefaultView = 'list' | 'kanban' | 'calendar'
