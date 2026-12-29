@@ -1,9 +1,5 @@
 <script setup lang="ts">
-import PersonalReportCompletedTable from '~/features/personal-report/components/PersonalReportCompletedTable.vue'
-import PersonalReportDays from '~/features/personal-report/components/PersonalReportDays.vue'
-import PersonalReportHeader from '~/features/personal-report/components/PersonalReportHeader.vue'
-import PersonalReportIndicators from '~/features/personal-report/components/PersonalReportIndicators.vue'
-import PersonalReportKpis from '~/features/personal-report/components/PersonalReportKpis.vue'
+import PersonalReportSheet from '~/features/personal-report/components/PersonalReportSheet.vue'
 import PersonalReportSignCard from '~/features/personal-report/components/PersonalReportSignCard.vue'
 import { usePersonalReportDetail } from '~/features/personal-report/composables/usePersonalReportDetail'
 import { useRespondPersonalReport } from '~/features/personal-report/composables/usePersonalReportMutations'
@@ -140,24 +136,7 @@ async function onRespond(payload: RespondPersonalReportPayload) {
     </div>
 
     <template v-else-if="view">
-      <!-- Hoja del reporte: siempre blanca (documento), aunque la app esté en oscuro. -->
-      <article class="light overflow-hidden rounded-2xl bg-white text-foreground shadow-xl ring-1 ring-black/5">
-        <PersonalReportHeader :view="view" />
-        <div class="space-y-6 px-5 pb-7 pt-5 sm:px-7">
-          <PersonalReportKpis
-            :kpis="view.kpis"
-            :verdict="view.verdict"
-          />
-          <div class="space-y-4">
-            <h2 class="text-base font-semibold text-foreground">
-              {{ t('summary') }}
-            </h2>
-            <PersonalReportDays :days="view.days" />
-            <PersonalReportIndicators :indicators="view.indicators" />
-          </div>
-          <PersonalReportCompletedTable :tasks="view.tasks" />
-        </div>
-      </article>
+      <PersonalReportSheet :view="view" />
 
       <PersonalReportSignCard
         :view="view"
@@ -174,7 +153,6 @@ en:
   title: Weekly report
   back: My reports
   backTeam: Team reports
-  summary: Week summary
   noAccess: You don't have access to this report
   forbidden: You don't have permission for this action
   acceptedToast: Report accepted
@@ -184,7 +162,6 @@ es:
   title: Reporte semanal
   back: Mis reportes
   backTeam: Reportes del equipo
-  summary: Resumen de la semana
   noAccess: No tienes acceso a este reporte
   forbidden: No tienes permiso para esta acción
   acceptedToast: Reporte aceptado
