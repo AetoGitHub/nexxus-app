@@ -11,6 +11,11 @@
 @custom-variant landscape-phone (@media (orientation: landscape) and (max-height: 500px));
 
 /*
+ * `dark:` como el de Nuxt UI (clase `.dark` en <html>), salvo dentro de un bloque `.light`: ahí todo se ve en claro.
+ */
+@custom-variant dark (&:where(.dark, .dark *):not(:where(.light, .light *)));
+
+/*
  * `md` (computadora/tablet) = 768 px o más de ancho, salvo un celular acostado: un iPhone acostado pasa de 768 px pero
  * debe verse como teléfono (barra inferior/riel, toolbar compacto, tabla deslizable…). Se redefine aquí y Tailwind lo
  * deja en su mismo lugar del orden (entre `sm` y `lg`). `max-md` no se redefine (quedaría al final y cambiaría
@@ -88,6 +93,37 @@
   --mention-me: #fbbf24;
   --mention-me-fill: #fbbf24;
   --mention-me-foreground: #1c1917;
+}
+
+/*
+ * `.light`: bloque que siempre se ve en claro aunque la app esté en oscuro (p. ej. la hoja del reporte semanal, que es
+ * un documento blanco). Repite la paleta clara y apaga el variant `dark:` dentro (ver `@custom-variant dark` abajo).
+ */
+.light {
+  color-scheme: light;
+  --background: #f3f4f8;
+  --foreground: #15171c;
+  --card: #ffffff;
+  --border: #e0e3eb;
+  --border-strong: #b9bfcc;
+  --input: #f0f2f6;
+  --muted: #f0f2f6;
+  --muted-foreground: #5a606d;
+  --aeto-teal-dark: #0b7a63;
+  --danger: #c42433;
+  --danger-soft: rgba(214, 47, 61, 0.12);
+  --warning: #8a5200;
+  --ui-bg: #ffffff;
+  --ui-bg-muted: #f0f2f6;
+  --ui-bg-elevated: #f0f2f6;
+  --ui-bg-accented: #e0e3eb;
+  --ui-border: #e0e3eb;
+  --ui-border-muted: #e0e3eb;
+  --ui-border-accented: #b9bfcc;
+  --ui-text-dimmed: #7c7f8b;
+  --ui-text-muted: #5a606d;
+  --ui-text: #2a2e36;
+  --ui-text-highlighted: #15171c;
 }
 
 /*

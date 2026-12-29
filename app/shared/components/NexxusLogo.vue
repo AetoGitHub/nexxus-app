@@ -9,14 +9,17 @@ interface Props {
   collapsed?: boolean
   /** Siempre la versión para fondo oscuro (barra lateral, que es oscura en ambos temas). */
   forceDark?: boolean
+  /** Siempre la versión para fondo claro (documentos blancos dentro de la app en oscuro). */
+  forceLight?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   collapsed: false,
   forceDark: false,
+  forceLight: false,
 })
 
-const isDark = computed(() => props.forceDark || colorMode.value === 'dark')
+const isDark = computed(() => !props.forceLight && (props.forceDark || colorMode.value === 'dark'))
 
 /** Transparent PNG variants for UI (no baked background). */
 const LOGO = {
