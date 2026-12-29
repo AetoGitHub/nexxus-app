@@ -30,7 +30,10 @@ export function screenForPath(path: string): PermissionScreen | null {
   if (path.startsWith('/configuration')) {
     return 'config_admin'
   }
-  if (path.startsWith('/tasks') || path.startsWith('/dashboard') || path.startsWith('/reporte-ceo')) {
+  if (
+    path.startsWith('/tasks') || path.startsWith('/dashboard') || path.startsWith('/reporte-ceo')
+    || path.startsWith('/reportes-semanales')
+  ) {
     return 'task'
   }
   return null

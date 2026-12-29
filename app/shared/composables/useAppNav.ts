@@ -1,3 +1,4 @@
+import { usePendingPersonalReportsCount } from '~/features/personal-report/composables/usePersonalReports'
 import { useToUpdateCounts } from '~/features/to-update/composables/useToUpdateCounts'
 
 export interface AppNavChild {
@@ -39,6 +40,8 @@ export function useAppNav() {
   // Grupos del menú: los que dirige el usuario; el superuser ve todos los de la compañía.
   const { navGroups } = useNavScopes()
   const { can } = usePermissions()
+  // Reportes semanales propios por aceptar o rechazar.
+  const pendingReportsCount = usePendingPersonalReportsCount()
 
   const tasksItems = computed<AppNavItem[]>(() => {
     const canViewTasks = can('task', 'view')
@@ -117,6 +120,15 @@ export function useAppNav() {
     if (can('report', 'view')) {
       items.push({ labelKey: 'sidebar.reporteCeo', icon: 'i-lucide-file-text', section: 'analysis', to: '/reporte-ceo', bottomNav: false })
     }
+    // Siempre: cada quien revisa y acepta o rechaza su propio reporte semanal.
+    items.push({
+      labelKey: 'sidebar.weeklyReports',
+      icon: 'i-lucide-clipboard-check',
+      section: 'analysis',
+      to: '/reportes-semanales',
+      badge: pendingReportsCount.value || undefined,
+      bottomNav: false,
+    })
 
     // ── Configuración ── (siempre: además de proyectos/grupos tiene secciones personales: notificaciones, general…)
     items.push({
