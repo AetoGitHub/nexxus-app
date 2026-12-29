@@ -93,6 +93,8 @@ export interface PersonalReport {
   period_start: string
   period_end: string
   status: PersonalReportStatus
+  /** true → la persona no puede usar la plataforma hasta responderlo (403 `must_answer_report`). */
+  required?: boolean
   responded_at: string | null
   response_comment: string
   metrics: PersonalReportMetrics

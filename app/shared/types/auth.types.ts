@@ -91,6 +91,11 @@ export interface AuthSession {
   permissions?: Partial<Record<PermissionScreen, MePermissions>>
   /** Acceso a cada plataforma (viene en el login; se actualiza al entrar a ella). Decide las tarjetas del hub. */
   access?: ScreenAccess
+  /**
+   * Reporte semanal obligatorio sin responder (403 `must_answer_report`): mientras exista, la app solo deja entrar a
+   * `/reports/personal/{id}/confirm`. Se limpia al responderlo.
+   */
+  pending_report_id?: number | null
 }
 
 /**

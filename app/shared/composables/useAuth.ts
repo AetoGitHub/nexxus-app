@@ -48,6 +48,8 @@ export function useAuth() {
   const mustChangePassword = computed(() => isLoggedIn.value && user.value?.must_change_password === true)
   /** Falta el correo. Se pide después del cambio de contraseña obligatorio, que tiene prioridad. */
   const mustSetEmail = computed(() => isLoggedIn.value && user.value?.must_set_email === true)
+  /** Reporte semanal obligatorio por responder (va después de la contraseña y el correo). */
+  const pendingReportId = computed(() => (isLoggedIn.value ? session.value?.pending_report_id ?? null : null))
 
   async function login(username: string, password: string) {
     const body: AuthLoginRequest = {
@@ -73,6 +75,35 @@ export function useAuth() {
       access: data.access ?? {},
     }
     // Los permisos detallados no se piden aquí: se piden por plataforma al entrar a ella (middleware `permissions-screen`).
+
+    // ¿Tiene un reporte semanal obligatorio? El login no lo dice: la primera llamada a la API responde 403
+    // `must_answer_report` y el interceptor lo guarda; así la pantalla de login va directo a confirmarlo.
+    if (!data.user.must_change_password && !data.user.must_set_email) {
+      await probeBlockingReport()
+    }
+  }
+
+  /**
+   * Pide `GET /api/auth/me/` solo para saber si la API sigue bloqueada: un 403 `must_answer_report` lo atiende el
+   * interceptor de `$api` (guarda el reporte y manda a confirmarlo). Devuelve `true` si la API respondió normal.
+   */
+  async function probeBlockingReport(): Promise<boolean> {
+    const { $api } = useNuxtApp()
+    try {
+      await $api('/api/auth/me/')
+      return true
+    }
+    catch {
+      return false
+    }
+  }
+
+  /** Guarda (o limpia con `null`) el reporte obligatorio que bloquea la app. */
+  function setPendingReportId(id: number | null) {
+    if (!session.value || (session.value.pending_report_id ?? null) === id) {
+      return
+    }
+    session.value = { ...session.value, pending_report_id: id }
   }
 
   /** Marca (o desmarca) en la sesión que el usuario debe cambiar su contraseña antes de usar la app. */
@@ -156,6 +187,9 @@ export function useAuth() {
     mustSetEmail,
     setMustSetEmail,
     setEmail,
+    pendingReportId,
+    setPendingReportId,
+    probeBlockingReport,
     login,
     logout,
   }

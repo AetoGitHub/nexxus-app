@@ -9,6 +9,8 @@
  * - Si responde 403 `{"detail": "must_change_password"}` (contraseña temporal sin cambiar),
  *   marca la sesión y manda a la pantalla de cambio de contraseña.
  * - Si responde 403 `{"detail": "must_set_email"}` (falta el correo), marca la sesión y manda a capturarlo.
+ * - Si responde 403 `{"detail": "must_answer_report", "report_id"}` (reporte semanal obligatorio), lo guarda en la
+ *   sesión y manda a confirmarlo (`/reports/personal/{id}/confirm`).
  *
  * @example
  * const { $api } = useNuxtApp()
@@ -73,6 +75,32 @@ export default defineNuxtPlugin((nuxtApp) => {
     })
   }
 
+  /**
+   * Reporte semanal obligatorio sin responder: se guarda en la sesión y se manda a confirmarlo. Desde /login no se
+   * navega aquí: al terminar el login la guarda global lleva a la confirmación.
+   */
+  async function requireReport(reportId: unknown) {
+    const id = Number(reportId)
+    if (!Number.isInteger(id) || id <= 0) {
+      return
+    }
+    await nuxtApp.runWithContext(async () => {
+      const current = useRouter().currentRoute.value
+      const { setPendingReportId, mustChangePassword, mustSetEmail } = useAuth()
+      setPendingReportId(id)
+
+      const target = `/reports/personal/${id}/confirm`
+      // La contraseña y el correo van primero; al completarlos, la guarda global manda al reporte.
+      if (
+        mustChangePassword.value || mustSetEmail.value || current.path === target
+        || ['/set-email', '/change-password', '/login'].includes(current.path)
+      ) {
+        return
+      }
+      await navigateTo(target, { replace: true })
+    })
+  }
+
   /** Endpoints de las vistas por proyecto / por grupo (`/project/…`, `/group/…`). */
   const GROUP_VIEW_ENDPOINT = /\/api\/tasks\/company\/\d+\/(?:project|group)\//
   /** Último aviso de 403 mostrado: varias consultas que fallan juntas muestran un solo toast. */
@@ -113,6 +141,10 @@ export default defineNuxtPlugin((nuxtApp) => {
       }
       if (forbiddenDetail === 'must_set_email') {
         void requireEmail()
+        return
+      }
+      if (forbiddenDetail === 'must_answer_report') {
+        void requireReport((response._data as { report_id?: unknown } | undefined)?.report_id)
         return
       }
       // Un 403 de permisos: los del front pudieron quedar viejos (los cambió un admin). Se vuelven a pedir para que la UI
